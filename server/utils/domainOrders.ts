@@ -72,6 +72,8 @@ async function setUpDomainOrder(order: typeof schema.domainOrders.$inferSelect, 
             // Its own Cloudflare zone: www → Slate, bare domain → https redirect to www (see domainZones.ts)
             await moveDomainToZone(order)
             await db.update(schema.domainOrders).set({ status: 'active', error: null, updatedAt: new Date() }).where(eq(schema.domainOrders.id, order.id))
+            // Email to the new domain reaches the owner straight away (retried every 10 minutes if Cloudflare isn't ready)
+            await setUpDefaultForwarding(order.id).catch(err => console.warn('[domains] forwarding not set up yet', order.domainName, (err as Error).message))
             return
         }
         await pointDomainAtSlate(order.domainName)

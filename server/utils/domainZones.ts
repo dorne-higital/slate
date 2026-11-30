@@ -144,6 +144,23 @@ export async function addEmailForward(zoneId: string, apex: string, local: strin
     }
 }
 
+/**
+ * New domains bought through Slate forward everything @domain to the email the buyer logs in with, so nothing
+ * sent to the new domain bounces. Done once per domain (removing it later sticks). Cloudflare emails that inbox
+ * once to confirm. Retried by domains:check-pending until the zone accepts it. Returns true once set up.
+ */
+export async function setUpDefaultForwarding(orderId: string): Promise<boolean> {
+    const db = useDb()
+    const [order] = await db.select().from(schema.domainOrders).where(eq(schema.domainOrders.id, orderId))
+    if (!order?.cloudflareZoneId || !order.userId || order.forwardingSetUpAt || order.status !== 'active') return false
+    const [owner] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, order.userId))
+    if (!owner) return false
+    const existing = await listEmailForwards(order.cloudflareZoneId, order.domainName)
+    if (!existing.length) await addEmailForward(order.cloudflareZoneId, order.domainName, '*', owner.email)
+    await db.update(schema.domainOrders).set({ forwardingSetUpAt: new Date(), updatedAt: new Date() }).where(eq(schema.domainOrders.id, order.id))
+    return true
+}
+
 export async function removeEmailForward(zoneId: string, id: string) {
     if (id === 'catch_all') {
         await cf('PUT', `/zones/${zoneId}/email/routing/rules/catch_all`, { enabled: false, matchers: [{ type: 'all' }], actions: [{ type: 'drop' }] })

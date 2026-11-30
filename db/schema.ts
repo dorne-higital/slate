@@ -328,6 +328,8 @@ export const domainOrders = pgTable('domain_orders', {
     simulated: boolean('simulated').notNull().default(true),
     // The domain's own Cloudflare zone, once its DNS has moved there from name.com
     cloudflareZoneId: text('cloudflare_zone_id'),
+    // When Slate set up the owner's default email forwarding (everything @domain → their login email); null = not yet
+    forwardingSetUpAt: timestamp('forwarding_set_up_at', { withTimezone: true }),
     stripeSessionId: text('stripe_session_id'),
     stripeSubscriptionId: text('stripe_subscription_id'),
     expiresAt: timestamp('expires_at', { withTimezone: true }),

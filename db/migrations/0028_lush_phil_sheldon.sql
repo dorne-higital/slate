@@ -1,0 +1,1 @@
+ALTER TABLE "domain_orders" ADD COLUMN "forwarding_set_up_at" timestamp with time zone;
