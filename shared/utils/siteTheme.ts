@@ -55,10 +55,10 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
 
 export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
     { name: 'Slate', theme: { ...DEFAULT_THEME } },
-    { name: 'Workshop green', theme: { primary: '#2F5D50', dark: '#23302C', soft: '#F1EDE4', text: '#4A544F', background: '#FFFFFF', headingFont: 'Fraunces', bodyFont: 'Schibsted Grotesk', corners: 'soft' } },
-    { name: 'Harbour blue', theme: { primary: '#1F5FA8', dark: '#14243A', soft: '#EEF3F9', text: '#3E4A5C', background: '#FFFFFF', headingFont: 'DM Sans', bodyFont: 'DM Sans', corners: 'round' } },
-    { name: 'Terracotta', theme: { primary: '#B4532A', dark: '#3A2219', soft: '#F8EFE8', text: '#5A4A42', background: '#FFFCFA', headingFont: 'Playfair Display', bodyFont: 'Lora', corners: 'square' } },
-    { name: 'Clinic', theme: { primary: '#2A7D7B', dark: '#173B3A', soft: '#EEF6F5', text: '#475957', background: '#FFFFFF', headingFont: 'Manrope', bodyFont: 'Inter', corners: 'round' } }
+    { name: 'Workshop green', theme: { primary: '#2F5D50', accent: '#C9794A', dark: '#23302C', soft: '#F1EDE4', text: '#4A544F', background: '#FFFFFF', headingFont: 'Fraunces', bodyFont: 'Schibsted Grotesk', corners: 'soft' } },
+    { name: 'Harbour blue', theme: { primary: '#1F5FA8', accent: '#F07B5B', dark: '#14243A', soft: '#EEF3F9', text: '#3E4A5C', background: '#FFFFFF', headingFont: 'DM Sans', bodyFont: 'DM Sans', corners: 'round' } },
+    { name: 'Terracotta', theme: { primary: '#B4532A', accent: '#8FA37E', dark: '#3A2219', soft: '#F8EFE8', text: '#5A4A42', background: '#FFFCFA', headingFont: 'Playfair Display', bodyFont: 'Lora', corners: 'square' } },
+    { name: 'Clinic', theme: { primary: '#2A7D7B', accent: '#E6A38B', dark: '#173B3A', soft: '#EEF6F5', text: '#475957', background: '#FFFFFF', headingFont: 'Manrope', bodyFont: 'Inter', corners: 'round' } }
 ]
 
 const HEX = /^#[0-9a-f]{6}$/i

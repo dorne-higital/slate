@@ -49,3 +49,11 @@ describe('applications', () => {
         expect(APPLICATION_PAGES).toContain('Home')
     })
 })
+
+describe('starting looks', () => {
+    it('each has its own accent colour', async () => {
+        const { THEME_PRESETS, DEFAULT_THEME } = await import('../../shared/utils/siteTheme')
+        const accents = THEME_PRESETS.map(p => p.theme.accent ?? DEFAULT_THEME.accent)
+        expect(new Set(accents).size).toBe(THEME_PRESETS.length)
+    })
+})
