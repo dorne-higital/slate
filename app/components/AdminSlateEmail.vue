@@ -38,7 +38,7 @@ const state = computed(() => {
 </template>
 
 <style scoped>
-.mail { align-items: center; border-left: 4px solid var(--danger); display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; }
+.mail { align-items: center; background: var(--white); border-left: 4px solid var(--danger); border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line); display: flex; padding: 16px 20px; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; }
 .mail.ok { border-left-color: #2e8b4a; }
 .mail h2 { font-size: 15px; margin: 0 0 2px; }
 .mail p { margin: 0; }
