@@ -8,11 +8,11 @@ const steps = [
     { title: 'Create your account', text: `Name your site and it’s live straight away on a free ${freeDomain} address.` },
     { title: 'Pick a starting layout', text: 'Pages already in place for a trade, a salon, a shop, a club or a studio. Or start blank.' },
     { title: 'Make it yours', text: 'Click any block to change the words and pictures. Set your colours and fonts once.' },
-    { title: 'Add your domain and publish', text: 'Buy a domain inside Slate or connect yours. HTTPS and a free hello@ email address are set up for you.' }
+    { title: 'Add your domain and publish', text: 'We register your domain for you, or connect yours. HTTPS and a free hello@ email address are set up for you.' }
 ]
 const included = [
     { icon: 'star', title: 'Page editor and blocks', text: 'Heroes, services, galleries, prices, reviews and forms, ready to fill in. Undo any publish.', to: '/features/editor' },
-    { icon: 'globe', title: 'Domains and email', text: 'Buy a .co.uk or .com, or connect one you own. Free forwarding from hello@yourbusiness.', to: '/features/domains-and-email' },
+    { icon: 'globe', title: 'Domains and email', text: 'We get your .co.uk or .com, or connect one you own. Free forwarding from hello@yourbusiness.', to: '/features/domains-and-email' },
     { icon: 'chat', title: 'Forms and inbox', text: 'Quote and contact forms with spam protection. Replies land in your inbox and email.', to: '/features/forms' },
     { icon: 'chart', title: 'SEO and site health', text: 'A score and a fix-it list: missing descriptions, broken links, big pictures, all linked.', to: '/features/seo' },
     { icon: 'bolt', title: 'Integrations', text: 'Google Analytics, Search Console, Calendly, WhatsApp, Mailchimp and Slack by pasting a code.', to: '/features/integrations' },
@@ -22,7 +22,7 @@ const sectors = marketingSections('for').filter(p => p.path !== '/websites-for')
 const faqs: FaqItem[] = [
     { q: 'Do I need to know how to code?', a: 'No. You build pages by adding blocks and typing into them, and set your colours and fonts once for the whole site. If you can use email, you can use Slate.' },
     { q: 'Can I use a domain I already own?', a: 'Yes. Keep it wherever you bought it: Slate shows you the records to add, checks them and sets up HTTPS for you. Or buy a new one inside Slate and it’s connected automatically.' },
-    { q: 'Do I get an email address with my domain?', a: 'Yes, free with domains bought through Slate, and we switch it on for you: anything sent to hello@yourbusiness.co.uk, or any other address at your domain, arrives in the inbox you already use. You just confirm one email. Change where it goes any time in Domains → Email forwarding.' },
+    { q: 'Do I get an email address with my domain?', a: 'Yes, free with domains we register for you, and we switch it on: anything sent to hello@yourbusiness.co.uk, or any other address at your domain, arrives in the inbox you already use. You just confirm one email. Change where it goes any time in Domains → Email forwarding.' },
     { q: 'What happens if I cancel?', a: 'Your site goes offline at the end of your billing period. You can download everything before then as one file: pages, blog posts, images and form replies.' },
     { q: 'Where is my data kept?', a: 'Your pages, posts and form replies are stored in London. Pages are served to visitors from Cloudflare’s network, close to wherever they are, and every site’s content is kept separate.' },
     { q: 'Is there a contract?', a: `No. Pay monthly or yearly and cancel whenever you like. The first ${TRIAL_DAYS} days are free and you don’t need a card to start.` }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Search for a domain and buy it through Slate (yearly, paid via Stripe, registered at name.com).
-const props = defineProps<{ siteId: string, canBuy: boolean, suggestion?: string, autoSearch?: boolean }>()
+// canBuy: manage this site's domains (owners). canSearch: search for and buy new ones (Slate's platform admins only)
+const props = defineProps<{ siteId: string, canBuy: boolean, canSearch?: boolean, suggestion?: string, autoSearch?: boolean }>()
 const route = useRoute()
 
 interface Order { id: string, domain: string, price: number, status: DomainOrderStatus, simulated: boolean, expiresAt: string | null, createdAt: string, canForward?: boolean }
@@ -43,7 +44,7 @@ async function buy(domain: string) {
 const returning = typeof route.query.order === 'string' ? route.query.order : null
 const emit = defineEmits<{ bought: [] }>()
 onMounted(async () => {
-    if (props.autoSearch && query.value.trim() && !returning) search()
+    if (props.autoSearch && props.canSearch && query.value.trim() && !returning) search()
     if (!returning) return
     await $fetch(`/api/sites/${props.siteId}/domains/orders/${returning}`, { method: 'POST' }).catch(() => {})
     await refresh()
@@ -114,9 +115,10 @@ const statusText: Record<DomainOrderStatus, string> = {
 
 <template>
     <section class="panel buy" aria-labelledby="buy-h">
-        <h2 id="buy-h">Buy a domain</h2>
-        <ConfirmEmailNote v-if="canBuy" reason="You can search now, but you’ll need to confirm it before buying a domain." />
-        <p class="muted big">We register it in your name, connect it to this site and set up HTTPS. Renews every year until you cancel.</p>
+        <h2 id="buy-h">{{ canSearch ? 'Buy a domain' : 'Need a new domain?' }}</h2>
+        <p v-if="!canSearch" class="muted big">We get domains for you, so there’s nothing to pay or set up here. Tell us the name you’d like in <NuxtLink :to="`/sites/${siteId}/support`">Support</NuxtLink> and we’ll register it, connect it to this site with HTTPS, and switch on email forwarding.</p>
+        <template v-if="canSearch">
+        <p class="muted big">Slate admins only. Registered and paid for by you on Slate’s behalf, connected to this site with HTTPS, and email for the domain forwards to the site’s owner. Renews every year until cancelled.</p>
         <form class="row" @submit.prevent="search">
             <label class="visually-hidden" for="buy-q">Domain you’d like</label>
             <input id="buy-q" v-model="query" class="inp" type="text" placeholder="yourbusiness" autocomplete="off" autocapitalize="off" spellcheck="false" required>
@@ -135,7 +137,7 @@ const statusText: Record<DomainOrderStatus, string> = {
                 <span v-else class="muted">{{ r.reason }}</span>
             </li>
         </ul>
-        <p v-if="results && !canBuy" class="muted">Only the site’s owner can buy a domain.</p>
+        </template>
 
         <div v-if="orders.length" class="orders">
             <b>Bought through Slate</b>

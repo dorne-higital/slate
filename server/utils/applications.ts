@@ -35,6 +35,12 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
     await startTrial(user.id)
     const layout = sector(app.answers.sector)?.layoutId ?? 'blank'
     const siteId = await createSite({ name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout, userId: user.id })
+    // The colours and fonts they picked in the form, on top of the layout's own
+    const preset = THEME_PRESETS.find(p => p.name === app.answers.palette)
+    if (preset) {
+        const [site] = await useDb().select({ theme: schema.sites.theme }).from(schema.sites).where(eq(schema.sites.id, siteId))
+        await useDb().update(schema.sites).set({ theme: cleanTheme({ ...(site?.theme ?? {}), ...preset.theme }), updatedAt: new Date() }).where(eq(schema.sites.id, siteId))
+    }
     await useDb().update(schema.applications)
         .set({ status: 'approved', userId: user.id, siteId, decidedAt: new Date(), updatedAt: new Date() })
         .where(eq(schema.applications.id, app.id))

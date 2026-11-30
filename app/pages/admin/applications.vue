@@ -131,6 +131,9 @@ async function copy(text: string) {
                         <div><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
                         <div><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
                         <div><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
+                        <div><dt>Look</dt><dd>{{ !open.answers.palette || open.answers.palette === 'unsure' ? 'Not sure yet' : `${open.answers.palette} (applied when you create the site)` }}</dd></div>
+                        <div v-if="open.answers.colours"><dt>Colours they’d like</dt><dd>{{ open.answers.colours }}</dd></div>
+                        <div v-if="open.answers.logo"><dt>Logo</dt><dd>{{ open.answers.logo === 'yes' ? 'Has one, sending it over' : 'Not yet' }}</dd></div>
                         <div v-if="open.answers.extra"><dt>Anything else</dt><dd class="pre">{{ open.answers.extra }}</dd></div>
                         <div><dt>Came from</dt><dd>{{ open.source }}<template v-if="open.landing">, first saw {{ open.landing }}</template></dd></div>
                     </dl>

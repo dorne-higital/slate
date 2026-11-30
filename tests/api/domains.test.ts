@@ -61,3 +61,13 @@ describe('moving a domain away', () => {
         expect((await admin.client.post(`/api/sites/${admin.siteId}/domains/orders/${active}/transfer`)).status).toBe(404)
     })
 })
+
+describe('buying domains is for Slate, not customers', () => {
+    it('refuses search and buy for a site owner who isn’t a platform admin', async () => {
+        const owner = await newAccount('domain-owner')
+        const search = await owner.client.post(`/api/sites/${owner.siteId}/domains/search`, { query: 'brambleandoak' })
+        expect(search.status).toBe(403)
+        expect(search.json.statusMessage).toMatch(/we.*get.*domain/i)
+        expect((await owner.client.post(`/api/sites/${owner.siteId}/domains/buy`, { domain: 'brambleandoak.co.uk' })).status).toBe(403)
+    })
+})

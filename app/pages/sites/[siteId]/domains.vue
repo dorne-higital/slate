@@ -101,7 +101,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <p v-if="error" class="error-box" role="alert">{{ error }}</p>
         <p v-if="loadError" class="error-box" role="alert">Couldn’t load your domains. Refresh the page to try again.</p>
 
-        <DomainBuy :site-id="siteId" :can-buy="isOwner" :suggestion="me?.sites.find(x => x.id === siteId)?.slug" @bought="refreshDomains" />
+        <DomainBuy :site-id="siteId" :can-buy="isOwner" :can-search="!!me?.isPlatformAdmin" :suggestion="me?.sites.find(x => x.id === siteId)?.slug" @bought="refreshDomains" />
 
         <form v-if="adding" class="panel add" @submit.prevent="connect">
             <h2>Connect a domain you own</h2>

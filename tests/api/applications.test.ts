@@ -18,7 +18,7 @@ afterAll(async () => {
 const form = (email: string) => ({
     name: 'Dave Price', email, phone: '07700 900123', business: `Dave Price Plumbing ${Date.now()}`, sector: 'trades', town: 'Chester',
     website: '', about: 'Boilers and bathrooms.', pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk',
-    plan: 'business', extra: '', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
+    plan: 'business', extra: '', palette: 'Terracotta', colours: '', logo: 'no', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
 })
 
 describe('applying instead of signing up', () => {
@@ -71,8 +71,11 @@ describe('applying instead of signing up', () => {
         expect((await admin.client.post(`/api/admin/applications/${id}/create`, {})).status).toBe(409)
         const [user] = await sql`select id, email_verified from "user" where email = ${email}` as { id: string, email_verified: boolean }[]
         expect(user!.email_verified).toBe(true)
-        const [site] = await sql`select billing_user_id from sites where id = ${created.json.siteId}` as { billing_user_id: string }[]
+        const [site] = await sql`select billing_user_id, theme from sites where id = ${created.json.siteId}` as { billing_user_id: string, theme: { primary?: string, headingFont?: string } }[]
         expect(site!.billing_user_id).toBe(user!.id)
+        // Their chosen look is already on the site
+        expect(site!.theme.primary).toBe('#B4532A')
+        expect(site!.theme.headingFont).toBe('Playfair Display')
         expect((await new Client().req('POST', '/api/auth/sign-in/email', { email, password: 'correct-horse-battery' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })).status).not.toBe(200)
 
         // Send the login link

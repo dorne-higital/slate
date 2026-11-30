@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     if (b?.company_url) return { ok: true }
     const r = cleanApplication(b)
     if ('error' in r) throw createError({ statusCode: 400, statusMessage: r.error, data: { step: r.step } })
-    if (!await verifyTurnstile(b.turnstile as string | undefined, requestIp(event))) throw createError({ statusCode: 400, statusMessage: TURNSTILE_FAILED, data: { step: 4 } })
+    if (!await verifyTurnstile(b.turnstile as string | undefined, requestIp(event))) throw createError({ statusCode: 400, statusMessage: TURNSTILE_FAILED, data: { step: 5 } })
     const problem = await checkEmailAddress(r.value.email)
     if (problem) throw createError({ statusCode: 400, statusMessage: problem, data: { step: 1 } })
     const a = r.value

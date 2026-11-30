@@ -39,7 +39,7 @@ export const RIVALS: Rival[] = [
         rows: [
             { topic: 'Price', slate: slatePrice(), rival: 'Light £9, Core £16, Business £25 and Business Elite £119 a month, as shown on Wix’s UK plans page' },
             { topic: 'Free plan', slate: `No, but a ${TRIAL_DAYS}-day free trial with everything included`, rival: 'Yes, £0, without your own domain' },
-            { topic: 'Domain', slate: `Buy one from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, or connect yours free`, rival: 'Free for the first year on paid plans' },
+            { topic: 'Domain', slate: `We register one for you from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, or connect yours free`, rival: 'Free for the first year on paid plans' },
             { topic: 'Taking payments', slate: 'Not built in: Slate is for showing your business and bringing in enquiries', rival: 'Core plan and above' },
             { topic: 'Design', slate: 'Ready-made blocks that follow your colours and fonts, so pages stay consistent', rival: 'Drag anything anywhere on the page, with hundreds of templates' },
             { topic: 'Add-ons', slate: 'Integrations by pasting a code; nothing to install', rival: 'A large app market, some of it paid' },
@@ -61,8 +61,8 @@ export const RIVALS: Rival[] = [
         rows: [
             { topic: 'Price', slate: slatePrice(), rival: 'Four plans, Basic to Advanced, from £12 to £89 a month depending on plan and how you pay' },
             { topic: 'Free trial', slate: `${TRIAL_DAYS} days, no card needed`, rival: '14 days, no card needed' },
-            { topic: 'Domain', slate: `Buy one from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, or connect yours free`, rival: 'Free for the first year on annual plans, then the standard rate' },
-            { topic: 'Email', slate: 'Free forwarding to your existing inbox on domains bought through Slate', rival: 'A year of Google Workspace on Core and above; extra after that' },
+            { topic: 'Domain', slate: `We register one for you from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, or connect yours free`, rival: 'Free for the first year on annual plans, then the standard rate' },
+            { topic: 'Email', slate: 'Free forwarding to your existing inbox on domains we register for you', rival: 'A year of Google Workspace on Core and above; extra after that' },
             { topic: 'Cancelling', slate: 'Any time; your site stays up until the end of the paid period', rival: 'Any time; the service runs until the end of the paid period' },
             { topic: 'Where it’s from', slate: 'Built and supported in the UK, data stored in London', rival: 'A large international company' }
         ],

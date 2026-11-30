@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
 
-/** Buy a domain for this site: checks it again, then sends the owner to Stripe for a yearly payment. */
+/** Buy a domain for this site: checks it again, then opens Stripe for a yearly payment. Platform admins only: Slate buys domains for customers. */
 export default defineEventHandler(async (event) => {
     const siteId = getRouterParam(event, 'siteId')!
     const { site, user } = await requireSiteAccess(event, siteId, 'owner')
+    if (!user.isPlatformAdmin) throw createError({ statusCode: 403, statusMessage: 'We get domains for you. Tell us the one you’d like in Support and we’ll set it up.' })
     // The domain is registered with this email as the contact, so it must be real
     requireVerifiedEmail(user)
     const { domain } = await readBody<{ domain?: string }>(event)

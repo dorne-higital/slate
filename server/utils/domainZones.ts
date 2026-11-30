@@ -145,7 +145,7 @@ export async function addEmailForward(zoneId: string, apex: string, local: strin
 }
 
 /**
- * New domains bought through Slate forward everything @domain to the email the buyer logs in with, so nothing
+ * New domains bought through Slate forward everything @domain to the email the site's owner logs in with, so nothing
  * sent to the new domain bounces. Done once per domain (removing it later sticks). Cloudflare emails that inbox
  * once to confirm. Retried by domains:check-pending until the zone accepts it. Returns true once set up.
  */
@@ -153,7 +153,9 @@ export async function setUpDefaultForwarding(orderId: string): Promise<boolean> 
     const db = useDb()
     const [order] = await db.select().from(schema.domainOrders).where(eq(schema.domainOrders.id, orderId))
     if (!order?.cloudflareZoneId || !order.userId || order.forwardingSetUpAt || order.status !== 'active') return false
-    const [owner] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, order.userId))
+    // The site's owner (who it's billed to), not whoever paid: Slate buys domains on customers' behalf
+    const [site] = order.siteId ? await db.select({ billingUserId: schema.sites.billingUserId }).from(schema.sites).where(eq(schema.sites.id, order.siteId)) : []
+    const [owner] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, site?.billingUserId ?? order.userId))
     if (!owner) return false
     const existing = await listEmailForwards(order.cloudflareZoneId, order.domainName)
     if (!existing.length) await addEmailForward(order.cloudflareZoneId, order.domainName, '*', owner.email)

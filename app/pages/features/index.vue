@@ -3,7 +3,7 @@ definePageMeta({ layout: 'marketing', middleware: 'marketing' })
 const page = useMarketingSeo('/features')
 const main = [
     { icon: 'star', title: 'Editor and blocks', text: '31 ready-made blocks, your colours and fonts set once, and every published version kept.', to: '/features/editor' },
-    { icon: 'globe', title: 'Domains and email', text: 'Buy a domain in Slate or connect yours. HTTPS and email forwarding set up for you.', to: '/features/domains-and-email' },
+    { icon: 'globe', title: 'Domains and email', text: 'We get your domain for you, or connect yours. HTTPS and email forwarding set up for you.', to: '/features/domains-and-email' },
     { icon: 'chat', title: 'Forms and inbox', text: 'Contact and quote forms, spam stopped without puzzles, and replies you can mark done.', to: '/features/forms' },
     { icon: 'chart', title: 'SEO and site health', text: 'A score and a fix-it list, Google previews, share images, redirects and sitemaps.', to: '/features/seo' },
     { icon: 'bolt', title: 'Integrations', text: 'Analytics, Search Console, Calendly, WhatsApp, Mailchimp, Slack and more.', to: '/features/integrations' }

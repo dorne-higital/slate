@@ -4,7 +4,8 @@ import { APPLICATION_PAGES, checkApplicationStep, cleanApplication } from '../..
 const good = {
     name: 'Dave Price', email: 'dave@daveplumbing.co.uk', phone: '07700 900123',
     business: 'Dave Price Plumbing', sector: 'trades', town: 'Chester', website: '', about: 'Boilers, bathrooms and repairs across Chester.',
-    pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk', plan: 'business', extra: ''
+    pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk', plan: 'business', extra: '',
+    palette: 'Workshop green', colours: 'Navy and orange like my van', logo: 'yes'
 }
 
 describe('applications', () => {
@@ -25,6 +26,9 @@ describe('applications', () => {
         expect(checkApplicationStep(2, { ...good, about: '' })).toMatch(/what you do/i)
         expect(checkApplicationStep(3, { ...good, pages: [] })).toMatch(/page/i)
         expect(checkApplicationStep(3, { ...good, domain: 'maybe' })).toMatch(/domain/i)
+        expect(checkApplicationStep(4, { ...good, palette: 'Neon' })).toMatch(/look/i)
+        expect(checkApplicationStep(4, { ...good, palette: 'unsure' })).toBeNull()
+        expect(checkApplicationStep(4, { ...good, logo: 'maybe' })).toMatch(/logo/i)
         expect(checkApplicationStep(1, good)).toBeNull()
         const bad = cleanApplication({ ...good, business: '' })
         expect('error' in bad && bad.step).toBe(2)

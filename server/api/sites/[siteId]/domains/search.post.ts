@@ -1,6 +1,7 @@
-/** Find a domain to buy: the typed name across every ending Slate sells. */
+/** Find a domain to buy: the typed name across every ending Slate sells. Slate (platform admins) buys domains for customers. */
 export default defineEventHandler(async (event) => {
-    await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'admin')
+    const { user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'admin')
+    if (!user.isPlatformAdmin) throw createError({ statusCode: 403, statusMessage: 'We get domains for you. Tell us the one you’d like in Support and we’ll set it up.' })
     const { query } = await readBody<{ query?: string }>(event)
     const keyword = domainKeyword(String(query ?? ''))
     if (keyword.length < 2) throw createError({ statusCode: 400, statusMessage: 'Type the name you’d like, like brambleandoak' })

@@ -3,7 +3,8 @@
 definePageMeta({ layout: 'marketing', middleware: 'marketing' })
 const page = useMarketingSeo('/get-started')
 
-const STEPS = ['You', 'Your business', 'Your site', 'Check and send']
+const STEPS = ['You', 'Your business', 'Your site', 'Look and feel', 'Check and send']
+const LAST = STEPS.length
 const KINDS = [
     ...SECTORS.map(s => ({ value: s.slug, label: s.eyebrow.replace(/^For /, '').replace(/^./, c => c.toUpperCase()) })),
     { value: 'other', label: 'Something else' }
@@ -12,7 +13,8 @@ const PLAN_CHOICES = [...PLANS.map(p => ({ value: p.key, label: `${p.name}, ${fo
 
 const blank = (): Application => ({
     name: '', email: '', phone: '', business: '', sector: '', town: '', website: '', about: '',
-    pages: ['Home', 'About', 'Services', 'Contact'], domain: '', domainName: '', plan: 'unsure', extra: ''
+    pages: ['Home', 'About', 'Services', 'Contact'], domain: '', domainName: '', plan: 'unsure', extra: '',
+    palette: 'unsure', colours: '', logo: ''
 })
 const form = reactive<Application>(blank())
 const step = ref(1)
@@ -80,12 +82,31 @@ async function send() {
     } catch (err) {
         const data = (err as { data?: { statusMessage?: string, data?: { step?: number } } }).data
         error.value = data?.statusMessage ?? 'Something went wrong sending your details. Please try again.'
-        if (data?.data?.step && data.data.step < 4) step.value = data.data.step
+        if (data?.data?.step && data.data.step < LAST) step.value = data.data.step
         turnstile.value?.reset()
     } finally {
         busy.value = false
     }
 }
+
+// Each look's own colours and fonts, for its little preview
+function lookStyle(t: SiteTheme) {
+    const font = (name?: string) => SITE_FONTS.find(f => f.name === name)?.stack ?? 'inherit'
+    return {
+        '--l-primary': t.primary ?? DEFAULT_THEME.primary,
+        '--l-dark': t.dark ?? DEFAULT_THEME.dark,
+        '--l-soft': t.soft ?? DEFAULT_THEME.soft,
+        '--l-text': t.text ?? DEFAULT_THEME.text,
+        '--l-bg': t.background ?? DEFAULT_THEME.background,
+        '--l-accent': t.accent ?? DEFAULT_THEME.accent,
+        '--l-head': font(t.headingFont ?? DEFAULT_THEME.headingFont),
+        '--l-body': font(t.bodyFont ?? DEFAULT_THEME.bodyFont),
+        '--l-radius': t.corners === 'square' ? '0' : t.corners === 'round' ? '999px' : '6px'
+    }
+}
+const lookFonts = [...new Set(THEME_PRESETS.flatMap(p => [p.theme.headingFont, p.theme.bodyFont]).filter(Boolean))]
+    .map(n => SITE_FONTS.find(f => f.name === n)?.css).filter(Boolean)
+useHead({ link: [{ rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${lookFonts.map(c => `family=${c}`).join('&')}&display=swap` }] })
 
 const kindLabel = computed(() => KINDS.find(k => k.value === form.sector)?.label ?? '')
 const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.label ?? '')
@@ -97,7 +118,7 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
             <div class="mk-wrap">
                 <p class="eyebrow">Get started</p>
                 <h1>{{ page.h1 }}</h1>
-                <p class="lead">Tell us about your business in four short steps. We read every one, then build your site with you and send your login.</p>
+                <p class="lead">Tell us about your business in a few short steps. We read every one, then build your site with you and send your login.</p>
             </div>
         </section>
 
@@ -122,7 +143,7 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                         </li>
                     </ol>
 
-                    <form class="card" novalidate @submit.prevent="step < 4 ? next() : send()">
+                    <form class="card" novalidate @submit.prevent="step < LAST ? next() : send()">
                         <!-- Only bots fill this in -->
                         <label class="hp" aria-hidden="true">Company URL <input v-model="honeypot" type="text" tabindex="-1" autocomplete="off"></label>
 
@@ -178,10 +199,44 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                         </fieldset>
 
                         <fieldset v-if="step === 4">
+                            <legend>Look and feel</legend>
+                            <div class="field">
+                                <span id="ap-look-l" class="lbl">Which look do you like best?</span>
+                                <div class="looks" role="radiogroup" aria-labelledby="ap-look-l">
+                                    <label v-for="p in THEME_PRESETS" :key="p.name" class="look" :class="{ on: form.palette === p.name }">
+                                        <input v-model="form.palette" type="radio" name="ap-look" :value="p.name" class="visually-hidden">
+                                        <span class="mini" :style="lookStyle(p.theme)" aria-hidden="true">
+                                            <span class="mini-bar" />
+                                            <span class="mini-h">{{ form.business || 'Your business' }}</span>
+                                            <span class="mini-p">Friendly, local and here to help.</span>
+                                            <span class="mini-row"><span class="mini-btn">Get a quote</span><span class="mini-sw" /><span class="mini-sw soft" /></span>
+                                        </span>
+                                        <span class="look-name">{{ p.name }}<small>{{ p.theme.headingFont ?? 'Schibsted Grotesk' }}</small></span>
+                                    </label>
+                                    <label class="look unsure" :class="{ on: form.palette === 'unsure' }">
+                                        <input v-model="form.palette" type="radio" name="ap-look" value="unsure" class="visually-hidden">
+                                        <span class="mini q" aria-hidden="true">?</span>
+                                        <span class="look-name">Not sure yet<small>We’ll suggest one</small></span>
+                                    </label>
+                                </div>
+                                <small>Just a starting point. Colours and fonts can be changed any time.</small>
+                            </div>
+                            <div class="field"><label for="ap-colours">Any colours you’d like? <span class="opt">optional</span></label><input id="ap-colours" v-model="form.colours" class="inp" type="text" maxlength="300" placeholder="e.g. navy and orange, like the van"></div>
+                            <div class="field">
+                                <span id="ap-logo-l" class="lbl">Do you have a logo? <span class="opt">optional</span></span>
+                                <div class="radios" role="radiogroup" aria-labelledby="ap-logo-l">
+                                    <label class="radio"><input v-model="form.logo" type="radio" name="ap-logo" value="yes"> Yes, I’ll send it over</label>
+                                    <label class="radio"><input v-model="form.logo" type="radio" name="ap-logo" value="no"> Not yet</label>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset v-if="step === 5">
                             <legend>Check and send</legend>
                             <dl class="summary">
                                 <div><dt>You <button type="button" class="change" @click="go(1)">Change</button></dt><dd>{{ form.name }}<br>{{ form.email }}<template v-if="form.phone"><br>{{ form.phone }}</template></dd></div>
                                 <div><dt>Your business <button type="button" class="change" @click="go(2)">Change</button></dt><dd><b>{{ form.business }}</b>, {{ form.town }}<br>{{ kindLabel }}<template v-if="form.website"><br>{{ form.website }}</template><br><span class="quote">{{ form.about }}</span></dd></div>
+                                <div><dt>Look and feel <button type="button" class="change" @click="go(4)">Change</button></dt><dd>{{ form.palette === 'unsure' ? 'Not sure yet' : form.palette }}<template v-if="form.colours"><br>Colours: {{ form.colours }}</template><template v-if="form.logo"><br>Logo: {{ form.logo === 'yes' ? 'yes, sending it over' : 'not yet' }}</template></dd></div>
                                 <div><dt>Your site <button type="button" class="change" @click="go(3)">Change</button></dt><dd>{{ form.pages.join(', ') }}<br>Domain: {{ APPLICATION_DOMAIN_LABELS[form.domain] }}<template v-if="form.domainName"> ({{ form.domainName }})</template><br>Plan: {{ planLabel }}<template v-if="form.extra"><br><span class="quote">{{ form.extra }}</span></template></dd></div>
                             </dl>
                             <p class="small muted">We’ll use your details to talk to you about your site, as our <NuxtLink to="/privacy" target="_blank">privacy notice</NuxtLink> explains. No spam, and we never share them.</p>
@@ -193,7 +248,7 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                         <div class="nav">
                             <button v-if="step > 1" type="button" class="btn btn-plain" @click="go(step - 1)">Back</button>
                             <span class="grow" />
-                            <button type="submit" class="btn btn-dark btn-lg" :disabled="busy">{{ step < 4 ? 'Next' : busy ? 'Sending…' : 'Send my details' }}</button>
+                            <button type="submit" class="btn btn-dark btn-lg" :disabled="busy">{{ step < LAST ? 'Next' : busy ? 'Sending…' : 'Send my details' }}</button>
                         </div>
                     </form>
                 </template>
@@ -262,6 +317,22 @@ textarea.inp { min-height: 96px; padding-top: 10px; resize: vertical; }
 .change { background: none; border: 0; color: var(--heather); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: underline; }
 .nav { align-items: center; display: flex; gap: 12px; }
 .grow { flex: 1; }
+.looks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.look { border-radius: 12px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 10px; transition: box-shadow .15s; }
+.look:hover { box-shadow: 0 0 0 1px var(--heather); }
+.look.on { box-shadow: 0 0 0 2.5px var(--heather), 0 0 0 6px color-mix(in srgb, var(--heather) 14%, transparent); }
+.look:has(input:focus-visible) { outline: 3px solid var(--lichen); outline-offset: 3px; }
+.mini { background: var(--l-bg); border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%); display: flex; flex-direction: column; gap: 6px; min-height: 124px; overflow: hidden; padding: 0 12px 12px; }
+.mini-bar { background: var(--l-dark); height: 10px; margin: 0 -12px 4px; }
+.mini-h { color: var(--l-dark); font-family: var(--l-head); font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
+.mini-p { color: var(--l-text); font-family: var(--l-body); font-size: 12px; }
+.mini-row { align-items: center; display: flex; gap: 6px; margin-top: auto; }
+.mini-btn { background: var(--l-primary); border-radius: var(--l-radius); color: #fff; font-family: var(--l-body); font-size: 11px; font-weight: 700; padding: 5px 10px; }
+.mini-sw { background: var(--l-accent); border-radius: 50%; height: 14px; margin-left: auto; width: 14px; }
+.mini-sw.soft { background: var(--l-soft); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%); margin-left: 0; }
+.mini.q { align-items: center; background: var(--mist); color: var(--heather); font-size: 40px; font-weight: 800; justify-content: center; }
+.look-name { display: flex; flex-direction: column; font-size: 15px; font-weight: 700; }
+.look-name small { color: var(--text-muted); font-size: 12.5px; font-weight: 500; }
 .hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
 .small { font-size: 14px; margin: 0; }
 .muted { color: var(--text-muted); }

@@ -1,3 +1,5 @@
+import { THEME_PRESETS } from './siteTheme'
+
 /**
  * The "Get started" application (slatecms.co.uk/get-started): businesses apply, Dan vets them and builds the site.
  * The same checks run in the browser (step by step) and on the server (all at once).
@@ -19,6 +21,12 @@ export interface Application {
     /** A plan key, or 'unsure' */
     plan: string
     extra: string
+    /** A THEME_PRESETS name, or 'unsure' */
+    palette: string
+    /** Colours they'd like, in their words */
+    colours: string
+    /** Do they have a logo: 'yes' | 'no' | '' */
+    logo: string
 }
 
 /** Answers to "Do you have a domain?" (an object, not a list: see the note on APPLICATION_PAGES) */
@@ -47,11 +55,14 @@ function tidy(input: unknown): Application {
         domain: text(i.domain, 20),
         domainName: text(i.domainName, 200).toLowerCase(),
         plan: text(i.plan, 20),
-        extra: text(i.extra, 2000)
+        extra: text(i.extra, 2000),
+        palette: text(i.palette, 60) || 'unsure',
+        colours: text(i.colours, 300),
+        logo: text(i.logo, 10)
     }
 }
 
-/** What's wrong with one step (1 you, 2 your business, 3 your site), or null when it's fine. */
+/** What's wrong with one step (1 you, 2 your business, 3 your site, 4 look and feel), or null when it's fine. */
 export function checkApplicationStep(step: number, input: unknown): string | null {
     const a = tidy(input)
     if (step === 1) {
@@ -69,12 +80,16 @@ export function checkApplicationStep(step: number, input: unknown): string | nul
         if (!APPLICATION_DOMAIN_LABELS[a.domain]) return 'Choose an answer about your domain.'
         if (a.domain === 'have' && !a.domainName) return 'Enter the domain you have, like yourbusiness.co.uk.'
     }
+    if (step === 4) {
+        if (a.palette !== 'unsure' && !THEME_PRESETS.some(p => p.name === a.palette)) return 'Choose a look, or “Not sure yet”.'
+        if (a.logo && a.logo !== 'yes' && a.logo !== 'no') return 'Choose an answer about your logo.'
+    }
     return null
 }
 
 /** Every step at once (the server's check): the tidy application, or the first problem and its step. */
 export function cleanApplication(input: unknown): { value: Application } | { error: string, step: number } {
-    for (const step of [1, 2, 3]) {
+    for (const step of [1, 2, 3, 4]) {
         const error = checkApplicationStep(step, input)
         if (error) return { error, step }
     }

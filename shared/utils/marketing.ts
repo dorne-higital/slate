@@ -89,8 +89,8 @@ export const MARKETING_PAGES: MarketingPage[] = [
     }),
     page({
         path: '/features/domains-and-email', section: 'features', navLabel: 'Domains and email',
-        title: 'Buy a domain or connect yours, with email | Slate',
-        description: 'Search for and buy a .co.uk or .com inside Slate, or connect one you own. Free email forwarding from hello@yourbusiness to your inbox, and HTTPS set up for you.',
+        title: 'Your domain and email, set up for you | Slate',
+        description: 'We register your .co.uk or .com for you, or connect one you own. Free email forwarding from hello@yourbusiness to your inbox, and HTTPS set up for you.',
         h1: 'Your own domain and email address, sorted for you'
     }),
     page({

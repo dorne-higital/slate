@@ -7,7 +7,7 @@ const faqs: FaqItem[] = [
     { q: 'Can I change plans later?', a: 'Yes. Move up or down from the Billing page whenever you like.' },
     { q: 'Is there a contract or a cancellation fee?', a: 'No. Cancel from your dashboard at any time. Your site stays online until the end of the period you’ve paid for, and you can download everything first.' },
     { q: 'Do your prices include VAT?', a: 'Slate isn’t registered for VAT, so no VAT is added. The price you see is the price you pay.' },
-    { q: 'How much does a domain cost?', a: `Domains bought through Slate are charged yearly, from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year. Connecting a domain you already own is free.` },
+    { q: 'How much does a domain cost?', a: `We can register a new domain for you, from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, agreed with you first. Connecting a domain you already own is free.` },
     { q: 'How do I pay?', a: 'By card, through Stripe. Your receipts and invoices are in the Billing page.' }
 ]
 const page = useMarketingSeo('/pricing', { jsonLd: [pricingJsonLd(), faqJsonLd(faqs)] })

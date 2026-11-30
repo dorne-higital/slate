@@ -8,7 +8,7 @@ popular: true
 ---
 Email forwarding gives you a professional address for free, without a new inbox to check. Say your domain is daveplumbing.co.uk and you already use Gmail: customers email **hello@daveplumbing.co.uk**, and it lands in your Gmail like any other email.
 
-It’s for domains you bought through Slate. **We switch it on for you when you buy the domain:** everything sent to your domain goes to the email you log in with. Cloudflare, who handle the email, send that inbox one email asking you to confirm. Press the link in it and you’re done.
+It’s for domains we registered for you. **We switch it on when we set up the domain:** everything sent to your domain goes to the email you log in with. Cloudflare, who handle the email, send that inbox one email asking you to confirm. Press the link in it and you’re done.
 
 To add another address, or send mail somewhere else, it takes about a minute:
 
