@@ -106,7 +106,8 @@ Dan chose: refresh the design, projects as their own content type.
 
 ## Launch (24 Nov 2026)
 
-1. [x] Stripe live (restricted key), live products, portal, webhook; Stripe receipts and billing emails on
+1. [x] Stripe live (restricted key), live products, portal, webhook; Stripe receipts and billing emails on.
+   30 Nov 2026: the live site had been left on the test key; switched to the live key and a fresh live webhook (Worker secrets NUXT_STRIPE_SECRET_KEY, NUXT_STRIPE_WEBHOOK_SECRET). Admin → Dashboard says which mode is on.
 2. [x] Discount codes WELCOME20, FRIENDS, LAUNCH25 (Dan to switch off the 13 pre-Slate codes)
 3. [x] Privacy policy (/privacy) and terms (/terms), linked from the footer and sign-up. ICO number in shared/utils/legal.ts
 4. [x] Browser errors in Admin → Errors (status "Browser"), capped and de-duplicated
