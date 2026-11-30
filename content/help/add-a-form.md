@@ -6,7 +6,7 @@ order: 1
 related: change-form-questions, read-form-replies, add-a-block
 popular: true
 ---
-Every site starts with a contact form. Starter includes up to 3 forms, and Business and Studio up to 20.
+Every site starts with a contact form. Starter includes one form, and Business and Studio up to 20.
 
 1. Open **Forms** and press **New form** if you need another one. Give it a **Form name**.
 2. Open the page you want it on in the editor.

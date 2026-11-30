@@ -190,7 +190,7 @@ const hasSubscription = computed(() => b.value?.status === 'active' || b.value?.
                         <div v-for="p in PLANS" :key="p.key" class="panel plan" :class="{ hi: p.key === 'business' }">
                             <b class="plan-card-name">{{ p.name }}</b>
                             <span class="muted">{{ p.tagline }}</span>
-                            <span class="price">{{ formatPence(interval === 'year' ? p.yearly : p.monthly) }}<small> a {{ interval === 'year' ? 'year' : 'month' }}</small></span>
+                            <span class="price"><s v-if="interval === 'year'" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(p.monthly * 12) }}</s> {{ formatPence(interval === 'year' ? p.yearly : p.monthly) }}<small> a {{ interval === 'year' ? 'year' : 'month' }}</small></span>
                             <ul class="feats">
                                 <li v-for="f in features(p)" :key="f">{{ f }}</li>
                             </ul>
@@ -271,4 +271,5 @@ h2 { font-size: 18px; margin: 0; }
 .sites-used { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
 .special { box-shadow: 0 0 0 2px var(--lichen); }
 .self-start { align-self: flex-start; }
+.was { color: var(--text-muted); font-size: .6em; font-weight: 600; margin-right: 2px; }
 </style>

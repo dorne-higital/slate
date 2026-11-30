@@ -19,7 +19,7 @@ const planIndex = computed(() => PLANS.findIndex(p => p.key === shown.value))
 const tick = (v: string) => /^(Yes|All)\b/.test(v)
 const tickRest = (v: string) => v.replace(/^Yes,?\s*/, '').replace(/^All$/, 'All of them')
 const domains = Object.entries(DOMAIN_PRICES).map(([tld, pence]) => ({ tld: `.${tld}`, price: formatPence(pence) }))
-const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address', 'A free slatecms.co.uk address', 'Your own domain', 'The full editor and every block', 'A blog', 'No Slate branding on your site', 'Page history', 'Visitor stats without cookies', 'Site health and SEO tools', 'Spam protection on forms', 'Updates, forever']
+const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address', 'A free slatecms.co.uk address', 'Your own domain', 'The full editor', 'No Slate branding on your site', 'Page history', 'Visitor stats without cookies', 'Site health and SEO tools', 'Spam protection on forms', 'Updates, forever']
 </script>
 
 <template>
@@ -37,7 +37,7 @@ const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address',
 
         <section class="mk-section tint">
             <div class="mk-wrap">
-                <div class="mk-head"><h2>Compare the plans</h2><p>Every plan has the full editor, every block, hosting and HTTPS. The differences are how much room you get.</p></div>
+                <div class="mk-head"><h2>Compare the plans</h2><p>Starter gets a simple site online. Business adds a blog, online booking, a team and room to grow. Studio is for running several websites.</p></div>
 
                 <div class="switch" role="group" aria-label="Show plan">
                     <button v-for="p in PLANS" :key="p.key" type="button" :aria-pressed="shown === p.key" @click="shown = p.key">{{ p.name }}</button>

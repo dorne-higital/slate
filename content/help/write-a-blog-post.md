@@ -6,6 +6,8 @@ order: 1
 related: schedule-a-post, post-categories, share-images
 popular: false
 ---
+The blog comes with the Business and Studio plans.
+
 1. Open **Blog** in the sidebar and press **New post**.
 2. Type the **Title** and write the post. Leave a blank line between paragraphs.
 3. Open **Post settings** to add a **Cover image**, a short **Summary** and a **Category**.

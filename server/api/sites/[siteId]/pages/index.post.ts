@@ -4,7 +4,7 @@ import { and, eq, max } from 'drizzle-orm'
 export default defineEventHandler(async (event) => {
     const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'editor')
     const pageCount = (await useDb().select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.siteId, site.id))).length
-    await requireWithinPlan(site, l => pageCount < l.pagesPerSite, `Your plan includes up to ${findPlan('starter')!.limits.pagesPerSite} pages.`)
+    await requireWithinPlan(site, l => pageCount < l.pagesPerSite, 'You’ve used all the pages your plan includes. Move to a bigger plan on the Billing page for more.')
     const body = await readBody<{ title?: string, parentId?: string | null }>(event)
     const title = String(body.title ?? '').trim().slice(0, 120)
     if (!title) throw createError({ statusCode: 400, statusMessage: 'Give the page a title' })

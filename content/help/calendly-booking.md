@@ -6,6 +6,8 @@ order: 3
 related: whatsapp-button, add-a-block
 popular: false
 ---
+Calendly booking comes with the Business and Studio plans.
+
 1. Copy your scheduling link from Calendly.
 2. In Slate, open **Integrations** and the **Bookings** tab, then choose **Calendly**.
 3. Paste your **Calendly link** and save.

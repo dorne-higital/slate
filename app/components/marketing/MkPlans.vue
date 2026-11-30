@@ -8,7 +8,10 @@ const cards = computed(() => PLANS.map(p => ({
     tagline: p.tagline,
     price: formatPence(yearly.value ? p.yearly : p.monthly),
     per: yearly.value ? 'a year' : 'a month',
-    note: yearly.value ? `Two months free compared with paying monthly` : `Or ${formatPence(p.yearly)} a year, two months free`,
+    // A genuine comparison: what twelve monthly payments would cost
+    was: yearly.value ? formatPence(p.monthly * 12) : '',
+    yearlyPrice: formatPence(p.yearly),
+    twelveMonths: formatPence(p.monthly * 12),
     features: planFeatures(p),
     highlight: p.key === TRIAL_PLAN
 })))
@@ -18,15 +21,16 @@ const cards = computed(() => PLANS.map(p => ({
     <div class="mk-plans">
         <div class="toggle" role="group" aria-label="Billing period">
             <button type="button" :aria-pressed="!yearly" @click="yearly = false">Monthly</button>
-            <button type="button" :aria-pressed="yearly" @click="yearly = true">Yearly</button>
+            <button type="button" :aria-pressed="yearly" @click="yearly = true">Yearly <span class="save">2 months free</span></button>
         </div>
         <ul class="cards">
             <li v-for="c in cards" :key="c.key" :class="{ hl: c.highlight }">
                 <span v-if="c.highlight" class="pick">Most popular</span>
                 <h3>{{ c.name }}</h3>
                 <p class="tag">{{ c.tagline }}</p>
-                <p class="price">{{ c.price }} <span>{{ c.per }}</span></p>
-                <p class="note">{{ c.note }}</p>
+                <p class="price"><s v-if="c.was" class="was"><span class="visually-hidden">Usually </span>{{ c.was }}</s> {{ c.price }} <span>{{ c.per }}</span></p>
+                <p v-if="c.was" class="note">Two months free: {{ c.was }} if you paid monthly</p>
+                <p v-else class="note">Or <s><span class="visually-hidden">usually </span>{{ c.twelveMonths }}</s> {{ c.yearlyPrice }} a year, two months free</p>
                 <NuxtLink class="btn btn-xl" :class="c.highlight ? 'btn-lichen' : 'btn-dark'" to="/get-started">Get started</NuxtLink>
                 <ul v-if="!compact" class="feat">
                     <li v-for="f in c.features" :key="f">{{ f }}</li>
@@ -41,6 +45,9 @@ const cards = computed(() => PLANS.map(p => ({
 .mk-plans { display: flex; flex-direction: column; gap: 24px; }
 .toggle { align-self: flex-start; background: var(--mist); border-radius: 999px; display: flex; gap: 2px; padding: 4px; }
 .toggle button { background: none; border: 0; border-radius: 999px; color: var(--quarry); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding: 8px 18px; }
+.save { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 11.5px; font-weight: 800; margin-left: 6px; padding: 2px 8px; vertical-align: 1px; }
+.was { color: var(--text-muted); font-size: .55em; font-weight: 600; letter-spacing: 0; margin-right: 2px; text-decoration-thickness: 2px; }
+.note s { color: var(--text-muted); }
 .toggle button[aria-pressed='true'] { background: var(--white); box-shadow: 0 1px 3px rgb(46 52 69 / 18%); }
 .cards { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
 .cards > li { background: var(--white); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; padding: 28px; position: relative; }

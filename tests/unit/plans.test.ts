@@ -14,18 +14,25 @@ describe('plans', () => {
         expect(limitsFor('trial', null)).toEqual(findPlan('business')!.limits)
         expect(limitsFor('expired', null)).toEqual(findPlan('starter')!.limits)
     })
-    it('gives every plan a blog and no Slate branding', () => {
-        for (const p of PLANS) {
-            expect(p.limits.blog, p.key).toBe(true)
-            expect(p.limits.slateBadge, p.key).toBe(false)
-        }
+    it('puts no Slate branding on any plan', () => {
+        for (const p of PLANS) expect(p.limits.slateBadge, p.key).toBe(false)
     })
-    it('gives Starter enough for a real small business site', () => {
+    it('makes each plan a step up: 5, 20 and 100 pages', () => {
+        expect(PLANS.map(p => p.limits.pagesPerSite)).toEqual([5, 20, 100])
+    })
+    it('keeps Starter to the basics: one form, just you, no blog or booking', () => {
         const l = findPlan('starter')!.limits
-        expect(l.pagesPerSite).toBeGreaterThanOrEqual(15)
-        expect(l.formsPerSite).toBeGreaterThanOrEqual(3)
-        expect(l.peoplePerSite).toBeGreaterThanOrEqual(2)
-        expect(l.integrations).toContain('calendly')
+        expect(l.formsPerSite).toBe(1)
+        expect(l.peoplePerSite).toBe(1)
+        expect(l.blog).toBe(false)
+        expect(l.integrations).not.toContain('calendly')
+        expect(l.integrations).toEqual(expect.arrayContaining(['ga4', 'whatsapp', 'googleVerify', 'stats']))
+    })
+    it('gives Business the things that win customers: blog, booking, every integration, a team', () => {
+        const l = findPlan('business')!.limits
+        expect(l.blog).toBe(true)
+        expect(l.integrations).toBe('all')
+        expect(l.peoplePerSite).toBeGreaterThanOrEqual(5)
     })
     it('keeps each plan at least as generous as the one below', () => {
         for (let i = 1; i < PLANS.length; i++) {
