@@ -25,6 +25,7 @@
         "help:index": "node scripts/help-index.mjs"
     },
     "dependencies": {
+        "@fontsource-variable/schibsted-grotesk": "^5.3.0",
         "@neon/config": "^1.14.6",
         "@neon/env": "^2.1.9",
         "@neondatabase/serverless": "1.2.1",

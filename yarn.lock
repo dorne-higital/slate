@@ -1188,6 +1188,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/schibsted-grotesk@npm:^5.3.0":
+  version: 5.3.0
+  resolution: "@fontsource-variable/schibsted-grotesk@npm:5.3.0"
+  checksum: 10c0/beb5c2df4db502be877b25becba56e0538adef633c5c9fc6890913fe514116a858eeb0e3695228f92a9cfcff8ac08ede652d74b636d6ad2e73b9553088d8c069
+  languageName: node
+  linkType: hard
+
 "@img/colour@npm:^1.1.0":
   version: 1.1.0
   resolution: "@img/colour@npm:1.1.0"
@@ -7508,6 +7515,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "slate@workspace:."
   dependencies:
+    "@fontsource-variable/schibsted-grotesk": "npm:^5.3.0"
     "@neon/config": "npm:^1.14.6"
     "@neon/env": "npm:^2.1.9"
     "@neondatabase/serverless": "npm:1.2.1"

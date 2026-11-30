@@ -128,8 +128,13 @@ function tweak<K extends keyof Application['theme']>(key: K, value: Application[
     form.theme = { ...form.theme, [key]: value }
 }
 const SHAPES = [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }] as const
-// Every font they can pick, so the preview and the font lists show the real thing
-useHead({ link: [{ rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${SITE_FONTS.map(f => `family=${f.css}`).join('&')}&display=swap` }] })
+// Every font they can pick, so the preview and the font lists show the real thing. Only loaded once they reach
+// the Look and feel step, so the page itself opens fast.
+const fontsWanted = ref(false)
+watch(step, (n) => {
+    if (n >= 4) fontsWanted.value = true
+}, { immediate: true })
+useHead(() => ({ link: fontsWanted.value ? [{ rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${SITE_FONTS.map(f => `family=${f.css}`).join('&')}&display=swap` }] : [] }))
 
 // Their logo: kept in the browser until they send the form (it can't go in the saved draft)
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']

@@ -22,7 +22,7 @@
     --ok-text: #1f5a3f;
     --warn-text: #7a4b05;
 
-    --font: 'Schibsted Grotesk', system-ui, sans-serif;
+    --font: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
     --radius: 6px;
     --radius-lg: 8px;
     --sheet-edge: 1px 1px 0 #d4d8df, 2px 2px 0 #c3c8d1, 3px 3px 0 #b2b8c3, 4px 4px 0 #8c93a3;

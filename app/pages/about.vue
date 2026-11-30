@@ -16,13 +16,13 @@ const beliefs = [
         <section class="mk-wrap top">
             <p class="eyebrow">About</p>
             <h1>{{ page.h1 }}</h1>
-            <p class="lead">Slate is built and run in {{ LEGAL.location.split(',')[0] }} by {{ LEGAL.owner }}, a web developer who spent years building websites for small businesses, then watching them struggle to keep those sites up to date.</p>
+            <p class="lead">Slate is built and run in {{ LEGAL.location.split(',')[0] }} by {{ LEGAL.firstName }}, a web developer who spent years building websites for small businesses, then watching them struggle to keep those sites up to date.</p>
         </section>
         <section class="mk-wrap story">
             <p>Most small business owners I’ve worked with had the same problem. Their website was built by someone else, on a system they didn’t understand, and every small change meant an email, a wait and often a bill. Or they used a big website builder, and spent their evenings fighting a drag-and-drop editor that let them break the layout in a hundred ways.</p>
             <p>Slate is my answer to that. It gives you ready-made blocks that always look right together, your own domain and email forwarding, forms with an inbox, and a health check that tells you exactly what to fix to get found on Google. Everything a small business website needs, and nothing that needs looking after.</p>
             <p>It’s deliberately a small, focused product. If you need a huge online shop or a custom web app, there are better tools. If you need a good website you can run yourself, that’s what Slate is for.</p>
-            <p class="sign">{{ LEGAL.owner }}, founder</p>
+            <p class="sign">{{ LEGAL.firstName }}, founder</p>
         </section>
         <section class="mk-section tint">
             <div class="mk-wrap">

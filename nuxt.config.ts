@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     compatibilityDate: '2026-11-01',
     devtools: { enabled: false },
 
-    css: ['~/assets/css/main.css', '~/assets/css/blocks.css'],
+    css: ['@fontsource-variable/schibsted-grotesk', '~/assets/css/main.css', '~/assets/css/blocks.css'],
 
     // Bare component names everywhere: components/cms/Sidebar.vue → <Sidebar>
     components: [{ path: '~/components', pathPrefix: false }],
@@ -23,11 +23,9 @@ export default defineNuxtConfig({
     app: {
         head: {
             htmlAttrs: { lang: 'en-GB' },
-            link: [
-                { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-                { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-                { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap' }
-            ]
+            // Slate's own font is served from slatecms.co.uk (@fontsource-variable, in css below), not Google Fonts:
+            // no wait for another server before the first paint. Client sites load their theme's fonts themselves.
+            link: []
         }
     },
 
