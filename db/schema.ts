@@ -420,3 +420,10 @@ export const applications = pgTable('applications', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('applications_email_idx').on(t.email), index('applications_status_idx').on(t.status)])
+
+// Settings for Slate itself that Dan can change in Admin (e.g. where @slatecms.co.uk email goes)
+export const platformSettings = pgTable('platform_settings', {
+    key: text('key').primaryKey(),
+    value: jsonb('value').$type<unknown>().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
