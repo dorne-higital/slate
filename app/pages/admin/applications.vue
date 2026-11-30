@@ -70,6 +70,7 @@ async function act(kind: 'create' | 'invite' | 'decline' | 'reopen' | 'note') {
         if (kind === 'decline' || kind === 'reopen') await $fetch(`/api/admin/applications/${a.id}`, { method: 'PATCH', body: { status: kind === 'decline' ? 'declined' : 'new', adminNote: note.value } })
         if (kind === 'note') await $fetch(`/api/admin/applications/${a.id}`, { method: 'PATCH', body: { adminNote: note.value } })
         await refresh()
+        refreshNuxtData('admin-applications-new')
         if (kind !== 'note') openId.value = a.id
         if (kind === 'create') filter.value = 'approved'
         if (kind === 'invite') filter.value = 'invited'
@@ -80,6 +81,35 @@ async function act(kind: 'create' | 'invite' | 'decline' | 'reopen' | 'note') {
     } finally {
         busy.value = ''
         confirmDecline.value = false
+    }
+}
+// Deleting: type the business name to confirm (the server checks it too)
+const deleting = ref(false)
+const delTyped = ref('')
+const delWithAccount = ref(true)
+watch(openId, () => (deleting.value = false))
+const delMatches = computed(() => !!open.value && delTyped.value.trim().toLowerCase() === open.value.business.trim().toLowerCase())
+function startDelete() {
+    deleting.value = true
+    delTyped.value = ''
+    delWithAccount.value = true
+    error.value = ''
+    nextTick(() => document.getElementById('del-confirm')?.focus())
+}
+async function removeApp() {
+    const a = open.value
+    if (!a || !delMatches.value) return
+    busy.value = 'delete'
+    error.value = ''
+    try {
+        await $fetch(`/api/admin/applications/${a.id}`, { method: 'DELETE', body: { withAccount: !!a.userId && delWithAccount.value, confirm: delTyped.value } })
+        deleting.value = false
+        await refresh()
+        refreshNuxtData('admin-applications-new')
+    } catch (err) {
+        error.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t delete it. Try again.'
+    } finally {
+        busy.value = ''
     }
 }
 const copied = ref(false)
@@ -180,7 +210,21 @@ async function copy(text: string) {
                         <template v-else>
                             <button class="btn btn-ghost" type="button" :disabled="!!busy" @click="act('reopen')">Reopen</button>
                         </template>
+                        <span class="grow" />
+                        <button v-if="!deleting" class="btn btn-plain btn-sm danger" type="button" @click="startDelete">Delete…</button>
                     </div>
+
+                    <form v-if="deleting" class="delete-box" @submit.prevent="removeApp">
+                        <b>Delete {{ open.business }}?</b>
+                        <p>This permanently removes the application{{ open.hasLogo ? ' and the logo they uploaded' : '' }}. It can’t be undone.</p>
+                        <label v-if="open.userId" class="check"><input v-model="delWithAccount" type="checkbox"> Also delete their account ({{ open.email }}) and site, with its pages and files</label>
+                        <label for="del-confirm">Type <b>{{ open.business }}</b> to confirm</label>
+                        <input id="del-confirm" v-model="delTyped" class="inp" type="text" autocomplete="off" spellcheck="false">
+                        <span class="row">
+                            <button class="btn btn-sm del" type="submit" :disabled="!delMatches || busy === 'delete'">{{ busy === 'delete' ? 'Deleting…' : 'Delete for good' }}</button>
+                            <button class="btn btn-plain btn-sm" type="button" @click="deleting = false">Keep it</button>
+                        </span>
+                    </form>
                 </article>
             </div>
             <p v-else class="panel empty">{{ filter === 'new' ? 'No new applications. They appear here, and you’re emailed, when someone fills in the “Get started” form.' : 'Nothing here.' }}</p>
@@ -225,6 +269,15 @@ h1 { font-size: 28px; margin: 0 0 4px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 14px; font-weight: 600; }
 .actions { align-items: center; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+.grow { flex: 1; }
+.delete-box { background: #fbeceb; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.delete-box b { color: #8f1d17; }
+.delete-box p { margin: 0; }
+.delete-box .check { align-items: flex-start; display: flex; gap: 8px; }
+.delete-box .inp { background: var(--white); max-width: 360px; }
+.delete-box .row { display: flex; gap: 8px; }
+.btn.del { background: #b3261e; color: #fff; }
+.btn.del:disabled { opacity: .45; }
 .confirm { align-items: center; display: inline-flex; flex-wrap: wrap; font-size: 14px; gap: 8px; }
 .linkbox { background: var(--mist); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
 .linkbox .btn { align-self: flex-start; }

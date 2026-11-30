@@ -96,3 +96,45 @@ export async function acceptLoginLink(app: typeof schema.applications.$inferSele
     else await ctx.internalAdapter.createAccount({ userId: app.userId!, providerId: 'credential', accountId: app.userId!, password: hash })
     await useDb().update(schema.applications).set({ loginTokenHash: null, loginTokenExpires: null, updatedAt: new Date() }).where(eq(schema.applications.id, app.id))
 }
+
+/**
+ * Deletes an application (and its uploaded logo). With `withAccount`, also the account and site made from it,
+ * but only when that account is nothing but this applicant: not an admin, on no other site, paying for no other site.
+ */
+export async function deleteApplication(app: typeof schema.applications.$inferSelect, withAccount: boolean) {
+    const db = useDb()
+    const storage = useMediaStorage()
+    let account = false
+    let site = false
+    if (withAccount && app.userId) {
+        const [u] = await db.select().from(schema.user).where(eq(schema.user.id, app.userId))
+        if (u) {
+            const memberships = await db.select({ siteId: schema.siteMembers.siteId }).from(schema.siteMembers).where(eq(schema.siteMembers.userId, u.id))
+            const billed = await db.select({ id: schema.sites.id }).from(schema.sites).where(eq(schema.sites.billingUserId, u.id))
+            const others = [...memberships.map(m => m.siteId), ...billed.map(b => b.id)].filter(id => id !== app.siteId)
+            if (u.isPlatformAdmin || others.length) {
+                throw createError({ statusCode: 409, statusMessage: `${u.email} is on other sites too, so their account wasn’t deleted. Untick “also delete their account” to remove just the application.` })
+            }
+            if (app.siteId) {
+                const otherPeople = (await db.select({ userId: schema.siteMembers.userId }).from(schema.siteMembers).where(eq(schema.siteMembers.siteId, app.siteId))).filter(m => m.userId !== u.id)
+                if (otherPeople.length) throw createError({ statusCode: 409, statusMessage: 'Other people have been added to this site, so it wasn’t deleted. Remove them first.' })
+                const files = await db.select({ key: schema.media.key }).from(schema.media).where(eq(schema.media.siteId, app.siteId))
+                const domains = await db.select({ cloudflareId: schema.domains.cloudflareId }).from(schema.domains).where(eq(schema.domains.siteId, app.siteId))
+                for (const d of domains) if (d.cloudflareId) await deleteCustomHostname(d.cloudflareId).catch(() => {})
+                await db.delete(schema.sites).where(eq(schema.sites.id, app.siteId))
+                for (const f of files) await storage.removeItem(f.key).catch(() => {})
+                site = true
+            }
+            await db.batch([
+                db.delete(schema.session).where(eq(schema.session.userId, u.id)),
+                db.delete(schema.account).where(eq(schema.account.userId, u.id)),
+                db.delete(schema.billingAccounts).where(eq(schema.billingAccounts.userId, u.id)),
+                db.delete(schema.user).where(eq(schema.user.id, u.id))
+            ])
+            account = true
+        }
+    }
+    await db.delete(schema.applications).where(eq(schema.applications.id, app.id))
+    if (app.logoKey) await storage.removeItem(app.logoKey).catch(() => {})
+    return { application: true, account, site }
+}
