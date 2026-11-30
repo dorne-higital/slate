@@ -6,11 +6,11 @@ order: 1
 related: connect-your-domain, email-forwarding, choose-a-plan
 popular: true
 ---
-We register new domains for you, so there’s nothing to buy or set up yourself.
+We register new domains for you, so there’s nothing to set up yourself. **A new domain costs extra, on top of your plan:** from £12 a year for a .co.uk, depending on the ending. We always confirm the price with you before buying.
 
 1. Think of the name you’d like, such as yourbusiness.co.uk. Short, easy to spell and say out loud works best.
 2. Tell us: in the **Get started** form when you first apply, or later in **Support** in the sidebar.
-3. We check it’s free, agree the yearly price with you, and register it.
+3. We check it’s free and tell you the yearly price. Once you’re happy, we register it.
 4. We connect it to your site with HTTPS, and switch on email forwarding so mail to your domain reaches the inbox you log in with.
 5. Once it’s live, you’ll see it under **Domains**, with its renewal date.
 

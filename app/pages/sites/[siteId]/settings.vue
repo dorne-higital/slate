@@ -67,7 +67,7 @@ const deleteError = ref('')
 async function deleteSite() {
     deleteError.value = ''
     try {
-        await $fetch(`/api/sites/${siteId}`, { method: 'DELETE', body: { confirm: deleteConfirm.value } })
+        await $fetch(`/api/sites/${siteId}/delete`, { method: 'POST', body: { confirm: deleteConfirm.value } })
         await refreshMe()
         await navigateTo(me.value?.isPlatformAdmin ? '/admin' : me.value?.sites[0] ? `/sites/${me.value.sites[0].id}` : '/')
     } catch (err) {

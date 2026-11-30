@@ -102,7 +102,7 @@ async function removeApp() {
     busy.value = 'delete'
     error.value = ''
     try {
-        await $fetch(`/api/admin/applications/${a.id}`, { method: 'DELETE', body: { withAccount: !!a.userId && delWithAccount.value, confirm: delTyped.value } })
+        await $fetch(`/api/admin/applications/${a.id}/delete`, { method: 'POST', body: { withAccount: !!a.userId && delWithAccount.value, confirm: delTyped.value } })
         deleting.value = false
         await refresh()
         refreshNuxtData('admin-applications-new')

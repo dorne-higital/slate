@@ -116,7 +116,7 @@ const statusText: Record<DomainOrderStatus, string> = {
 <template>
     <section class="panel buy" aria-labelledby="buy-h">
         <h2 id="buy-h">{{ canSearch ? 'Buy a domain' : 'Need a new domain?' }}</h2>
-        <p v-if="!canSearch" class="muted big">We get domains for you, so there’s nothing to pay or set up here. Tell us the name you’d like in <NuxtLink :to="`/sites/${siteId}/support`">Support</NuxtLink> and we’ll register it, connect it to this site with HTTPS, and switch on email forwarding.</p>
+        <p v-if="!canSearch" class="muted big">We get domains for you. A new domain costs extra, from {{ formatPence(Math.min(...Object.values(DOMAIN_PRICES))) }} a year on top of your plan, and we confirm the price with you before buying. Tell us the name you’d like in <NuxtLink :to="`/sites/${siteId}/support`">Support</NuxtLink> and we’ll register it, connect it to this site with HTTPS, and switch on email forwarding.</p>
         <template v-if="canSearch">
         <p class="muted big">Slate admins only. Registered and paid for by you on Slate’s behalf, connected to this site with HTTPS, and email for the domain forwards to the site’s owner. Renews every year until cancelled.</p>
         <form class="row" @submit.prevent="search">

@@ -8,11 +8,11 @@ const steps = [
     { title: 'Create your account', text: `Name your site and it’s live straight away on a free ${freeDomain} address.` },
     { title: 'Pick a starting layout', text: 'Pages already in place for a trade, a salon, a shop, a club or a studio. Or start blank.' },
     { title: 'Make it yours', text: 'Click any block to change the words and pictures. Set your colours and fonts once.' },
-    { title: 'Add your domain and publish', text: 'We register your domain for you, or connect yours. HTTPS and a free hello@ email address are set up for you.' }
+    { title: 'Add your domain and publish', text: `Connect your domain free, or we register a new one for you (from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year). HTTPS and a free hello@ email are set up for you.` }
 ]
 const included = [
     { icon: 'star', title: 'Page editor and blocks', text: 'Heroes, services, galleries, prices, reviews and forms, ready to fill in. Undo any publish.', to: '/features/editor' },
-    { icon: 'globe', title: 'Domains and email', text: 'We get your .co.uk or .com, or connect one you own. Free forwarding from hello@yourbusiness.', to: '/features/domains-and-email' },
+    { icon: 'globe', title: 'Domains and email', text: `Connect yours free, or we get you a .co.uk or .com from ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year. Free forwarding from hello@yourbusiness.`, to: '/features/domains-and-email' },
     { icon: 'chat', title: 'Forms and inbox', text: 'Quote and contact forms with spam protection. Replies land in your inbox and email.', to: '/features/forms' },
     { icon: 'chart', title: 'SEO and site health', text: 'A score and a fix-it list: missing descriptions, broken links, big pictures, all linked.', to: '/features/seo' },
     { icon: 'bolt', title: 'Integrations', text: 'Google Analytics, Search Console, Calendly, WhatsApp, Mailchimp and Slack by pasting a code.', to: '/features/integrations' },

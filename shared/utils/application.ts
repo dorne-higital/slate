@@ -36,7 +36,7 @@ export interface Application {
 /** Answers to "Do you have a domain?" (an object, not a list: see the note on APPLICATION_PAGES) */
 export const APPLICATION_DOMAIN_LABELS: Record<string, string> = {
     have: 'I already have one',
-    want: 'I’d like to buy one',
+    want: 'I’d like you to get one (costs extra)',
     unsure: 'Not sure yet'
 }
 

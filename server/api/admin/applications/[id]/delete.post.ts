@@ -1,5 +1,5 @@
 /**
- * Deletes an application; with { withAccount: true } also the account and site made from it. Platform admins only.
+ * Deletes an application (POST, not DELETE: Cloudflare drops DELETE bodies); with { withAccount: true } also the account and site made from it. Platform admins only.
  * { confirm } must be the business name, typed (case and outer spaces don't matter), so nothing goes by accident.
  */
 export default defineEventHandler(async (event) => {

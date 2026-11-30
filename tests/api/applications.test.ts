@@ -141,7 +141,7 @@ describe('applying instead of signing up', () => {
         await new Client().post('/api/public/apply', form(email))
         const [{ id }] = await sql`select id from applications where email = ${email}` as { id: string }[]
         const nosy = await newAccount('apply-delete-nosy')
-        expect((await nosy.client.del(`/api/admin/applications/${id}`, { withAccount: true })).status).toBe(404)
+        expect((await nosy.client.post(`/api/admin/applications/${id}/delete`, { withAccount: true })).status).toBe(404)
 
         const admin = await newAccount('apply-delete-admin')
         await makeAdmin(admin.userId)
@@ -149,9 +149,9 @@ describe('applying instead of signing up', () => {
         expect(created.status).toBe(200)
         const [{ business }] = await sql`select business from applications where id = ${id}` as { business: string }[]
         // The business name has to be typed to confirm
-        expect((await admin.client.del(`/api/admin/applications/${id}`, { withAccount: true })).status).toBe(400)
-        expect((await admin.client.del(`/api/admin/applications/${id}`, { withAccount: true, confirm: 'wrong' })).status).toBe(400)
-        const r = await admin.client.del(`/api/admin/applications/${id}`, { withAccount: true, confirm: ` ${business.toLowerCase()} ` })
+        expect((await admin.client.post(`/api/admin/applications/${id}/delete`, { withAccount: true })).status).toBe(400)
+        expect((await admin.client.post(`/api/admin/applications/${id}/delete`, { withAccount: true, confirm: 'wrong' })).status).toBe(400)
+        const r = await admin.client.post(`/api/admin/applications/${id}/delete`, { withAccount: true, confirm: ` ${business.toLowerCase()} ` })
         expect(r.status).toBe(200)
         expect(r.json).toMatchObject({ application: true, account: true, site: true })
         expect((await sql`select id from applications where id = ${id}`).length).toBe(0)
@@ -167,7 +167,7 @@ describe('applying instead of signing up', () => {
         const [{ id: uid }] = await sql`select id from "user" where email = ${email2}` as { id: string }[]
         await sql`insert into site_members (site_id, user_id, role) values (${admin.siteId}, ${uid}, 'editor')`
         const [{ business: business2 }] = await sql`select business from applications where id = ${id2}` as { business: string }[]
-        const kept = await admin.client.del(`/api/admin/applications/${id2}`, { withAccount: true, confirm: business2 })
+        const kept = await admin.client.post(`/api/admin/applications/${id2}/delete`, { withAccount: true, confirm: business2 })
         expect(kept.status).toBe(409)
         expect((await sql`select id from applications where id = ${id2}`).length).toBe(1)
     })

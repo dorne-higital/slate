@@ -67,7 +67,7 @@ async function confirmDelete() {
     deleting.value = true
     delError.value = ''
     try {
-        await $fetch('/api/me', { method: 'DELETE', body: { password: delPassword.value } })
+        await $fetch('/api/me/delete', { method: 'POST', body: { password: delPassword.value } })
         me.value = null
         await navigateTo('/?account=deleted')
     } catch (err) {

@@ -246,6 +246,7 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                                 <div class="radios" role="radiogroup" aria-labelledby="ap-dom-l">
                                     <label v-for="(label, value) in APPLICATION_DOMAIN_LABELS" :key="value" class="radio"><input v-model="form.domain" type="radio" name="ap-domain" :value="value"> {{ label }}</label>
                                 </div>
+                                <small>A new domain costs extra, from {{ formatPence(Math.min(...Object.values(DOMAIN_PRICES))) }} a year on top of your plan. We confirm the price with you before buying. Using one you already own is free.</small>
                             </div>
                             <div v-if="form.domain === 'have' || form.domain === 'want'" class="field">
                                 <label for="ap-dname">{{ form.domain === 'have' ? 'Which domain?' : 'Any name in mind?' }} <span v-if="form.domain === 'want'" class="opt">optional</span></label>
