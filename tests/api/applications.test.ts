@@ -16,7 +16,7 @@ afterAll(async () => {
 })
 
 const form = (email: string) => ({
-    name: 'Dave Price', email, phone: '07700 900123', business: `Dave Price Plumbing ${Date.now()}`, sector: 'trades', town: 'Chester',
+    name: 'Dave Price', email, phone: '07700 900123', business: `Dave Price Plumbing ${Date.now()}`, sector: 'plumber', sectorOther: '', town: 'Chester',
     website: '', about: 'Boilers and bathrooms.', pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk',
     plan: 'business', extra: '', palette: 'custom', theme: { primary: '#123456', accent: '#E8A33A', headingFont: 'Fraunces', bodyFont: 'Inter', corners: 'round' }, colours: '', logo: 'no', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
 })
@@ -73,6 +73,12 @@ describe('applying instead of signing up', () => {
         expect(user!.email_verified).toBe(true)
         const [site] = await sql`select billing_user_id, theme from sites where id = ${created.json.siteId}` as { billing_user_id: string, theme: { primary?: string, headingFont?: string } }[]
         expect(site!.billing_user_id).toBe(user!.id)
+        // Exactly the pages they asked for: Home first, Contact last, each with its starting layout
+        const pages = await sql`select title, path, blocks from pages where site_id = ${created.json.siteId} order by position` as { title: string, path: string, blocks: { type: string }[] }[]
+        expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Contact'])
+        expect(pages[0]!.blocks[0]!.type).toBe('hero')
+        expect(pages[1]!.blocks.map(b => b.type)).toEqual(['hero', 'text', 'cta'])
+        expect(pages[2]!.blocks.map(b => b.type)).toEqual(['hero', 'contact', 'form'])
         // Their chosen look is already on the site
         expect(site!.theme.primary).toBe('#123456')
         expect(site!.theme.headingFont).toBe('Fraunces')

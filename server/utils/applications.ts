@@ -33,8 +33,12 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
     await ctx.internalAdapter.linkAccount({ providerId: 'credential', accountId: user.id, userId: user.id, password: await ctx.password.hash(randomToken()) })
     if (app.source) await useDb().update(schema.user).set({ signupSource: app.source }).where(eq(schema.user.id, user.id))
     await startTrial(user.id)
-    const layout = sector(app.answers.sector)?.layoutId ?? 'blank'
-    const siteId = await createSite({ name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout, userId: user.id })
+    // The pages they asked for (Home, their chosen pages, Contact), on their kind of business's layout
+    const answers = { ...app.answers, sectorOther: app.answers.sectorOther ?? '', pages: app.answers.pages ?? [] }
+    const siteId = await createSite({
+        name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout: businessLayout(app.answers.sector), userId: user.id,
+        pages: formId => applicationPages(answers, formId)
+    })
     // The look they picked in the form (a starting palette, then their own tweaks) and their logo, on top of the layout's
     const preset = THEME_PRESETS.find(p => p.name === app.answers.palette)
     const look: SiteTheme = { ...(preset?.theme ?? {}), ...(app.answers.theme ?? {}) }

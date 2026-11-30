@@ -1,7 +1,10 @@
 import { eq } from 'drizzle-orm'
 
-/** Makes a site with its starter pages and a contact form, owned and paid for by `userId`. */
-export async function createSite({ name: siteName, slug, layout: layoutKey, userId }: { name: string, slug: string, layout?: string, userId: string }) {
+/**
+ * Makes a site with its starter pages and a contact form, owned and paid for by `userId`.
+ * `pages` replaces the layout's own pages (used for applications: the pages they asked for, see applicationPages.ts).
+ */
+export async function createSite({ name: siteName, slug, layout: layoutKey, userId, pages: custom }: { name: string, slug: string, layout?: string, userId: string, pages?: (contactFormId: string) => StarterPage[] }) {
     const db = useDb()
     const layout = findStarterLayout(layoutKey ?? 'trade')
     const [site] = await db.insert(schema.sites).values({ name: siteName, slug, billingUserId: userId }).returning({ id: schema.sites.id })
@@ -11,8 +14,18 @@ export async function createSite({ name: siteName, slug, layout: layoutKey, user
     const contactPages = ['contact', 'get a quote', 'book', 'join', 'visit us']
     const [contactForm] = await db.insert(schema.forms).values({
         siteId,
-        ...cleanFormInput({ name: layout.pages.find(p => contactPages.includes(p.toLowerCase())) ?? 'Contact', fields: defaultContactFields() })
+        ...cleanFormInput({ name: custom ? 'Contact' : layout.pages.find(p => contactPages.includes(p.toLowerCase())) ?? 'Contact', fields: defaultContactFields() })
     }).returning({ id: schema.forms.id })
+
+    if (custom) {
+        await db.batch([
+            db.insert(schema.siteMembers).values({ siteId, userId, role: 'owner' }),
+            db.insert(schema.pages).values(custom(contactForm!.id).map((p, i) => ({
+                siteId, title: p.title, path: p.path, position: i, status: 'published' as const, blocks: p.blocks, publishedBlocks: p.blocks, publishedAt: new Date(), updatedBy: userId
+            })))
+        ])
+        return siteId
+    }
 
     await db.batch([
         db.insert(schema.siteMembers).values({ siteId, userId, role: 'owner' }),

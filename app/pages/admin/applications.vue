@@ -41,7 +41,7 @@ watch(shown, (list) => {
 
 // Their look: the starting palette, then their own changes
 const lookOf = (a: Row) => ({ ...DEFAULT_THEME, ...(THEME_PRESETS.find(p => p.name === a.answers.palette)?.theme ?? {}), ...(a.answers.theme ?? {}) })
-const KIND = (slug: string) => SECTORS.find(s => s.slug === slug)?.eyebrow.replace(/^For /, '') ?? 'Something else'
+const KIND = (a: Row) => businessLabel(a.answers.sector, a.answers.sectorOther)
 const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -122,7 +122,7 @@ async function copy(text: string) {
                     <header>
                         <div>
                             <h2>{{ open.business }}</h2>
-                            <p class="muted">{{ KIND(open.answers.sector) }} in {{ open.answers.town }} · applied {{ when(open.createdAt) }}</p>
+                            <p class="muted">{{ KIND(open) }} in {{ open.answers.town }} · applied {{ when(open.createdAt) }}</p>
                         </div>
                         <span class="pill" :class="open.status">{{ FILTERS.find(f => f.key === open!.status)?.label }}</span>
                     </header>

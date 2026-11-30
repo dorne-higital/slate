@@ -9,8 +9,10 @@ export interface Application {
     email: string
     phone: string
     business: string
-    /** A SECTORS slug, or 'other' */
+    /** A BUSINESS_TYPES key (or an older SECTORS slug), or 'other' */
     sector: string
+    /** Their own words when sector is 'other' */
+    sectorOther: string
     town: string
     website: string
     about: string
@@ -50,6 +52,7 @@ function tidy(input: unknown): Application {
         phone: text(i.phone, 40),
         business: text(i.business, 160),
         sector: text(i.sector, 60),
+        sectorOther: text(i.sectorOther, 80),
         town: text(i.town, 120),
         website: text(i.website, 300),
         about: text(i.about, 2000),
@@ -89,6 +92,7 @@ export function checkApplicationStep(step: number, input: unknown): string | nul
     if (step === 2) {
         if (!a.business) return 'Enter your business name.'
         if (!a.sector) return 'Choose the kind of business.'
+        if (a.sector === 'other' && !a.sectorOther) return 'Tell us what kind of business it is.'
         if (!a.town) return 'Enter the town or area you work in.'
         if (!a.about) return 'Tell us a little about what you do.'
     }

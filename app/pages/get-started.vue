@@ -5,14 +5,11 @@ const page = useMarketingSeo('/get-started')
 
 const STEPS = ['You', 'Your business', 'Your site', 'Look and feel', 'Check and send']
 const LAST = STEPS.length
-const KINDS = [
-    ...SECTORS.map(s => ({ value: s.slug, label: s.eyebrow.replace(/^For /, '').replace(/^./, c => c.toUpperCase()) })),
-    { value: 'other', label: 'Something else' }
-]
+// Grouped kinds of business (shared/utils/businessTypes.ts); "Something else" asks for their own words
 const PLAN_CHOICES = [...PLANS.map(p => ({ value: p.key, label: `${p.name}, ${formatPence(p.monthly)} a month` })), { value: 'unsure', label: 'Not sure yet' }]
 
 const blank = (): Application => ({
-    name: '', email: '', phone: '', business: '', sector: '', town: '', website: '', about: '',
+    name: '', email: '', phone: '', business: '', sector: '', sectorOther: '', town: '', website: '', about: '',
     pages: ['Home', 'About', 'Services', 'Contact'], domain: '', domainName: '', plan: 'unsure', extra: '',
     palette: 'unsure', theme: {}, colours: '', logo: ''
 })
@@ -169,7 +166,7 @@ onBeforeUnmount(() => logoUrl.value && URL.revokeObjectURL(logoUrl.value))
 const previewPages = computed(() => form.pages.filter(p => p !== 'Home').slice(0, 3))
 const lookName = computed(() => form.palette === 'unsure' ? 'Not sure yet' : form.palette === 'custom' ? 'Your own' : form.palette)
 
-const kindLabel = computed(() => KINDS.find(k => k.value === form.sector)?.label ?? '')
+const kindLabel = computed(() => businessLabel(form.sector, form.sectorOther))
 const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.label ?? '')
 </script>
 
@@ -222,9 +219,14 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                                 <label for="ap-kind">Kind of business</label>
                                 <select id="ap-kind" v-model="form.sector" class="inp">
                                     <option value="" disabled>Choose one</option>
-                                    <option v-for="k in KINDS" :key="k.value" :value="k.value">{{ k.label }}</option>
+                                    <optgroup v-for="g in BUSINESS_TYPES" :key="g.name" :label="g.name">
+                                        <option v-for="k in g.items" :key="k.key" :value="k.key">{{ k.label }}</option>
+                                    </optgroup>
+                                    <option value="other">Something else</option>
                                 </select>
+                                <small>Pick the closest. It helps us choose the right starting layout.</small>
                             </div>
+                            <div v-if="form.sector === 'other'" class="field"><label for="ap-kind-other">What kind of business?</label><input id="ap-kind-other" v-model="form.sectorOther" class="inp" type="text" maxlength="80" placeholder="e.g. Mobile ice cream van"></div>
                             <div class="field"><label for="ap-town">Town or area you work in</label><input id="ap-town" v-model="form.town" class="inp" type="text" autocomplete="address-level2" maxlength="120" placeholder="e.g. Chester"></div>
                             <div class="field"><label for="ap-web">Current website <span class="opt">optional</span></label><input id="ap-web" v-model="form.website" class="inp" type="text" inputmode="url" maxlength="300" placeholder="e.g. yourbusiness.co.uk"></div>
                             <div class="field"><label for="ap-about">What do you do?</label><textarea id="ap-about" v-model="form.about" class="inp" rows="4" maxlength="2000" placeholder="A sentence or two, like “Boilers, bathrooms and emergency repairs across Chester.”" /></div>
