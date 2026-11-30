@@ -126,9 +126,13 @@ export async function listEmailForwards(zoneId: string, apex: string): Promise<E
 export async function addEmailForward(zoneId: string, apex: string, local: string, to: string) {
     const settings = await cf<{ enabled: boolean }>('GET', `/zones/${zoneId}/email/routing`)
     if (!settings.enabled) await cf('POST', `/zones/${zoneId}/email/routing/dns`, {})
-    await cf('POST', `/accounts/${await account()}/email/routing/addresses`, { email: to }).catch((err: Error) => {
-        if (!/exist|duplicate/i.test(err.message)) throw err
-    })
+    // Add the inbox unless it's already there (adding it again re-sends Cloudflare's confirmation, which is rate limited)
+    const known = await cf<{ email: string }[]>('GET', `/accounts/${await account()}/email/routing/addresses?per_page=50`).catch(() => [])
+    if (!known.some(a => a.email.toLowerCase() === to.toLowerCase())) {
+        await cf('POST', `/accounts/${await account()}/email/routing/addresses`, { email: to }).catch((err: Error) => {
+            if (!/exist|duplicate|too recently/i.test(err.message)) throw err
+        })
+    }
     const actions = [{ type: 'forward', value: [to] }]
     if (local === '*') {
         await cf('PUT', `/zones/${zoneId}/email/routing/rules/catch_all`, { enabled: true, matchers: [{ type: 'all' }], actions })
