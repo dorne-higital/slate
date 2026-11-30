@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPlan, formatPence, limitsFor, PLANS, priceLookupKey } from '../../shared/utils/plans'
+import { findPlan, formatPence, limitsFor, PAGE_PACK, pageLimit, pagePackPrice, PLANS, priceLookupKey } from '../../shared/utils/plans'
 import { DOMAIN_PRICES } from '../../shared/utils/domainPrices'
 
 describe('plans', () => {
@@ -33,6 +33,18 @@ describe('plans', () => {
         expect(l.blog).toBe(true)
         expect(l.integrations).toBe('all')
         expect(l.peoplePerSite).toBeGreaterThanOrEqual(5)
+    })
+    it('sells packs of 10 extra pages for £5 a month (£50 a year), on Business only', () => {
+        expect(PAGE_PACK).toEqual({ pages: 10, monthly: 500, yearly: 5000 })
+        expect(PLANS.filter(p => p.limits.pagePacks).map(p => p.key)).toEqual(['business'])
+        expect(pagePackPrice('month')).toBe(500)
+        expect(pagePackPrice('year')).toBe(5000)
+    })
+    it('adds bought packs to the page limit only where the plan allows them', () => {
+        expect(pageLimit(findPlan('business')!.limits, 2)).toBe(40)
+        expect(pageLimit(findPlan('business')!.limits, 0)).toBe(20)
+        expect(pageLimit(findPlan('starter')!.limits, 3)).toBe(5)
+        expect(pageLimit(findPlan('studio')!.limits, 1)).toBe(100)
     })
     it('keeps each plan at least as generous as the one below', () => {
         for (let i = 1; i < PLANS.length; i++) {

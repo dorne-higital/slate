@@ -6,6 +6,7 @@ const siteId = String(route.params.siteId)
 interface BillingPage {
     billing: BillingSummary
     sitesUsed: number
+    pages?: { used: number, packs: number, limit: number }
     card: { brand: string, last4: string, expMonth: number, expYear: number } | null
     details: { name: string, address: string, taxId: string } | null
     nextPayment?: { amount: number | null, date: string | null } | null
@@ -36,6 +37,7 @@ const sample = computed<BillingPage | null>(() => {
             specialPrice: null
         },
         sitesUsed: 1,
+        pages: { used: 14, packs: 0, limit: business.limits.pagesPerSite },
         card: paying ? { brand: 'visa', last4: '4417', expMonth: 8, expYear: 2028 } : null,
         details: paying ? { name: 'Bramble & Oak Upholstery Ltd', address: 'Unit 4, Mead Street, Bristol, BS3 4RP', taxId: '' } : null,
         nextPayment: paying ? { amount: business.monthly, date: new Date(Date.now() + 12 * day).toISOString() } : null,
@@ -89,6 +91,28 @@ const choose = (plan: PlanKey) => go('checkout', { plan, interval: interval.valu
 const special = computed(() => b.value?.specialPrice ?? null)
 const chooseSpecial = () => special.value && go('checkout', { plan: special.value.plan, interval: special.value.interval })
 const manage = () => go('portal')
+// Business: packs of extra pages, confirmed before anything is charged
+const packAsk = ref<1 | -1 | null>(null)
+const packPrice = computed(() => `${formatPence(pagePackPrice(b.value?.interval ?? 'month'))} a ${b.value?.interval === 'year' ? 'year' : 'month'}`)
+async function changePacks() {
+    if (!packAsk.value) return
+    if (preview.value !== 'off') {
+        error.value = 'This is a preview. In the real page this changes your bill.'
+        packAsk.value = null
+        return
+    }
+    busy.value = 'packs'
+    error.value = ''
+    try {
+        await $fetch(`/api/sites/${siteId}/page-packs`, { method: 'POST', body: { change: packAsk.value } })
+        packAsk.value = null
+        await refresh()
+    } catch (err) {
+        error.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t work. Please try again.'
+    } finally {
+        busy.value = null
+    }
+}
 const hasSubscription = computed(() => b.value?.status === 'active' || b.value?.status === 'past_due')
 </script>
 
@@ -146,6 +170,25 @@ const hasSubscription = computed(() => b.value?.status === 'active' || b.value?.
                             <span class="muted small">{{ data?.sitesUsed }} of {{ b.limits.sites }} included sites used<template v-if="(data?.sitesUsed ?? 0) > b.limits.sites">, plus {{ (data?.sitesUsed ?? 0) - b.limits.sites }} extra at {{ formatPence(extraSitePrice(b.interval ?? 'month')) }} a {{ b.interval === 'year' ? 'year' : 'month' }} each</template>.</span>
                             <NuxtLink to="/sites" class="btn btn-ghost btn-sm">Add a site</NuxtLink>
                         </div>
+                        <div v-if="data?.pages" class="sites-used pages-used">
+                            <span class="muted small">
+                                {{ data.pages.used }} of {{ data.pages.limit }} pages used on this site<template v-if="data.pages.packs">, including {{ data.pages.packs * PAGE_PACK.pages }} extra at {{ packPrice }} per {{ PAGE_PACK.pages }}</template>.
+                                <template v-if="!b.limits.pagePacks && b.status !== 'trial' && current?.key === 'starter'">Business has room for {{ findPlan('business')!.limits.pagesPerSite }}.</template>
+                            </span>
+                            <span v-if="b.limits.pagePacks && hasSubscription && b.youPay && !packAsk" class="row">
+                                <button v-if="data.pages.packs" class="btn btn-plain btn-sm" type="button" :disabled="!!busy" @click="packAsk = -1">Remove {{ PAGE_PACK.pages }}</button>
+                                <button class="btn btn-ghost btn-sm" type="button" :disabled="!!busy" @click="packAsk = 1">Add {{ PAGE_PACK.pages }} pages</button>
+                            </span>
+                        </div>
+                        <div v-if="packAsk" class="pack-ask">
+                            <p v-if="packAsk === 1">Add {{ PAGE_PACK.pages }} more pages to this site for <b>{{ packPrice }}</b>? It’s added to your plan now, and today’s bill covers just the rest of this period.</p>
+                            <p v-else>Remove {{ PAGE_PACK.pages }} extra pages from this site? You’ll pay {{ packPrice }} less, with credit for the rest of this period.</p>
+                            <span class="row">
+                                <button class="btn btn-dark btn-sm" type="button" :disabled="busy === 'packs'" @click="changePacks">{{ busy === 'packs' ? 'Saving…' : packAsk === 1 ? `Add for ${packPrice}` : 'Remove them' }}</button>
+                                <button class="btn btn-plain btn-sm" type="button" @click="packAsk = null">Cancel</button>
+                            </span>
+                        </div>
+                        <p v-if="data?.pages?.packs && hasSubscription" class="muted small">To change plan, remove the extra pages first.</p>
                     </section>
 
                     <div class="col">
@@ -272,4 +315,7 @@ h2 { font-size: 18px; margin: 0; }
 .special { box-shadow: 0 0 0 2px var(--lichen); }
 .self-start { align-self: flex-start; }
 .was { color: var(--text-muted); font-size: .6em; font-weight: 600; margin-right: 2px; }
+.pack-ask { background: var(--paper, #f7f8fa); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.pack-ask p { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

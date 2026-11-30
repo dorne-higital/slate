@@ -6,8 +6,7 @@ export default defineEventHandler(async (event) => {
     const { title: rawTitle } = await readBody<{ title?: string }>(event)
     const title = String(rawTitle ?? '').trim().slice(0, 120)
     if (!title) throw createError({ statusCode: 400, statusMessage: 'Give the project a name' })
-    const pageCount = (await useDb().select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.siteId, site.id))).length
-    await requireWithinPlan(site, l => pageCount < l.pagesPerSite, 'Your plan’s page limit includes projects.')
+    await requirePageRoom(site)
 
     const db = useDb()
     const base = `${PROJECTS_PATH}/${slugify(title) || 'project'}`

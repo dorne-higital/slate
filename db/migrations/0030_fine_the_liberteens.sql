@@ -1,0 +1,1 @@
+ALTER TABLE "sites" ADD COLUMN "extra_page_packs" integer DEFAULT 0 NOT NULL;

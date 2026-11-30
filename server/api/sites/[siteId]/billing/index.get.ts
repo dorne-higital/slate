@@ -2,7 +2,8 @@
 export default defineEventHandler(async (event) => {
     const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!)
     const billing = await siteBilling(site, user.id)
-    const base = { billing, sitesUsed: site.billingUserId ? await billedSiteCount(site.billingUserId) : 1, card: null, details: null, invoices: [] as unknown[] }
+    const { used, packs, limit } = await sitePages(site)
+    const base = { billing, sitesUsed: site.billingUserId ? await billedSiteCount(site.billingUserId) : 1, pages: { used, packs, limit }, card: null, details: null, invoices: [] as unknown[] }
     if (!billing.youPay || !stripeConfigured()) return base
 
     const { account } = await loadPayer(user.id)
@@ -42,6 +43,7 @@ function invoiceLine(line: Record<string, any> | undefined) {
     const special = findPlan(line?.price?.metadata?.slate_plan)
     if (special) return `${special.name} plan, ${line?.price?.recurring?.interval === 'year' ? 'yearly' : 'monthly'}`
     if (/^slate_extra_site_/.test(line?.price?.lookup_key ?? '')) return `Extra sites × ${line?.quantity ?? 1}`
+    if (/^slate_extra_pages_/.test(line?.price?.lookup_key ?? '')) return `Extra pages: ${line?.quantity ?? 1} × ${PAGE_PACK.pages}`
     const domain = /Domain: (\S+)/.exec(line?.description ?? '')
     return domain ? `Domain ${domain[1]}, yearly` : line?.description ?? 'Slate subscription'
 }

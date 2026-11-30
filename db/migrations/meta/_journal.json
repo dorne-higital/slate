@@ -211,6 +211,13 @@
       "when": 1796057256608,
       "tag": "0029_wide_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796076266871,
+      "tag": "0030_fine_the_liberteens",
+      "breakpoints": true
     }
   ]
 }

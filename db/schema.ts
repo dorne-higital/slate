@@ -77,6 +77,8 @@ export const sites = pgTable('sites', {
     replyEmail: text('reply_email'),
     // Visitors see a holding page; everything stays saved
     offline: boolean('offline').notNull().default(false),
+    // Business: packs of 10 extra pages bought for this site (billed as one line across the payer's sites)
+    extraPagePacks: integer('extra_page_packs').notNull().default(0),
     // Deleted sites vanish at once and are purged after 30 days; a platform admin can restore before then
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

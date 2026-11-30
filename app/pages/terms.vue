@@ -23,11 +23,11 @@ const plans = PLANS
 
         <h2>4. Plans and payment</h2>
         <ul>
-            <li>Plans are paid monthly or yearly in advance, by card, through Stripe: <span v-for="(p, i) in plans" :key="p.key">{{ p.name }} {{ formatPence(p.monthly) }} a month or {{ formatPence(p.yearly) }} a year{{ i < plans.length - 1 ? ', ' : '' }}</span>. Studio includes {{ findPlan('studio')!.limits.sites }} websites; each extra one is {{ formatPence(findPlan('studio')!.limits.extraSiteMonthly!) }} a month.</li>
+            <li>Plans are paid monthly or yearly in advance, by card, through Stripe: <span v-for="(p, i) in plans" :key="p.key">{{ p.name }} {{ formatPence(p.monthly) }} a month or {{ formatPence(p.yearly) }} a year{{ i < plans.length - 1 ? ', ' : '' }}</span>. Studio includes {{ findPlan('studio')!.limits.sites }} websites; each extra one is {{ formatPence(findPlan('studio')!.limits.extraSiteMonthly!) }} a month. On Business, each pack of {{ PAGE_PACK.pages }} extra pages for a site is {{ formatPence(PAGE_PACK.monthly) }} a month or {{ formatPence(PAGE_PACK.yearly) }} a year, added and removed from the Billing page and charged pro rata.</li>
             <li>We’re not registered for VAT, so no VAT is added.</li>
             <li>Plans renew automatically until you cancel. We may change prices with at least 30 days’ notice by email; the new price applies from your next renewal after that.</li>
             <li>If a payment fails, we’ll email you and try again. If it still isn’t paid, your website may be paused until it is.</li>
-            <li>Each plan has limits (pages, forms, people, storage) shown on our pricing table. If you reach one, you’ll be asked to change plan to go further.</li>
+            <li>Each plan has limits (pages, forms, people, storage) shown on our pricing table. If you reach one, you’ll be asked to change plan (or, for pages on Business, add extra pages) to go further.</li>
             <li>Special prices or discounts we agree with you apply as described when they’re given.</li>
         </ul>
 

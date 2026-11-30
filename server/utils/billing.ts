@@ -111,6 +111,7 @@ export async function syncSubscription(sub: Record<string, any>) {
         trialEndsAt: ended ? new Date(0) : undefined,
         updatedAt: new Date()
     }).where(eq(schema.billingAccounts.userId, userId))
+    await syncPagePacks(userId).catch(err => console.error('[billing] page packs sync failed', err))
 }
 
 export function appUrl(path: string) {
@@ -151,18 +152,57 @@ export async function syncExtraSites(userId: string) {
     const limits = limitsFor('active', findPlan(account.plan)?.key ?? null)
     if (!limits.extraSiteMonthly) return
     const extras = Math.max(0, await billedSiteCount(userId) - limits.sites)
-    const sub = await stripe('GET', `subscriptions/${account.stripeSubscriptionId}`)
-    const item = (sub.items?.data ?? []).find((i: Record<string, any>) => /^slate_extra_site_/.test(i.price?.lookup_key ?? ''))
-    if (!extras) {
+    await syncAddOnLine(account.stripeSubscriptionId, /^slate_extra_site_/, EXTRA_SITE_LOOKUP((account.interval as BillingInterval) ?? 'month'), extras, 'Extra sites aren’t available right now. Please try again later.')
+}
+
+/** Keeps one add-on line on the subscription at `quantity` (removed at 0). Stripe prorates the change. */
+async function syncAddOnLine(subscriptionId: string, match: RegExp, lookupKey: string, quantity: number, unavailable: string) {
+    const sub = await stripe('GET', `subscriptions/${subscriptionId}`)
+    const item = (sub.items?.data ?? []).find((i: Record<string, any>) => match.test(i.price?.lookup_key ?? ''))
+    if (!quantity) {
         if (item) await stripe('DELETE', `subscription_items/${item.id}`, { proration_behavior: 'create_prorations' })
         return
     }
     if (item) {
-        if (item.quantity !== extras) await stripe('POST', `subscription_items/${item.id}`, { quantity: extras, proration_behavior: 'create_prorations' })
+        if (item.quantity !== quantity) await stripe('POST', `subscription_items/${item.id}`, { quantity, proration_behavior: 'create_prorations' })
         return
     }
-    const interval = (account.interval as BillingInterval) ?? 'month'
-    const prices = await stripe<{ data: { id: string }[] }>('GET', 'prices', { lookup_keys: [EXTRA_SITE_LOOKUP(interval)], active: true })
-    if (!prices.data[0]) throw createError({ statusCode: 503, statusMessage: 'Extra sites aren’t available right now. Please try again later.' })
-    await stripe('POST', 'subscription_items', { subscription: account.stripeSubscriptionId, price: prices.data[0].id, quantity: extras, proration_behavior: 'create_prorations' })
+    const prices = await stripe<{ data: { id: string }[] }>('GET', 'prices', { lookup_keys: [lookupKey], active: true })
+    if (!prices.data[0]) throw createError({ statusCode: 503, statusMessage: unavailable })
+    await stripe('POST', 'subscription_items', { subscription: subscriptionId, price: prices.data[0].id, quantity, proration_behavior: 'create_prorations' })
+}
+
+/**
+ * Business: keeps the subscription's extra-pages line equal to the packs bought across this person's sites.
+ * On a plan without packs (or no paid plan), the packs are dropped and the line removed.
+ */
+export async function syncPagePacks(userId: string) {
+    const db = useDb()
+    const { account, payer } = await loadPayer(userId)
+    if (payer?.isPlatformAdmin) return
+    const active = !!account?.stripeSubscriptionId && accountStatus(account, false) === 'active'
+    const allowed = active && limitsFor('active', findPlan(account!.plan)?.key ?? null).pagePacks
+    if (!allowed) {
+        await db.update(schema.sites).set({ extraPagePacks: 0 }).where(and(eq(schema.sites.billingUserId, userId), sql`${schema.sites.extraPagePacks} > 0`))
+        if (!active) return
+    }
+    const r = await db.execute<{ n: number }>(sql`select coalesce(sum(extra_page_packs), 0)::int n from sites where billing_user_id = ${userId} and deleted_at is null`)
+    const packs = allowed ? Number(r.rows[0]?.n ?? 0) : 0
+    const interval = (account!.interval as BillingInterval) ?? 'month'
+    await syncAddOnLine(account!.stripeSubscriptionId!, /^slate_extra_pages_/, PAGE_PACK_LOOKUP(interval), packs, 'Extra pages aren’t available right now. Please try again later.')
+}
+
+/** Pages a site has, and how many it may have with its plan and packs. */
+export async function sitePages(site: Site) {
+    const r = await useDb().execute<{ n: number }>(sql`select count(*)::int n from pages where site_id = ${site.id}`)
+    const { limits } = await payerLimits(site)
+    return { used: Number(r.rows[0]?.n ?? 0), packs: site.extraPagePacks, limit: pageLimit(limits, site.extraPagePacks), limits }
+}
+
+/** Throws a friendly 402 when the site has no room for another page, pointing at extra pages on Business. */
+export async function requirePageRoom(site: Site) {
+    const p = await sitePages(site)
+    if (p.used < p.limit) return
+    const more = p.limits.pagePacks ? `Add ${PAGE_PACK.pages} more pages for ${formatPence(PAGE_PACK.monthly)} a month in Billing.` : 'Change plan in Billing for more.'
+    throw createError({ statusCode: 402, statusMessage: `You’ve used all ${p.limit} pages on this site. ${more} Projects count as pages.` })
 }
