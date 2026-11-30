@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
             ownerName: sql<string | null>`(select u.name from site_members m join "user" u on u.id = m.user_id where m.site_id = "sites"."id" and m.role = 'owner' order by m.created_at limit 1)`,
             ownerEmail: sql<string | null>`(select u.email from site_members m join "user" u on u.id = m.user_id where m.site_id = "sites"."id" and m.role = 'owner' order by m.created_at limit 1)`,
             domainLive: sql<boolean>`exists(select 1 from domains d where d.hostname = "sites"."custom_domain" and d.status = 'active')`,
+            domainPending: sql<boolean>`exists(select 1 from domains d where d.site_id = "sites"."id" and d.status <> 'active')`,
             billingUserId: schema.sites.billingUserId
         })
         .from(schema.sites)
@@ -41,14 +42,19 @@ export default defineEventHandler(async (event) => {
 
     return {
         totals: { sites: rows.length, users },
-        sites: rows.map(({ billingUserId, ...r }) => ({
+        sites: rows.map(({ billingUserId, ...r }) => {
+            const billing = planFor(billingUserId)
+            const isGuides = r.id === useRuntimeConfig().marketingSiteId
+            return {
             ...r,
-            billing: planFor(billingUserId),
+            billing,
+            stage: siteStage({ deleted: !!r.deletedAt, guides: isGuides, offline: r.offline, billing: billing.status, domainLive: r.domainLive, domainPending: r.domainPending }),
             createdAt: r.createdAt.toISOString(),
             deletedAt: r.deletedAt?.toISOString() ?? null,
             address: r.domainLive && r.customDomain ? r.customDomain : `${r.slug}.${sitesDomain}`,
             // Slate's own guides site: its blog powers slatecms.co.uk/guides and it stays offline
-            isGuides: r.id === useRuntimeConfig().marketingSiteId
-        }))
+            isGuides
+        }
+        })
     }
 })

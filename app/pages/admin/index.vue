@@ -17,6 +17,7 @@ interface AdminSite {
     offline: boolean
     // Slate's own guides site (powers slatecms.co.uk/guides)
     isGuides?: boolean
+    stage: SiteStage
     billing: { status: BillingStatus, plan: string | null }
 }
 
@@ -208,9 +209,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                                         <span class="name-row">
                                             <NuxtLink v-if="!s.deletedAt" class="rl" :to="`/sites/${s.id}`">{{ s.name }}</NuxtLink>
                                             <b v-else>{{ s.name }}</b>
-                                            <span v-if="s.deletedAt" class="flag del">Deleted {{ formatWhen(s.deletedAt) }}</span>
-                                            <span v-else-if="s.isGuides" class="flag guides">Powers slatecms.co.uk/guides · keep offline</span>
-                                            <span v-else-if="s.offline" class="flag">Offline</span>
+                                            <span class="flag" :class="SITE_STAGE_LABELS[s.stage].tone" :title="SITE_STAGE_LABELS[s.stage].help">{{ SITE_STAGE_LABELS[s.stage].label }}<template v-if="s.stage === 'deleted' && s.deletedAt"> {{ formatWhen(s.deletedAt) }}</template></span>
                                         </span>
                                         <a class="muted" :href="linkFor(s.address)" target="_blank" rel="noopener">{{ s.address }}</a>
                                     </span>
@@ -256,9 +255,12 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .rl:hover { text-decoration: underline; }
 .actions { text-align: right; }
 .name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.flag.guides { background: #e8e6f3; color: var(--heather); }
+.flag.green { background: #e3f1e6; color: #1d6b34; }
+.flag.amber { background: #fdf2dc; color: #8a5a00; }
+.flag.red { background: #fbeceb; color: #b3261e; }
+.flag.purple { background: #e8e6f3; color: var(--heather); }
+.flag.grey { background: var(--mist); color: var(--text-muted); }
 .flag { background: var(--mist); border-radius: 999px; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 2px 8px; }
-.flag.del { background: #fbeceb; color: var(--danger); }
 tr.deleted td { opacity: .75; }
 .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); list-style: none; margin: 0; padding: 0; }
 .kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
