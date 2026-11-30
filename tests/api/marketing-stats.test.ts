@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, makeAdmin, newAccount, sql, TURNSTILE_TEST_TOKEN } from './helpers'
+import { Client, cleanUp, makeAdmin, newAccount, sql, TURNSTILE_TEST_TOKEN, signupKey } from './helpers'
 
 afterAll(cleanUp)
 
@@ -13,7 +13,7 @@ describe('admin marketing stats', () => {
     it('saves where a sign-up came from and reports it', async () => {
         const c = new Client()
         const email = `mkt-src-${Date.now()}@example.com`
-        const r = await c.post('/api/signup', {
+        const r = await c.post('/api/signup', { key: signupKey(),
             name: 'Test source', email, password: 'correct-horse-battery', siteName: `Test source ${Date.now()}`, layout: 'blank', country: 'GB', turnstile: TURNSTILE_TEST_TOKEN,
             source: { ref: 'www.google.co.uk', landing: '/websites-for/plumbers', at: new Date().toISOString(), junk: 'x' }
         })

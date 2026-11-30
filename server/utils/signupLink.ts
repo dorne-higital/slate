@@ -1,5 +1,5 @@
 /**
- * Private sign-up links for while Slate is "coming soon": `{expiry}.{signature}`, signed with
+ * Private sign-up links (sign-up is otherwise closed; businesses apply at /get-started): `{expiry}.{signature}`, signed with
  * the auth secret, so nothing is stored. Anyone with an unexpired link can make an account.
  */
 const DAYS = 7
@@ -26,7 +26,10 @@ export async function signupKeyValid(key: unknown) {
     return diff === 0
 }
 
-/** Sign-up is open to everyone after launch, or to holders of a private link before it. */
+/**
+ * Sign-up is by private link only. Businesses apply at /get-started and Dan creates their account
+ * (server/utils/applications.ts); team members still join through invitations.
+ */
 export async function signupOpen(key: unknown) {
-    return !useRuntimeConfig().public.comingSoon || await signupKeyValid(key)
+    return await signupKeyValid(key)
 }

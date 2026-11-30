@@ -25,7 +25,7 @@ const year = new Date().getFullYear()
             </div>
             <div class="base">
                 <span>© {{ year }} Slate</span>
-                <span><NuxtLink to="/login">Log in</NuxtLink> · <NuxtLink to="/signup">Start free trial</NuxtLink></span>
+                <span><NuxtLink to="/login">Log in</NuxtLink> · <NuxtLink to="/get-started">Get started</NuxtLink></span>
             </div>
         </div>
     </footer>

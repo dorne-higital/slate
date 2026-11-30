@@ -5,10 +5,9 @@ const { refresh } = useMe()
 const route = useRoute()
 // Joining someone's site from an invitation link: account only, no layout step
 const inviteToken = typeof route.query.invite === 'string' ? route.query.invite : ''
-const { comingSoon } = useRuntimeConfig().public
-// A private sign-up link from Admin → Dashboard opens the form before launch
+// Sign-up is by private link (Admin → Dashboard) or invitation only; businesses apply at /get-started
 const signupKey = typeof route.query.key === 'string' ? route.query.key : ''
-const { data: keyOpen } = await useAsyncData('signup-open', () => comingSoon && signupKey
+const { data: keyOpen } = await useAsyncData('signup-open', () => signupKey
     ? useRequestFetch()<{ open: boolean }>('/api/public/signup-open', { query: { key: signupKey } }).then(r => r.open).catch(() => false)
     : Promise.resolve(false))
 const { data: invite } = await useAsyncData('signup-invite', () => inviteToken
@@ -21,9 +20,10 @@ const step = ref<1 | 2 | 3>(1)
 // After the site exists: optional domain step
 const createdSiteId = ref<string | null>(null)
 const freeAddress = ref('')
-// Before launch only people with a working invitation or private link can make an account
-const closed = computed(() => comingSoon && !invite.value && !keyOpen.value)
-useHead(() => ({ title: closed.value ? 'Coming soon · Slate' : 'Start your site · Slate' }))
+// Only people with a working invitation or private link can make an account here
+const closed = computed(() => !invite.value && !keyOpen.value)
+if (closed.value && !inviteToken && !signupKey) await navigateTo('/get-started', { redirectCode: 302 })
+useHead(() => ({ title: closed.value ? 'Link expired · Slate' : 'Start your site · Slate' }))
 const form = reactive({ name: '', email: '', password: '', siteName: '', layout: 'trade', country: 'GB' })
 const outsideUk = computed(() => form.country === 'other')
 const error = ref('')
@@ -70,10 +70,10 @@ async function create() {
 
             <div v-if="closed" class="stack">
                 <div class="intro">
-                    <h1>We’re not open yet</h1>
-                    <p>{{ inviteToken ? 'This invitation has expired or has already been used. Ask whoever invited you for a new link.' : signupKey ? 'This sign-up link has expired. Ask for a new one, or leave your email and we’ll tell you when Slate opens.' : 'Slate opens for sign-ups soon. Leave your email and we’ll tell you as soon as it does.' }}</p>
+                    <h1>This link has run out</h1>
+                    <p>{{ inviteToken ? 'This invitation has expired or has already been used. Ask whoever invited you for a new link.' : 'This sign-up link has expired. Ask us for a new one, or tell us about your business and we’ll build your site with you.' }}</p>
                 </div>
-                <NuxtLink class="btn btn-lichen btn-lg" to="/">Register your interest</NuxtLink>
+                <NuxtLink class="btn btn-lichen btn-lg" to="/get-started">Tell us about your business</NuxtLink>
                 <p class="small">Already have an account? <NuxtLink to="/login">Log in</NuxtLink></p>
             </div>
 

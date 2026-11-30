@@ -1,5 +1,6 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { VisitSource } from '../shared/utils/attribution'
+import type { Application } from '../shared/utils/application'
 import type { TicketCategory, TicketSeverity } from '../shared/utils/supportTypes'
 import type { Block, MenuItem, MenuSlot, PageStatus, ProjectMeta, SiteConnections, SiteIntegrations, SiteRole, SiteSeo, SiteSocials, SiteTheme } from '../shared/types'
 import type { DomainOrderStatus } from '../shared/utils/domainPrices'
@@ -396,3 +397,26 @@ export const interestSignups = pgTable('interest_signups', {
     source: jsonb('source').$type<VisitSource>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
+
+// Applications from slatecms.co.uk/get-started: Dan vets them, builds the site, then sends a login link
+export const applications = pgTable('applications', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // new → approved (account and site made) → invited (login link sent); or declined
+    status: text('status').notNull().default('new'),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    business: text('business').notNull(),
+    // Every answer from the form (shared/utils/application.ts)
+    answers: jsonb('answers').$type<Application>().notNull(),
+    source: jsonb('source').$type<VisitSource>(),
+    adminNote: text('admin_note'),
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    // The login link: only its SHA-256 is kept; one use, 7 days
+    loginTokenHash: text('login_token_hash'),
+    loginTokenExpires: timestamp('login_token_expires', { withTimezone: true }),
+    invitedAt: timestamp('invited_at', { withTimezone: true }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('applications_email_idx').on(t.email), index('applications_status_idx').on(t.status)])

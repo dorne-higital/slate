@@ -19,7 +19,7 @@ const cards = SECTORS.map(s => ({
         <section class="top mk-wrap">
             <p class="eyebrow">Who it’s for</p>
             <h1>{{ page.h1 }}</h1>
-            <p class="lead">Pick the starting layout for your business when you sign up: the pages people expect, with the right blocks already in place. Then make it yours.</p>
+            <p class="lead">We start your site from the layout for your kind of business: the pages people expect, with the right blocks already in place. Then make it yours.</p>
         </section>
 
         <section class="mk-wrap list">
@@ -37,7 +37,7 @@ const cards = SECTORS.map(s => ({
                     </NuxtLink>
                 </li>
                 <li>
-                    <NuxtLink to="/signup" class="card other">
+                    <NuxtLink to="/get-started" class="card other">
                         <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path :d="showcaseIcon('star')" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                         <h2>Something else?</h2>
                         <p class="who">Every block works for every kind of business</p>
@@ -46,7 +46,7 @@ const cards = SECTORS.map(s => ({
                             <li>Add, rename and remove pages freely</li>
                             <li>Your colours, fonts and pictures throughout</li>
                         </ul>
-                        <span class="go">Start your free trial <span aria-hidden="true">→</span></span>
+                        <span class="go">Get started <span aria-hidden="true">→</span></span>
                     </NuxtLink>
                 </li>
             </ul>

@@ -1,0 +1,112 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { Client, cleanUp, makeAdmin, newAccount, sql, testEmail, TURNSTILE_TEST_TOKEN } from './helpers'
+
+const made: string[] = []
+afterAll(async () => {
+    for (const email of made) {
+        const users = await sql`select id from "user" where email = ${email}` as { id: string }[]
+        for (const { id } of users) {
+            await sql`delete from sites where billing_user_id = ${id}`
+            await sql`delete from billing_accounts where user_id = ${id}`
+            await sql`delete from "user" where id = ${id}`
+        }
+        await sql`delete from applications where email = ${email}`
+    }
+    await cleanUp()
+})
+
+const form = (email: string) => ({
+    name: 'Dave Price', email, phone: '07700 900123', business: `Dave Price Plumbing ${Date.now()}`, sector: 'trades', town: 'Chester',
+    website: '', about: 'Boilers and bathrooms.', pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk',
+    plan: 'business', extra: '', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
+})
+
+describe('applying instead of signing up', () => {
+    it('closes open sign-up to the public', async () => {
+        const r = await new Client().post('/api/signup', { name: 'x', email: testEmail('closed'), password: 'correct-horse-battery', siteName: 'x', layout: 'blank', country: 'GB', turnstile: TURNSTILE_TEST_TOKEN })
+        expect(r.status).toBe(403)
+        expect(r.json.statusMessage).toMatch(/get-started/)
+        expect((await new Client().get('/api/public/signup-open')).json.open).toBe(false)
+    })
+
+    it('checks the application and says which step to fix', async () => {
+        const c = new Client()
+        const r = await c.post('/api/public/apply', { ...form(testEmail('apply-bad')), business: '' })
+        expect(r.status).toBe(400)
+        expect(r.json.data?.step ?? r.json.step).toBe(2)
+        expect((await c.post('/api/public/apply', { ...form(testEmail('apply-bot')), turnstile: '' })).status).toBe(400)
+        // The hidden field only bots fill in: accepted quietly, nothing stored
+        const bot = testEmail('apply-honeypot')
+        expect((await c.post('/api/public/apply', { ...form(bot), company_url: 'http://spam' })).status).toBe(200)
+        expect((await sql`select id from applications where email = ${bot}`).length).toBe(0)
+    })
+
+    it('takes an application through to a working login', async () => {
+        const email = testEmail('apply-dave')
+        made.push(email)
+        const visitor = new Client()
+        expect((await visitor.post('/api/public/apply', form(email))).status).toBe(200)
+        // Applying twice updates the same application
+        expect((await visitor.post('/api/public/apply', { ...form(email), town: 'Wrexham' })).status).toBe(200)
+        const rows = await sql`select id, answers->>'town' as town, status, source from applications where email = ${email}` as { id: string, town: string, status: string, source: { ref?: string } }[]
+        expect(rows.length).toBe(1)
+        expect(rows[0]!.town).toBe('Wrexham')
+        expect(rows[0]!.status).toBe('new')
+        expect(rows[0]!.source.ref).toBe('www.google.co.uk')
+        const id = rows[0]!.id
+
+        const someone = await newAccount('apply-nosy')
+        expect((await someone.client.get('/api/admin/applications')).status).toBe(404)
+        expect((await someone.client.post(`/api/admin/applications/${id}/create`, {})).status).toBe(404)
+
+        const admin = await newAccount('apply-admin')
+        await makeAdmin(admin.userId)
+        const list = await admin.client.get('/api/admin/applications')
+        expect(list.json.find((a: { id: string }) => a.id === id)?.business).toMatch(/Dave Price Plumbing/)
+
+        // Create: account and site, no emails, no usable password yet
+        const created = await admin.client.post(`/api/admin/applications/${id}/create`, {})
+        expect(created.status).toBe(200)
+        expect(created.json.siteId).toBeTruthy()
+        expect((await admin.client.post(`/api/admin/applications/${id}/create`, {})).status).toBe(409)
+        const [user] = await sql`select id, email_verified from "user" where email = ${email}` as { id: string, email_verified: boolean }[]
+        expect(user!.email_verified).toBe(true)
+        const [site] = await sql`select billing_user_id from sites where id = ${created.json.siteId}` as { billing_user_id: string }[]
+        expect(site!.billing_user_id).toBe(user!.id)
+        expect((await new Client().req('POST', '/api/auth/sign-in/email', { email, password: 'correct-horse-battery' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })).status).not.toBe(200)
+
+        // Send the login link
+        const sent = await admin.client.post(`/api/admin/applications/${id}/invite`, {})
+        expect(sent.status).toBe(200)
+        const token = new URL(sent.json.link).searchParams.get('token')!
+        expect(token.length).toBeGreaterThan(30)
+
+        // The client opens it, chooses a password, and is signed in on their site
+        const dave = new Client()
+        const who = await dave.get(`/api/welcome?token=${encodeURIComponent(token)}`)
+        expect(who.status).toBe(200)
+        expect(who.json.email).toBe(email)
+        expect((await dave.post('/api/welcome', { token, password: 'short' })).status).toBe(400)
+        const done = await dave.post('/api/welcome', { token, password: 'a-good-long-password' })
+        expect(done.status).toBe(200)
+        expect(done.json.siteId).toBe(created.json.siteId)
+        expect((await dave.get(`/api/sites/${created.json.siteId}`)).status).toBe(200)
+        // One use only
+        expect((await new Client().post('/api/welcome', { token, password: 'another-long-password' })).status).toBe(410)
+        // And the new password works
+        expect((await new Client().req('POST', '/api/auth/sign-in/email', { email, password: 'a-good-long-password' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })).status).toBe(200)
+    })
+
+    it('lets the admin decline with a private note', async () => {
+        const email = testEmail('apply-decline')
+        made.push(email)
+        await new Client().post('/api/public/apply', form(email))
+        const [{ id }] = await sql`select id from applications where email = ${email}` as { id: string }[]
+        const admin = await newAccount('apply-admin2')
+        await makeAdmin(admin.userId)
+        const r = await admin.client.patch(`/api/admin/applications/${id}`, { status: 'declined', adminNote: 'Not a fit' })
+        expect(r.status).toBe(200)
+        const [row] = await sql`select status, admin_note from applications where id = ${id}` as { status: string, admin_note: string }[]
+        expect(row).toEqual({ status: 'declined', admin_note: 'Not a fit' })
+    })
+})

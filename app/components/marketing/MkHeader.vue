@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
                 <NuxtLink v-if="me" :to="dashboard" class="btn btn-lichen">Go to your sites</NuxtLink>
                 <template v-else>
                     <NuxtLink to="/login" class="nl login">Log in</NuxtLink>
-                    <NuxtLink to="/signup" class="btn btn-lichen">Start free trial</NuxtLink>
+                    <NuxtLink to="/get-started" class="btn btn-lichen">Get started</NuxtLink>
                 </template>
 
                 <details ref="mobMenu" class="dd mob" @toggle="onMobToggle">
@@ -183,8 +183,8 @@ onBeforeUnmount(() => {
                         <div class="sheet-foot">
                             <NuxtLink v-if="me" :to="dashboard" class="btn btn-lichen btn-xl">Go to your sites</NuxtLink>
                             <template v-else>
-                                <NuxtLink to="/signup" class="btn btn-lichen btn-xl">Start your free trial</NuxtLink>
-                                <span>{{ TRIAL_DAYS }} days free. No card needed.</span>
+                                <NuxtLink to="/get-started" class="btn btn-lichen btn-xl">Get started</NuxtLink>
+                                <span>We build it with you. {{ TRIAL_DAYS }} days free.</span>
                             </template>
                         </div>
                     </div>

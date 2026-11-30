@@ -11,10 +11,10 @@ defineProps<{ eyebrow?: string, title: string, lead: string, video?: string, vid
                 <h1>{{ title }}</h1>
                 <p class="lead">{{ lead }}</p>
                 <div class="ctas">
-                    <NuxtLink class="btn btn-lichen btn-xl" to="/signup">Start your free trial</NuxtLink>
+                    <NuxtLink class="btn btn-lichen btn-xl" to="/get-started">Get started</NuxtLink>
                     <NuxtLink v-if="secondary" class="btn btn-outline btn-xl" :to="secondary.to">{{ secondary.label }}</NuxtLink>
                 </div>
-                <p class="small">{{ TRIAL_DAYS }} days free with everything included. No card needed.</p>
+                <p class="small">We build it with you. Then {{ TRIAL_DAYS }} days free, no card needed.</p>
             </div>
             <div v-if="video || image || $slots.media" class="media">
                 <slot name="media">

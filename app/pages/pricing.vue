@@ -1,7 +1,8 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'marketing', middleware: 'marketing' })
 const faqs: FaqItem[] = [
-    { q: 'How does the free trial work?', a: `You get ${TRIAL_DAYS} days with everything in the Business plan, and you don’t need a card to start. Choose a plan any time during the trial to keep your site online afterwards.` },
+    { q: 'How do I get started?', a: 'Tell us about your business on the Get started page. We reply within a working day, build your site with you and send your login.' },
+    { q: 'How does the free trial work?', a: `Once your site is ready and you have your login, you get ${TRIAL_DAYS} days with everything in the Business plan, and you don’t need a card. Choose a plan any time during the trial to keep your site online afterwards.` },
     { q: 'What happens when the trial ends?', a: 'If you haven’t chosen a plan, your site is paused rather than deleted. Pick a plan whenever you’re ready and it comes straight back.' },
     { q: 'Can I change plans later?', a: 'Yes. Move up or down from the Billing page whenever you like.' },
     { q: 'Is there a contract or a cancellation fee?', a: 'No. Cancel from your dashboard at any time. Your site stays online until the end of the period you’ve paid for, and you can download everything first.' },

@@ -27,7 +27,7 @@ const others = marketingSections('for').filter(p => p.path !== path && p.path !=
                 <div class="mk-head">
                     <p class="eyebrow">Your starting layout</p>
                     <h2>Start with “{{ layout.name }}”</h2>
-                    <p>Pick this layout when you sign up and these pages are ready for your words and pictures. Add, remove or rename any of them.</p>
+                    <p>We start your site from this layout, so these pages are ready for your words and pictures. Add, remove or rename any of them.</p>
                 </div>
                 <ol class="pages">
                     <li v-for="(p, i) in s.sections" :key="p.page">

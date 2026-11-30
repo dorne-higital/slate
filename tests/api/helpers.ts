@@ -4,6 +4,7 @@
  * Every account they make is test+…@example.com and is deleted afterwards. They refuse to run against the live database.
  */
 import { config } from 'dotenv'
+import { createHmac } from 'node:crypto'
 import { request } from 'node:http'
 import { neon } from '@neondatabase/serverless'
 
@@ -16,6 +17,13 @@ if (!dbUrl || (prodUrl && host(dbUrl) === host(prodUrl))) throw new Error('API t
 export const sql = neon(dbUrl)
 
 export const TURNSTILE_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX'
+
+/** A private sign-up link key, made like server/utils/signupLink.ts (sign-up is closed to the public). */
+export function signupKey() {
+    const expiry = String(Math.floor(Date.now() / 1000) + 3600)
+    const sig = createHmac('sha256', `signup-link:${process.env.NUXT_BETTER_AUTH_SECRET}`).update(expiry).digest('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return `${expiry}.${sig}`
+}
 const run = Date.now().toString(36)
 let n = 0
 export const testEmail = (label: string) => `test+${label}-${run}-${++n}@example.com`
@@ -73,7 +81,7 @@ const made: string[] = []
 export async function newAccount(label: string, base = BASE) {
     const c = new Client(undefined, base)
     const email = testEmail(label)
-    const r = await c.post('/api/signup', { name: `Test ${label}`, email, password: 'correct-horse-battery', siteName: `Test ${label} ${run}`, layout: 'blank', country: 'GB', turnstile: TURNSTILE_TEST_TOKEN })
+    const r = await c.post('/api/signup', { name: `Test ${label}`, email, password: 'correct-horse-battery', siteName: `Test ${label} ${run}`, layout: 'blank', country: 'GB', turnstile: TURNSTILE_TEST_TOKEN, key: signupKey() })
     if (r.status !== 200) throw new Error(`Sign-up failed (${r.status}): ${r.text.slice(0, 200)}. Is the dev server running with yarn dev:test?`)
     made.push(email)
     const [{ id }] = await sql`select id from "user" where email = ${email}` as { id: string }[]

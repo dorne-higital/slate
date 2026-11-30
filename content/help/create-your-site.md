@@ -1,21 +1,22 @@
 ---
-title: Create your site and pick a layout
-summary: Sign up, name your business and choose a starting layout. Your site is live on a free address straight away.
+title: Get your site and log in for the first time
+summary: Tell us about your business, we build your site with you, then you choose a password and you’re in.
 area: getting-started
 order: 1
 related: dashboard-tour, add-a-page, publish-changes
-popular: false
+popular: true
 ---
-Signing up takes a couple of minutes, and you don’t need a card for the free trial.
+We set up every Slate site with you, so you start with a site that already has your words and pages, not a blank screen.
 
-1. Go to [slatecms.co.uk/signup](/signup).
-2. Fill in **Your name**, **Email** and a **Password**.
-3. Under **What’s your business called?**, type your business name. It’s used for your site’s name and free address.
-4. Choose **Where’s your business based?**
-5. Pick the starting layout closest to your business, such as a trade, salon or shop. It gives you pages with blocks already in place. Choose blank if none fit.
-6. You land on your **Overview**. Your site is already live on its free address, shown at the top.
+1. Go to [slatecms.co.uk/get-started](/get-started) and answer four short sets of questions: about you, your business, the pages you’d like, and whether you have a domain.
+2. Press **Send my details**. We reply within one working day, by email or phone, to talk about your site.
+3. We build your site with you, using your words and photos.
+4. When it’s ready, you get an email called “Your … website is ready”. Press **Choose your password**.
+5. Choose a password of at least 10 characters and press **Save and open my site**. You’re taken straight to your site’s **Overview**.
+6. From then on, log in at [slatecms.co.uk/login](/login) with your email and that password.
 
 ## Tips
 
-- Nothing is fixed: you can rename, add or remove any page the layout gives you.
-- Check your inbox for the email asking you to confirm your address. You’ll need it confirmed before buying a domain.
+- The link in the email works once and lasts 7 days. If it’s run out, email hello@slatecms.co.uk and we’ll send a new one.
+- Your 14-day free trial starts when you get your login. Choose a plan in **Billing** whenever you’re ready; no card is needed before then.
+- Forgotten your password later? Use **Forgot password** on the login page.

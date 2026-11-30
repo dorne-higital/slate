@@ -1,0 +1,225 @@
+<script setup lang="ts">
+// Applications from slatecms.co.uk/get-started: read them, create the account and site, build it, send the login link.
+definePageMeta({ middleware: 'auth' })
+const { me } = useMe()
+if (me.value && !me.value.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
+useHead({ title: 'Applications · Slate admin' })
+
+interface Row {
+    id: string
+    status: 'new' | 'approved' | 'invited' | 'declined'
+    email: string
+    name: string
+    business: string
+    answers: Application
+    source: string
+    landing: string | null
+    adminNote: string | null
+    userId: string | null
+    siteId: string | null
+    invitedAt: string | null
+    createdAt: string
+    linkLive: boolean
+}
+const { data: rows, refresh } = await useAsyncData('admin-applications', () => useRequestFetch()<Row[]>('/api/admin/applications'))
+const filter = ref<'new' | 'approved' | 'invited' | 'declined' | 'all'>('new')
+const FILTERS = [
+    { key: 'new', label: 'New' },
+    { key: 'approved', label: 'Being built' },
+    { key: 'invited', label: 'Login sent' },
+    { key: 'declined', label: 'Declined' },
+    { key: 'all', label: 'All' }
+] as const
+const count = (k: string) => (rows.value ?? []).filter(r => k === 'all' || r.status === k).length
+const shown = computed(() => (rows.value ?? []).filter(r => filter.value === 'all' || r.status === filter.value))
+const openId = ref<string | null>(null)
+const open = computed(() => rows.value?.find(r => r.id === openId.value) ?? null)
+watch(shown, (list) => {
+    if (!list.some(r => r.id === openId.value)) openId.value = list[0]?.id ?? null
+}, { immediate: true })
+
+const KIND = (slug: string) => SECTORS.find(s => s.slug === slug)?.eyebrow.replace(/^For /, '') ?? 'Something else'
+const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+const busy = ref('')
+const error = ref('')
+const link = ref<{ id: string, url: string, emailed: boolean } | null>(null)
+const confirmDecline = ref(false)
+const note = ref('')
+watch(open, (a) => {
+    note.value = a?.adminNote ?? ''
+    error.value = ''
+    confirmDecline.value = false
+}, { immediate: true })
+
+async function act(kind: 'create' | 'invite' | 'decline' | 'reopen' | 'note') {
+    const a = open.value
+    if (!a) return
+    busy.value = kind
+    error.value = ''
+    try {
+        if (kind === 'create') await $fetch(`/api/admin/applications/${a.id}/create`, { method: 'POST' })
+        if (kind === 'invite') {
+            const r = await $fetch<{ link: string, emailed: boolean }>(`/api/admin/applications/${a.id}/invite`, { method: 'POST' })
+            link.value = { id: a.id, url: r.link, emailed: r.emailed }
+        }
+        if (kind === 'decline' || kind === 'reopen') await $fetch(`/api/admin/applications/${a.id}`, { method: 'PATCH', body: { status: kind === 'decline' ? 'declined' : 'new', adminNote: note.value } })
+        if (kind === 'note') await $fetch(`/api/admin/applications/${a.id}`, { method: 'PATCH', body: { adminNote: note.value } })
+        await refresh()
+        if (kind !== 'note') openId.value = a.id
+        if (kind === 'create') filter.value = 'approved'
+        if (kind === 'invite') filter.value = 'invited'
+        if (kind === 'decline') filter.value = 'declined'
+        if (kind === 'reopen') filter.value = 'new'
+    } catch (err) {
+        error.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t work. Try again.'
+    } finally {
+        busy.value = ''
+        confirmDecline.value = false
+    }
+}
+const copied = ref(false)
+async function copy(text: string) {
+    try {
+        await navigator.clipboard.writeText(text)
+        copied.value = true
+        setTimeout(() => (copied.value = false), 2000)
+    } catch {
+        // Clipboard blocked: the link is selectable on the page
+    }
+}
+</script>
+
+<template>
+    <div class="admin">
+        <AdminHeader />
+        <main class="wrap">
+            <div class="head">
+                <h1>Applications</h1>
+                <p class="muted">From the “Get started” form. Create the account and site, build it (open it from here; you can edit any site), then send their login link. Their 14-day trial starts when the link is sent.</p>
+            </div>
+
+            <div class="seg" role="group" aria-label="Show">
+                <button v-for="f in FILTERS" :key="f.key" type="button" :class="{ on: filter === f.key }" :aria-pressed="filter === f.key" @click="filter = f.key">{{ f.label }} <small>{{ count(f.key) }}</small></button>
+            </div>
+
+            <div v-if="shown.length" class="split">
+                <ul class="list panel">
+                    <li v-for="a in shown" :key="a.id">
+                        <button type="button" :class="{ on: a.id === openId }" @click="openId = a.id">
+                            <b>{{ a.business }}</b>
+                            <span>{{ a.name }} · {{ a.answers.town }}</span>
+                            <small>{{ when(a.createdAt) }} · {{ a.source }}</small>
+                        </button>
+                    </li>
+                </ul>
+
+                <article v-if="open" class="panel detail">
+                    <header>
+                        <div>
+                            <h2>{{ open.business }}</h2>
+                            <p class="muted">{{ KIND(open.answers.sector) }} in {{ open.answers.town }} · applied {{ when(open.createdAt) }}</p>
+                        </div>
+                        <span class="pill" :class="open.status">{{ FILTERS.find(f => f.key === open!.status)?.label }}</span>
+                    </header>
+
+                    <dl class="facts">
+                        <div><dt>Contact</dt><dd>{{ open.name }}<br><a :href="`mailto:${open.email}`">{{ open.email }}</a><template v-if="open.answers.phone"><br><a :href="`tel:${open.answers.phone}`">{{ open.answers.phone }}</a></template></dd></div>
+                        <div><dt>What they do</dt><dd class="pre">{{ open.answers.about }}</dd></div>
+                        <div v-if="open.answers.website"><dt>Current website</dt><dd>{{ open.answers.website }}</dd></div>
+                        <div><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
+                        <div><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
+                        <div><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
+                        <div v-if="open.answers.extra"><dt>Anything else</dt><dd class="pre">{{ open.answers.extra }}</dd></div>
+                        <div><dt>Came from</dt><dd>{{ open.source }}<template v-if="open.landing">, first saw {{ open.landing }}</template></dd></div>
+                    </dl>
+
+                    <div class="field">
+                        <label for="ap-note">Your notes <span class="muted">(only you see these)</span></label>
+                        <textarea id="ap-note" v-model="note" class="inp" rows="3" maxlength="2000" @blur="note !== (open.adminNote ?? '') && act('note')" />
+                    </div>
+
+                    <p v-if="error" class="error-box" role="alert">{{ error }}</p>
+
+                    <div v-if="link && link.id === open.id" class="linkbox" role="status">
+                        <b>{{ link.emailed ? `Login link emailed to ${open.email}.` : 'The email didn’t send. Send them this link yourself:' }}</b>
+                        <span class="url">{{ link.url }}</span>
+                        <button type="button" class="btn btn-ghost btn-sm" @click="copy(link.url)">{{ copied ? 'Copied' : 'Copy link' }}</button>
+                        <small class="muted">Works once, for 7 days.</small>
+                    </div>
+
+                    <div class="actions">
+                        <template v-if="open.status === 'new'">
+                            <button class="btn btn-dark" type="button" :disabled="!!busy" @click="act('create')">{{ busy === 'create' ? 'Creating…' : 'Create account and site' }}</button>
+                            <button v-if="!confirmDecline" class="btn btn-plain" type="button" @click="confirmDecline = true">Decline</button>
+                            <span v-else class="confirm">Decline {{ open.business }}? They aren’t emailed.
+                                <button class="btn btn-plain btn-sm danger" type="button" :disabled="!!busy" @click="act('decline')">Yes, decline</button>
+                                <button class="btn btn-plain btn-sm" type="button" @click="confirmDecline = false">Keep it</button>
+                            </span>
+                        </template>
+                        <template v-else-if="open.status === 'approved' || open.status === 'invited'">
+                            <NuxtLink v-if="open.siteId" class="btn btn-ghost" :to="`/sites/${open.siteId}`">Open their site to build it</NuxtLink>
+                            <button class="btn btn-dark" type="button" :disabled="!!busy" @click="act('invite')">{{ busy === 'invite' ? 'Sending…' : open.status === 'invited' ? 'Send a new login link' : 'Send login link' }}</button>
+                            <small v-if="open.status === 'invited' && open.invitedAt" class="muted">Last sent {{ when(open.invitedAt) }}{{ open.linkLive ? '' : ' · link used or expired' }}</small>
+                        </template>
+                        <template v-else>
+                            <button class="btn btn-ghost" type="button" :disabled="!!busy" @click="act('reopen')">Reopen</button>
+                        </template>
+                    </div>
+                </article>
+            </div>
+            <p v-else class="panel empty">{{ filter === 'new' ? 'No new applications. They appear here, and you’re emailed, when someone fills in the “Get started” form.' : 'Nothing here.' }}</p>
+        </main>
+    </div>
+</template>
+
+<style scoped>
+.admin { background: var(--paper); min-height: 100vh; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1240px; padding: 28px 24px 60px; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+.muted { color: var(--text-muted); }
+.head p { margin: 0; max-width: 80ch; }
+.panel { background: var(--white); border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line); }
+.seg { align-self: flex-start; background: var(--white); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-wrap: wrap; padding: 3px; }
+.seg button { background: none; border: 0; border-radius: 6px; color: var(--text-body); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; }
+.seg button small { color: var(--text-muted); font-weight: 700; margin-left: 4px; }
+.seg button.on { background: var(--quarry); color: var(--white); }
+.seg button.on small { color: var(--lichen); }
+.split { align-items: flex-start; display: grid; gap: 20px; grid-template-columns: 320px minmax(0, 1fr); }
+.list { list-style: none; margin: 0; max-height: 75vh; overflow-y: auto; padding: 6px; }
+.list button { background: none; border: 0; border-radius: 8px; color: inherit; cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: 2px; padding: 10px 12px; text-align: left; width: 100%; }
+.list button:hover { background: var(--mist); }
+.list button.on { background: var(--mist); box-shadow: inset 3px 0 0 var(--quarry); }
+.list span { color: var(--text-body); font-size: 14px; }
+.list small { color: var(--text-muted); font-size: 12.5px; }
+.detail { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 22px 24px; }
+.detail header { align-items: flex-start; display: flex; gap: 12px; justify-content: space-between; }
+.detail h2 { font-size: 22px; margin: 0; }
+.detail header p { margin: 2px 0 0; }
+.facts { display: grid; gap: 10px 20px; grid-template-columns: 150px minmax(0, 1fr); margin: 0; }
+.facts > div { display: contents; }
+.facts dt { color: var(--text-muted); font-size: 13px; font-weight: 700; padding-top: 2px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts a { color: var(--heather); }
+.pre { white-space: pre-line; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.actions { align-items: center; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+.confirm { align-items: center; display: inline-flex; flex-wrap: wrap; font-size: 14px; gap: 8px; }
+.linkbox { background: var(--mist); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.linkbox .btn { align-self: flex-start; }
+.url { font-family: ui-monospace, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.pill { background: var(--mist); border-radius: 999px; flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; }
+.pill.new { background: #fdf2dc; color: #8a5a00; }
+.pill.approved { background: #e8e6f3; color: var(--heather); }
+.pill.invited { background: #e3f1e6; color: #1d6b34; }
+.pill.declined { background: #fbeceb; color: var(--danger); }
+.empty { padding: 24px; }
+@media (max-width: 860px) {
+    .split { grid-template-columns: 1fr; }
+    .list { max-height: none; }
+    .facts { grid-template-columns: 1fr; }
+    .facts dt { padding-top: 6px; }
+}
+</style>

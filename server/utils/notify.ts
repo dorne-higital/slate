@@ -56,6 +56,16 @@ export async function sendPasswordResetEmail(to: string, name: string, url: stri
     })
 }
 
+/** "Your site is ready": the link from an approved application to choose a password and sign in. */
+export async function sendWelcomeEmail(to: string, name: string, business: string, url: string) {
+    return sendEmail({
+        to,
+        subject: `Your ${business} website is ready`,
+        text: `Hi ${name.split(' ')[0]},\n\nYour new website for ${business} is ready for you on Slate. Press the button below to choose a password and sign in. You’ll see your site straight away and can change anything you like.\n\nThe link works once and lasts 7 days. Your 14-day free trial starts today; choose a plan in Billing whenever you’re ready.\n\nAny questions, just reply to this email.\n\nDan, Slate`,
+        button: { label: 'Choose your password', url }
+    })
+}
+
 /** Tells every platform admin about something that needs a person (e.g. a paid domain that didn't set up). */
 export async function alertPlatformAdmins(subject: string, text: string) {
     const admins = await useDb().select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.isPlatformAdmin, true))

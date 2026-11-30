@@ -50,7 +50,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
             <aside class="try">
                 <b>Make your website with Slate</b>
                 <span>Ready-made blocks, your own domain, forms and a site health check, from {{ formatPence(Math.min(...PLANS.map(p => p.monthly))) }} a month. {{ TRIAL_DAYS }} days free, no card needed.</span>
-                <NuxtLink class="btn btn-lichen" to="/signup">Start your free trial</NuxtLink>
+                <NuxtLink class="btn btn-lichen" to="/get-started">Get started</NuxtLink>
             </aside>
         </div>
         <section v-if="data.more.length" class="mk-section tint">

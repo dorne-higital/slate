@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { APPLICATION_PAGES, checkApplicationStep, cleanApplication } from '../../shared/utils/application'
+
+const good = {
+    name: 'Dave Price', email: 'dave@daveplumbing.co.uk', phone: '07700 900123',
+    business: 'Dave Price Plumbing', sector: 'trades', town: 'Chester', website: '', about: 'Boilers, bathrooms and repairs across Chester.',
+    pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk', plan: 'business', extra: ''
+}
+
+describe('applications', () => {
+    it('accepts a complete application and trims it', () => {
+        const r = cleanApplication({ ...good, name: '  Dave Price ', email: 'DAVE@daveplumbing.co.uk', junk: 'x' })
+        expect('error' in r).toBe(false)
+        if ('value' in r) {
+            expect(r.value.name).toBe('Dave Price')
+            expect(r.value.email).toBe('dave@daveplumbing.co.uk')
+            expect(r.value).not.toHaveProperty('junk')
+        }
+    })
+
+    it('says which step needs fixing', () => {
+        expect(checkApplicationStep(1, { ...good, email: 'nope' })).toMatch(/email/i)
+        expect(checkApplicationStep(1, { ...good, name: '' })).toMatch(/name/i)
+        expect(checkApplicationStep(2, { ...good, business: '' })).toMatch(/business/i)
+        expect(checkApplicationStep(2, { ...good, about: '' })).toMatch(/what you do/i)
+        expect(checkApplicationStep(3, { ...good, pages: [] })).toMatch(/page/i)
+        expect(checkApplicationStep(3, { ...good, domain: 'maybe' })).toMatch(/domain/i)
+        expect(checkApplicationStep(1, good)).toBeNull()
+        const bad = cleanApplication({ ...good, business: '' })
+        expect('error' in bad && bad.step).toBe(2)
+    })
+
+    it('only keeps pages from the list, and limits lengths', () => {
+        const r = cleanApplication({ ...good, pages: ['Home', '<script>', 'Contact'], about: 'x'.repeat(5000) })
+        if (!('value' in r)) throw new Error('should pass')
+        expect(r.value.pages).toEqual(['Home', 'Contact'])
+        expect(r.value.about.length).toBeLessThanOrEqual(2000)
+        expect(APPLICATION_PAGES).toContain('Home')
+    })
+})

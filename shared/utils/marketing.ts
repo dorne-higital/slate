@@ -183,6 +183,12 @@ export const MARKETING_PAGES: MarketingPage[] = [
     }),
 
     page({
+        path: '/get-started', section: 'company', navLabel: 'Get started',
+        title: 'Get started: we build your website with you | Slate',
+        description: 'Tell us about your business in four short steps. We build your website with you, send your login, and you get 14 days free before choosing a plan.',
+        h1: 'Let’s build your website'
+    }),
+    page({
         path: '/help', section: 'company', navLabel: 'Help',
         title: 'Help: how to use Slate, step by step',
         description: 'Short how-to guides for every part of Slate: adding pages, moving blocks, changing colours, forms, domains, email, SEO and more, with pictures of each step.',

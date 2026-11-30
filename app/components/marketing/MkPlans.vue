@@ -27,7 +27,7 @@ const cards = computed(() => PLANS.map(p => ({
                 <p class="tag">{{ c.tagline }}</p>
                 <p class="price">{{ c.price }} <span>{{ c.per }}</span></p>
                 <p class="note">{{ c.note }}</p>
-                <NuxtLink class="btn btn-xl" :class="c.highlight ? 'btn-lichen' : 'btn-dark'" to="/signup">Start free trial</NuxtLink>
+                <NuxtLink class="btn btn-xl" :class="c.highlight ? 'btn-lichen' : 'btn-dark'" to="/get-started">Get started</NuxtLink>
                 <ul v-if="!compact" class="feat">
                     <li v-for="f in c.features" :key="f">{{ f }}</li>
                 </ul>

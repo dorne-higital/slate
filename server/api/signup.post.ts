@@ -26,8 +26,8 @@ export default defineEventHandler(async (event) => {
     const siteName = body.siteName?.trim() ?? ''
 
     const joining = typeof body.invite === 'string' && body.invite.length > 0
-    // Before launch only invited team members and holders of a private link can make accounts
-    if (!joining && !await signupOpen(body.key)) throw createError({ statusCode: 403, statusMessage: 'Slate isn’t open for sign-ups yet. Leave your email on slatecms.co.uk and we’ll tell you when it opens.' })
+    // Only invited team members and holders of a private link can make accounts; businesses apply instead
+    if (!joining && !await signupOpen(body.key)) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk/get-started and we’ll be in touch.' })
     if (!name || !email || (!siteName && !joining)) throw createError({ statusCode: 400, statusMessage: 'Fill in every field' })
     if (!joining && !sellsTo(body.country)) throw createError({ statusCode: 400, statusMessage: NOT_SELLING_MESSAGE })
     if (password.length < 10) throw createError({ statusCode: 400, statusMessage: 'Your password needs at least 10 characters' })

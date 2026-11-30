@@ -3,6 +3,8 @@ const { me, signOut } = useMe()
 // Tickets waiting on Slate, for the badge
 const { data: waiting } = useAsyncData('admin-support-waiting', () => $fetch<unknown[]>('/api/admin/support', { query: { status: 'open' } }).then(r => r.length).catch(() => 0), { server: false, lazy: true })
 // Kinds of server error in the last day
+// New applications waiting, for the badge
+const { data: applying } = useAsyncData('admin-applications-new', () => $fetch<{ status: string }[]>('/api/admin/applications').then(r => r.filter(a => a.status === 'new').length).catch(() => 0), { server: false, lazy: true })
 // Your own visits to slatecms.co.uk shouldn't count in Marketing stats: this browser is now left out
 onMounted(() => {
     try {
@@ -20,6 +22,7 @@ const { data: errors } = useAsyncData('admin-error-count', () => $fetch<{ n: num
         <span class="tag">Platform admin</span>
         <nav aria-label="Admin" class="nav">
             <NuxtLink to="/admin" class="nav-link" exact-active-class="on">Dashboard</NuxtLink>
+            <NuxtLink to="/admin/applications" class="nav-link" active-class="on">Applications<span v-if="applying" class="badge">{{ applying }}</span></NuxtLink>
             <NuxtLink to="/admin/marketing" class="nav-link" active-class="on">Marketing</NuxtLink>
             <NuxtLink to="/admin/billing" class="nav-link" active-class="on">Billing</NuxtLink>
             <NuxtLink to="/admin/errors" class="nav-link" active-class="on">Errors<span v-if="errors" class="badge">{{ errors }}</span></NuxtLink>

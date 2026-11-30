@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const db = useDb()
     const since = sql`now() - make_interval(days => ${days})`
 
-    const [visitors, interest, people, accounts] = await Promise.all([
+    const [visitors, interest, people, accounts, applied] = await Promise.all([
         marketingVisitors(days),
         db.execute<{ name: string | null, email: string, business: string | null, source: VisitSource | null, created_at: string }>(sql`
             select name, email, business, source, created_at from interest_signups order by created_at desc`).then(r => r.rows),
@@ -20,7 +20,9 @@ export default defineEventHandler(async (event) => {
                 (select s.id from sites s where s.billing_user_id = u.id and s.deleted_at is null order by s.created_at limit 1) as site_id,
                 (select s.name from sites s where s.billing_user_id = u.id and s.deleted_at is null order by s.created_at limit 1) as site_name
             from "user" u where u.is_platform_admin = false and u.created_at > ${since} order by u.created_at desc`).then(r => r.rows),
-        db.execute<typeof schema.billingAccounts.$inferSelect & { user_id: string }>(sql`select * from billing_accounts`).then(r => r.rows)
+        db.execute<typeof schema.billingAccounts.$inferSelect & { user_id: string }>(sql`select * from billing_accounts`).then(r => r.rows),
+        db.execute<{ status: string, source: VisitSource | null, created_at: string }>(sql`
+            select status, source, created_at from applications where created_at > ${since}`).then(r => r.rows)
     ])
 
     // Who pays now, with the same rules as the rest of billing
@@ -57,6 +59,12 @@ export default defineEventHandler(async (event) => {
     return {
         days,
         visitors,
+        applications: {
+            inRange: applied.length,
+            accepted: applied.filter(a => a.status === 'approved' || a.status === 'invited').length,
+            perDay: perDay(applied.map(a => iso(a.created_at))),
+            sources: tallySources(applied)
+        },
         waitingList: {
             total: interest.length,
             inRange: recentInterest.length,

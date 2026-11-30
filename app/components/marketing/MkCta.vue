@@ -7,9 +7,9 @@ defineProps<{ title?: string, text?: string }>()
         <div class="strata" aria-hidden="true" />
         <div class="mk-wrap inner">
             <h2>{{ title ?? 'Start with a blank slate.' }}</h2>
-            <p>{{ text ?? `Try everything free for ${TRIAL_DAYS} days. No card needed, and your site is live on a free address straight away.` }}</p>
+            <p>{{ text ?? `Tell us about your business and we’ll build your site with you. Then try everything free for ${TRIAL_DAYS} days, no card needed.` }}</p>
             <div class="ctas">
-                <NuxtLink class="btn btn-lichen btn-xl" to="/signup">Start your free trial</NuxtLink>
+                <NuxtLink class="btn btn-lichen btn-xl" to="/get-started">Get started</NuxtLink>
                 <NuxtLink class="btn btn-ghost-light btn-xl" to="/pricing">See pricing</NuxtLink>
             </div>
         </div>

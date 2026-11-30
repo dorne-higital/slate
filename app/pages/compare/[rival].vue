@@ -43,7 +43,7 @@ const others = marketingSections('compare').filter(p => p.path !== `/compare/${r
                 <div class="card us-card">
                     <h2>Slate is a good fit if</h2>
                     <ul><li v-for="f in r.fit.slate" :key="f">{{ f }}</li></ul>
-                    <NuxtLink class="btn btn-lichen btn-xl" to="/signup">Start your free trial</NuxtLink>
+                    <NuxtLink class="btn btn-lichen btn-xl" to="/get-started">Get started</NuxtLink>
                 </div>
                 <div class="card">
                     <h2>{{ r.name }} may suit you better if</h2>

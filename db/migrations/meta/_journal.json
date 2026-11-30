@@ -183,6 +183,13 @@
       "when": 1795706134051,
       "tag": "0025_sharp_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796052409276,
+      "tag": "0026_easy_edwin_jarvis",
+      "breakpoints": true
     }
   ]
 }

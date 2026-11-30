@@ -10,6 +10,7 @@ interface Source { label: string, count: number, paying: number }
 interface Stats {
     days: number
     visitors: { available: boolean, views: number, visits: number, perDay: { date: string, views: number, visits: number }[], pages: Row[], referrers: Row[], countries: Row[], devices: Row[], browsers: Row[], systems: Row[], vitals: { lcp: number | null, inp: number | null, fcp: number | null, cls: number | null } | null }
+    applications: { inRange: number, accepted: number, perDay: { date: string, n: number }[], sources: Source[] }
     waitingList: { total: number, inRange: number, perDay: { date: string, n: number }[], sources: Source[], landings: { path: string, count: number }[], recent: { name: string | null, email: string, business: string | null, at: string, source: string, landing: string | null }[] }
     signups: { inRange: number, trials: number, paying: number, perDay: { date: string, n: number }[], sources: Source[], landings: { path: string, count: number }[], recent: { name: string, email: string, at: string, siteId: string | null, siteName: string | null, source: string, landing: string | null, status: string | null, plan: string | null }[] }
 }
@@ -28,7 +29,7 @@ const chart = computed(() => {
     if (!d) return null
     const vis = v.value?.available ? v.value.perDay : d.signups.perDay.map(x => ({ date: x.date, visits: 0, views: 0 }))
     const max = Math.max(1, ...vis.map(x => x.visits))
-    const joins = d.signups.perDay.map((s, i) => s.n + (d.waitingList.perDay[i]?.n ?? 0))
+    const joins = d.signups.perDay.map((s, i) => s.n + (d.waitingList.perDay[i]?.n ?? 0) + (d.applications.perDay[i]?.n ?? 0))
     const maxJ = Math.max(1, ...joins)
     const w = 100 / vis.length
     return { bars: vis.map((x, i) => ({ x: i * w, w: w * 0.72, h: x.visits / max * 100, label: `${dayLabel(x.date)}: ${x.visits} visits, ${joins[i]} sign-ups or joins` })), dots: joins.map((n, i) => n ? { cx: i * w + w * 0.36, cy: 100 - n / maxJ * 92, n } : null).filter(Boolean) as { cx: number, cy: number, n: number }[], max, maxJ, first: vis[0]?.date, last: vis.at(-1)?.date }
@@ -53,7 +54,7 @@ const tables = computed(() => v.value?.available
         ]
     : [])
 const share = (n: number, rows: Row[]) => pct(n, rows.reduce((a, r) => a + r.views, 0))
-const signupViews = computed(() => v.value?.pages.find(p => p.label === '/signup')?.views ?? 0)
+const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-started')?.views ?? 0)
 </script>
 
 <template>
@@ -76,16 +77,17 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/signup
             <template v-if="data">
                 <ul class="kpis">
                     <li class="panel"><span>Visitors</span><b>{{ v?.available ? num(v.visits) : '–' }}</b><small>{{ v?.available ? `${num(v.views)} page views` : 'Shows on the live site' }}</small></li>
+                    <li class="panel"><span>Applications</span><b>{{ num(data.applications.inRange) }}</b><small>{{ data.applications.accepted }} taken on</small></li>
                     <li class="panel"><span>Sign-ups</span><b>{{ num(data.signups.inRange) }}</b><small>{{ v?.available ? `${pct(data.signups.inRange, v.visits)} of visitors` : `in ${data.days} days` }}</small></li>
                     <li class="panel"><span>On a free trial</span><b>{{ num(data.signups.trials) }}</b><small>of those sign-ups</small></li>
                     <li class="panel"><span>Now paying</span><b>{{ num(data.signups.paying) }}</b><small>{{ pct(data.signups.paying, data.signups.inRange) }} of sign-ups</small></li>
                     <li class="panel"><span>Waiting list</span><b>{{ num(data.waitingList.total) }}</b><small>{{ data.waitingList.inRange }} joined in {{ data.days }} days</small></li>
-                    <li v-if="v?.available" class="panel"><span>Saw the sign-up page</span><b>{{ num(signupViews) }}</b><small>{{ pct(data.signups.inRange, signupViews) }} finished signing up</small></li>
+                    <li v-if="v?.available" class="panel"><span>Saw “Get started”</span><b>{{ num(signupViews) }}</b><small>{{ pct(data.applications.inRange, signupViews) }} sent an application</small></li>
                 </ul>
 
                 <section class="panel">
                     <h2>Every day</h2>
-                    <p class="muted small">Bars are visitors{{ v?.available ? ` (busiest day ${chart?.max})` : ', once the live site has some' }}. Dots are sign-ups and waiting-list joins.</p>
+                    <p class="muted small">Bars are visitors{{ v?.available ? ` (busiest day ${chart?.max})` : ', once the live site has some' }}. Dots are applications, sign-ups and waiting-list joins.</p>
                     <svg v-if="chart" class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" :aria-label="`Visitors and sign-ups per day over ${data.days} days`">
                         <rect v-for="(b, i) in chart.bars" :key="i" :x="b.x" :y="100 - b.h" :width="b.w" :height="b.h" class="bar"><title>{{ b.label }}</title></rect>
                     </svg>
@@ -100,6 +102,14 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/signup
                 </section>
 
                 <div class="grid">
+                    <section class="panel">
+                        <h2>Applications by source</h2>
+                        <table v-if="data.applications.sources.length">
+                            <thead><tr><th>Came from</th><th class="n">Applied</th></tr></thead>
+                            <tbody><tr v-for="s in data.applications.sources" :key="s.label"><td>{{ s.label }}</td><td class="n">{{ s.count }}</td></tr></tbody>
+                        </table>
+                        <p v-else class="muted">No applications in this period.</p>
+                    </section>
                     <section class="panel">
                         <h2>Sign-ups by source</h2>
                         <table v-if="data.signups.sources.length">

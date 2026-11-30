@@ -1,0 +1,76 @@
+import { and, eq, isNull } from 'drizzle-orm'
+
+/**
+ * Applications (slatecms.co.uk/get-started) → accounts Dan creates. Step 1 makes the account and site without
+ * emailing anyone; Dan builds the site; step 2 sends a one-use login link that lets them choose a password.
+ */
+const LINK_DAYS = 7
+
+async function sha256(value: string) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function randomToken() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32))
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+export async function findApplication(id: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+    return (await useDb().select().from(schema.applications).where(eq(schema.applications.id, id)))[0] ?? null
+}
+
+/** Makes the account (email already confirmed, no usable password, no emails sent) and the site, billed to them. */
+export async function createAccountFromApplication(app: typeof schema.applications.$inferSelect) {
+    if (app.userId) throw createError({ statusCode: 409, statusMessage: 'This application already has an account.' })
+    const ctx = await useAuth().$context
+    if (await ctx.internalAdapter.findUserByEmail(app.email)) {
+        throw createError({ statusCode: 409, statusMessage: `${app.email} already has a Slate account. Add them to a site from People instead.` })
+    }
+    const user = await ctx.internalAdapter.createUser({ name: app.name, email: app.email, emailVerified: true }, { method: 'admin' })
+    // A password nobody knows, so the account has a login to replace when they choose theirs
+    await ctx.internalAdapter.linkAccount({ providerId: 'credential', accountId: user.id, userId: user.id, password: await ctx.password.hash(randomToken()) })
+    if (app.source) await useDb().update(schema.user).set({ signupSource: app.source }).where(eq(schema.user.id, user.id))
+    await startTrial(user.id)
+    const layout = sector(app.answers.sector)?.layoutId ?? 'blank'
+    const siteId = await createSite({ name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout, userId: user.id })
+    await useDb().update(schema.applications)
+        .set({ status: 'approved', userId: user.id, siteId, decidedAt: new Date(), updatedAt: new Date() })
+        .where(eq(schema.applications.id, app.id))
+    return { userId: user.id, siteId }
+}
+
+/** A fresh one-use login link (7 days), emailed to them. Their free trial starts now. Returns the link for Dan too. */
+export async function sendApplicationLoginLink(app: typeof schema.applications.$inferSelect, origin: string) {
+    if (!app.userId) throw createError({ statusCode: 409, statusMessage: 'Create their account and site first.' })
+    const token = randomToken()
+    const link = `${origin}/welcome?token=${token}`
+    await useDb().update(schema.applications).set({
+        status: 'invited', loginTokenHash: await sha256(token), loginTokenExpires: new Date(Date.now() + LINK_DAYS * 86400000),
+        invitedAt: new Date(), updatedAt: new Date()
+    }).where(eq(schema.applications.id, app.id))
+    // The trial counts from when they get the site, not from when Dan started building it
+    await useDb().update(schema.billingAccounts)
+        .set({ trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400000) })
+        .where(and(eq(schema.billingAccounts.userId, app.userId), isNull(schema.billingAccounts.stripeSubscriptionId)))
+    const emailed = await sendWelcomeEmail(app.email, app.name, app.business, link).then(() => true).catch(() => false)
+    return { link, emailed }
+}
+
+/** The application a login link belongs to, if it's unused and in date. */
+export async function applicationForToken(token: unknown) {
+    if (typeof token !== 'string' || token.length < 30 || token.length > 100) return null
+    const [app] = await useDb().select().from(schema.applications).where(eq(schema.applications.loginTokenHash, await sha256(token)))
+    if (!app?.userId || !app.loginTokenExpires || app.loginTokenExpires.getTime() < Date.now()) return null
+    return app
+}
+
+/** Sets their password, uses up the link. */
+export async function acceptLoginLink(app: typeof schema.applications.$inferSelect, password: string) {
+    const ctx = await useAuth().$context
+    const hash = await ctx.password.hash(password)
+    if (await ctx.internalAdapter.findCredentialAccount(app.userId!)) await ctx.internalAdapter.updatePassword(app.userId!, hash)
+    else await ctx.internalAdapter.createAccount({ userId: app.userId!, providerId: 'credential', accountId: app.userId!, password: hash })
+    await useDb().update(schema.applications).set({ loginTokenHash: null, loginTokenExpires: null, updatedAt: new Date() }).where(eq(schema.applications.id, app.id))
+}
