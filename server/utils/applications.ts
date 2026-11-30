@@ -35,11 +35,23 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
     await startTrial(user.id)
     const layout = sector(app.answers.sector)?.layoutId ?? 'blank'
     const siteId = await createSite({ name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout, userId: user.id })
-    // The colours and fonts they picked in the form, on top of the layout's own
+    // The look they picked in the form (a starting palette, then their own tweaks) and their logo, on top of the layout's
     const preset = THEME_PRESETS.find(p => p.name === app.answers.palette)
-    if (preset) {
+    const look: SiteTheme = { ...(preset?.theme ?? {}), ...(app.answers.theme ?? {}) }
+    if (app.logoKey) {
+        const data = await useMediaStorage().getItemRaw(app.logoKey).catch(() => null) as Uint8Array | null
+        const kind = data ? sniffType(data) : null
+        if (data && kind) {
+            const id = crypto.randomUUID()
+            const key = `${siteId}/${id}.${kind.ext}`
+            await useMediaStorage().setItemRaw(key, data)
+            await useDb().insert(schema.media).values({ id, siteId, key, filename: `${slugify(app.business) || 'logo'}-logo.${kind.ext}`, contentType: kind.type, size: data.length, alt: `${app.business} logo`, uploadedBy: user.id })
+            look.logo = mediaUrl(key)
+        }
+    }
+    if (Object.keys(look).length) {
         const [site] = await useDb().select({ theme: schema.sites.theme }).from(schema.sites).where(eq(schema.sites.id, siteId))
-        await useDb().update(schema.sites).set({ theme: cleanTheme({ ...(site?.theme ?? {}), ...preset.theme }), updatedAt: new Date() }).where(eq(schema.sites.id, siteId))
+        await useDb().update(schema.sites).set({ theme: cleanTheme({ ...(site?.theme ?? {}), ...look }), updatedAt: new Date() }).where(eq(schema.sites.id, siteId))
     }
     await useDb().update(schema.applications)
         .set({ status: 'approved', userId: user.id, siteId, decidedAt: new Date(), updatedAt: new Date() })

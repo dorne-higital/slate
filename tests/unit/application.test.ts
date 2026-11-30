@@ -5,7 +5,8 @@ const good = {
     name: 'Dave Price', email: 'dave@daveplumbing.co.uk', phone: '07700 900123',
     business: 'Dave Price Plumbing', sector: 'trades', town: 'Chester', website: '', about: 'Boilers, bathrooms and repairs across Chester.',
     pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk', plan: 'business', extra: '',
-    palette: 'Workshop green', colours: 'Navy and orange like my van', logo: 'yes'
+    palette: 'Workshop green', colours: 'Navy and orange like my van', logo: 'yes',
+    theme: { primary: '#2F5D50', headingFont: 'Fraunces', bodyFont: 'Inter', corners: 'soft' }
 }
 
 describe('applications', () => {
@@ -32,6 +33,12 @@ describe('applications', () => {
         expect(checkApplicationStep(1, good)).toBeNull()
         const bad = cleanApplication({ ...good, business: '' })
         expect('error' in bad && bad.step).toBe(2)
+    })
+
+    it('keeps only safe look choices', () => {
+        const r = cleanApplication({ ...good, palette: 'custom', theme: { primary: '#abcdef', accent: 'red', headingFont: 'Comic Sans', bodyFont: 'Lora', corners: 'blob', logo: 'https://evil' } })
+        if (!('value' in r)) throw new Error('should pass')
+        expect(r.value.theme).toEqual({ primary: '#ABCDEF', bodyFont: 'Lora' })
     })
 
     it('only keeps pages from the list, and limits lengths', () => {

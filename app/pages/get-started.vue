@@ -14,7 +14,7 @@ const PLAN_CHOICES = [...PLANS.map(p => ({ value: p.key, label: `${p.name}, ${fo
 const blank = (): Application => ({
     name: '', email: '', phone: '', business: '', sector: '', town: '', website: '', about: '',
     pages: ['Home', 'About', 'Services', 'Contact'], domain: '', domainName: '', plan: 'unsure', extra: '',
-    palette: 'unsure', colours: '', logo: ''
+    palette: 'unsure', theme: {}, colours: '', logo: ''
 })
 const form = reactive<Application>(blank())
 const step = ref(1)
@@ -68,10 +68,15 @@ async function send() {
     busy.value = true
     error.value = ''
     try {
-        await $fetch('/api/public/apply', {
-            method: 'POST',
-            body: { ...form, company_url: honeypot.value, source: savedVisitSource(), turnstile: await turnstile.value?.token() ?? turnstileToken.value }
-        })
+        const answers = { ...form, company_url: honeypot.value, source: savedVisitSource(), turnstile: await turnstile.value?.token() ?? turnstileToken.value }
+        let body: FormData | typeof answers = answers
+        // With a logo the answers travel as "data" alongside the file
+        if (logoFile.value) {
+            body = new FormData()
+            body.append('data', JSON.stringify(answers))
+            body.append('logo', logoFile.value, logoFile.value.name)
+        }
+        await $fetch('/api/public/apply', { method: 'POST', body })
         sent.value = true
         try {
             localStorage.removeItem(DRAFT)
@@ -89,9 +94,11 @@ async function send() {
     }
 }
 
-// Each look's own colours and fonts, for its little preview
+// ── Look and feel ──
+// The look being previewed: Slate's defaults, then their starting palette and tweaks
+const look = computed<SiteTheme>(() => ({ ...DEFAULT_THEME, ...form.theme }))
+const fontStack = (name?: string) => SITE_FONTS.find(f => f.name === name)?.stack ?? 'inherit'
 function lookStyle(t: SiteTheme) {
-    const font = (name?: string) => SITE_FONTS.find(f => f.name === name)?.stack ?? 'inherit'
     return {
         '--l-primary': t.primary ?? DEFAULT_THEME.primary,
         '--l-dark': t.dark ?? DEFAULT_THEME.dark,
@@ -99,14 +106,63 @@ function lookStyle(t: SiteTheme) {
         '--l-text': t.text ?? DEFAULT_THEME.text,
         '--l-bg': t.background ?? DEFAULT_THEME.background,
         '--l-accent': t.accent ?? DEFAULT_THEME.accent,
-        '--l-head': font(t.headingFont ?? DEFAULT_THEME.headingFont),
-        '--l-body': font(t.bodyFont ?? DEFAULT_THEME.bodyFont),
-        '--l-radius': t.corners === 'square' ? '0' : t.corners === 'round' ? '999px' : '6px'
+        '--l-head': fontStack(t.headingFont ?? DEFAULT_THEME.headingFont),
+        '--l-body': fontStack(t.bodyFont ?? DEFAULT_THEME.bodyFont),
+        '--l-radius': t.corners === 'square' ? '0' : t.corners === 'round' ? '999px' : '7px'
     }
 }
-const lookFonts = [...new Set(THEME_PRESETS.flatMap(p => [p.theme.headingFont, p.theme.bodyFont]).filter(Boolean))]
-    .map(n => SITE_FONTS.find(f => f.name === n)?.css).filter(Boolean)
-useHead({ link: [{ rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${lookFonts.map(c => `family=${c}`).join('&')}&display=swap` }] })
+const LOOK_KEYS = ['primary', 'accent', 'dark', 'soft', 'headingFont', 'bodyFont', 'corners'] as const
+function pickLook(name: string) {
+    const p = THEME_PRESETS.find(x => x.name === name)
+    form.palette = name
+    if (!p) return
+    const t = { ...DEFAULT_THEME, ...p.theme }
+    form.theme = Object.fromEntries(LOOK_KEYS.map(k => [k, t[k]])) as Application['theme']
+}
+// Changing any one setting makes it their own look
+function tweak<K extends keyof Application['theme']>(key: K, value: Application['theme'][K]) {
+    if (form.palette === 'unsure' || THEME_PRESETS.some(p => p.name === form.palette)) {
+        if (form.palette === 'unsure') pickLook('Slate')
+        form.palette = 'custom'
+    }
+    form.theme = { ...form.theme, [key]: value }
+}
+const SHAPES = [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }] as const
+// Every font they can pick, so the preview and the font lists show the real thing
+useHead({ link: [{ rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${SITE_FONTS.map(f => `family=${f.css}`).join('&')}&display=swap` }] })
+
+// Their logo: kept in the browser until they send the form (it can't go in the saved draft)
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']
+const logoFile = ref<File | null>(null)
+const logoUrl = ref('')
+const logoError = ref('')
+function onLogo(e: Event) {
+    const file = (e.target as HTMLInputElement).files?.[0]
+    ;(e.target as HTMLInputElement).value = ''
+    if (!file) return
+    logoError.value = ''
+    if (!LOGO_TYPES.includes(file.type)) {
+        logoError.value = 'That file type won’t work. Use a PNG, JPG or WebP image.'
+        return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        logoError.value = 'That image is over 5 MB. Try a smaller copy.'
+        return
+    }
+    if (logoUrl.value) URL.revokeObjectURL(logoUrl.value)
+    logoFile.value = file
+    logoUrl.value = URL.createObjectURL(file)
+    form.logo = 'yes'
+}
+function removeLogo() {
+    if (logoUrl.value) URL.revokeObjectURL(logoUrl.value)
+    logoFile.value = null
+    logoUrl.value = ''
+    form.logo = ''
+}
+onBeforeUnmount(() => logoUrl.value && URL.revokeObjectURL(logoUrl.value))
+const previewPages = computed(() => form.pages.filter(p => p !== 'Home').slice(0, 3))
+const lookName = computed(() => form.palette === 'unsure' ? 'Not sure yet' : form.palette === 'custom' ? 'Your own' : form.palette)
 
 const kindLabel = computed(() => KINDS.find(k => k.value === form.sector)?.label ?? '')
 const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.label ?? '')
@@ -200,35 +256,99 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
 
                         <fieldset v-if="step === 4">
                             <legend>Look and feel</legend>
-                            <div class="field">
-                                <span id="ap-look-l" class="lbl">Which look do you like best?</span>
-                                <div class="looks" role="radiogroup" aria-labelledby="ap-look-l">
-                                    <label v-for="p in THEME_PRESETS" :key="p.name" class="look" :class="{ on: form.palette === p.name }">
-                                        <input v-model="form.palette" type="radio" name="ap-look" :value="p.name" class="visually-hidden">
-                                        <span class="mini" :style="lookStyle(p.theme)" aria-hidden="true">
-                                            <span class="mini-bar" />
-                                            <span class="mini-h">{{ form.business || 'Your business' }}</span>
-                                            <span class="mini-p">Friendly, local and here to help.</span>
-                                            <span class="mini-row"><span class="mini-btn">Get a quote</span><span class="mini-sw" /><span class="mini-sw soft" /></span>
-                                        </span>
-                                        <span class="look-name">{{ p.name }}<small>{{ p.theme.headingFont ?? 'Schibsted Grotesk' }}</small></span>
-                                    </label>
-                                    <label class="look unsure" :class="{ on: form.palette === 'unsure' }">
-                                        <input v-model="form.palette" type="radio" name="ap-look" value="unsure" class="visually-hidden">
-                                        <span class="mini q" aria-hidden="true">?</span>
-                                        <span class="look-name">Not sure yet<small>We’ll suggest one</small></span>
-                                    </label>
+                            <p class="hint">Make it feel like your business. It’s a starting point: everything can be changed later.</p>
+
+                            <div class="site" :style="lookStyle(look)" aria-label="Preview of your site" role="img">
+                                <div class="s-head">
+                                    <img v-if="logoUrl" :src="logoUrl" alt="" class="s-logo">
+                                    <b v-else class="s-name">{{ form.business || 'Your business' }}</b>
+                                    <span class="s-nav"><span v-for="p in previewPages" :key="p">{{ p }}</span></span>
+                                    <span class="s-btn small">Contact</span>
                                 </div>
-                                <small>Just a starting point. Colours and fonts can be changed any time.</small>
+                                <div class="s-hero">
+                                    <span class="s-eyebrow">{{ form.town || 'Your town' }}</span>
+                                    <span class="s-h">{{ form.business || 'Your business' }}</span>
+                                    <span class="s-p">{{ (form.about || 'A sentence about what you do and who you do it for.').slice(0, 110) }}</span>
+                                    <span class="s-row"><span class="s-btn">Get in touch</span><span class="s-btn ghost">Our work</span></span>
+                                </div>
+                                <div class="s-cards">
+                                    <span v-for="p in (previewPages.length ? previewPages : ['Services', 'About', 'Contact'])" :key="p" class="s-card"><b>{{ p }}</b><i /><i class="short" /></span>
+                                </div>
+                                <div class="s-foot"><span>© {{ form.business || 'Your business' }}</span></div>
                             </div>
-                            <div class="field"><label for="ap-colours">Any colours you’d like? <span class="opt">optional</span></label><input id="ap-colours" v-model="form.colours" class="inp" type="text" maxlength="300" placeholder="e.g. navy and orange, like the van"></div>
+
                             <div class="field">
-                                <span id="ap-logo-l" class="lbl">Do you have a logo? <span class="opt">optional</span></span>
-                                <div class="radios" role="radiogroup" aria-labelledby="ap-logo-l">
-                                    <label class="radio"><input v-model="form.logo" type="radio" name="ap-logo" value="yes"> Yes, I’ll send it over</label>
-                                    <label class="radio"><input v-model="form.logo" type="radio" name="ap-logo" value="no"> Not yet</label>
+                                <span id="ap-look-l" class="lbl">Start from a look</span>
+                                <div class="presets" role="radiogroup" aria-labelledby="ap-look-l">
+                                    <button v-for="p in THEME_PRESETS" :key="p.name" type="button" role="radio" class="preset" :aria-checked="form.palette === p.name" @click="pickLook(p.name)">
+                                        <span class="dots" :style="lookStyle(p.theme)" aria-hidden="true"><i class="d1" /><i class="d2" /><i class="d3" /></span>
+                                        <span :style="{ fontFamily: fontStack(p.theme.headingFont ?? DEFAULT_THEME.headingFont) }">{{ p.name }}</span>
+                                    </button>
+                                    <button type="button" role="radio" class="preset" :aria-checked="form.palette === 'unsure'" @click="form.palette = 'unsure'; form.theme = {}">Not sure yet</button>
+                                </div>
+                                <small v-if="form.palette === 'custom'">You’ve made it your own. Pick a look above to start again.</small>
+                            </div>
+
+                            <div class="tweaks">
+                                <div class="field">
+                                    <label for="ap-primary">Main colour</label>
+                                    <span class="colour"><input id="ap-primary" type="color" :value="look.primary" @input="tweak('primary', ($event.target as HTMLInputElement).value.toUpperCase())"><code>{{ look.primary }}</code></span>
+                                    <small>Buttons and highlights</small>
+                                </div>
+                                <div class="field">
+                                    <label for="ap-accent">Accent colour</label>
+                                    <span class="colour"><input id="ap-accent" type="color" :value="look.accent" @input="tweak('accent', ($event.target as HTMLInputElement).value.toUpperCase())"><code>{{ look.accent }}</code></span>
+                                    <small>Small touches that stand out</small>
+                                </div>
+                                <div class="field">
+                                    <label for="ap-dark">Dark colour</label>
+                                    <span class="colour"><input id="ap-dark" type="color" :value="look.dark" @input="tweak('dark', ($event.target as HTMLInputElement).value.toUpperCase())"><code>{{ look.dark }}</code></span>
+                                    <small>Headings and the footer</small>
+                                </div>
+                                <div class="field">
+                                    <label for="ap-soft">Background tint</label>
+                                    <span class="colour"><input id="ap-soft" type="color" :value="look.soft" @input="tweak('soft', ($event.target as HTMLInputElement).value.toUpperCase())"><code>{{ look.soft }}</code></span>
+                                    <small>Behind cards and sections</small>
+                                </div>
+                                <div class="field">
+                                    <label for="ap-hfont">Heading font</label>
+                                    <select id="ap-hfont" class="inp" :value="look.headingFont" :style="{ fontFamily: fontStack(look.headingFont) }" @change="tweak('headingFont', ($event.target as HTMLSelectElement).value)">
+                                        <option v-for="f in SITE_FONTS" :key="f.name" :value="f.name" :style="{ fontFamily: f.stack }">{{ f.name }}</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="ap-bfont">Text font</label>
+                                    <select id="ap-bfont" class="inp" :value="look.bodyFont" :style="{ fontFamily: fontStack(look.bodyFont) }" @change="tweak('bodyFont', ($event.target as HTMLSelectElement).value)">
+                                        <option v-for="f in SITE_FONTS" :key="f.name" :value="f.name" :style="{ fontFamily: f.stack }">{{ f.name }}</option>
+                                    </select>
+                                </div>
+                                <div class="field wide">
+                                    <span id="ap-shape-l" class="lbl">Button shape</span>
+                                    <div class="seg" role="radiogroup" aria-labelledby="ap-shape-l">
+                                        <button v-for="sh in SHAPES" :key="sh.value" type="button" role="radio" :aria-checked="look.corners === sh.value" @click="tweak('corners', sh.value)">
+                                            <i :class="sh.value" aria-hidden="true" />{{ sh.label }}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
+
+                            <div class="field">
+                                <span id="ap-logo-l" class="lbl">Your logo <span class="opt">optional</span></span>
+                                <div v-if="logoFile" class="logo-row">
+                                    <span class="logo-box"><img :src="logoUrl" alt="Your logo"></span>
+                                    <span class="logo-name">{{ logoFile.name }}<small>{{ Math.max(1, Math.round(logoFile.size / 1024)) }} KB · shown in the preview above</small></span>
+                                    <button type="button" class="btn btn-plain btn-sm" @click="removeLogo">Remove</button>
+                                </div>
+                                <label v-else class="drop">
+                                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" class="visually-hidden" aria-describedby="ap-logo-help" @change="onLogo">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                    <span><b>Upload your logo</b><small id="ap-logo-help">PNG, JPG or WebP, up to 5 MB. A transparent background looks best.</small></span>
+                                </label>
+                                <p v-if="logoError" class="error-box" role="alert">{{ logoError }}</p>
+                                <label v-if="!logoFile" class="radio small-radio"><input v-model="form.logo" type="checkbox" true-value="no" false-value=""> I don’t have a logo yet</label>
+                            </div>
+
+                            <div class="field"><label for="ap-colours">Anything else about the look? <span class="opt">optional</span></label><input id="ap-colours" v-model="form.colours" class="inp" type="text" maxlength="300" placeholder="e.g. match the navy and orange on the van, or sites you like"></div>
                         </fieldset>
 
                         <fieldset v-if="step === 5">
@@ -236,7 +356,7 @@ const planLabel = computed(() => PLAN_CHOICES.find(p => p.value === form.plan)?.
                             <dl class="summary">
                                 <div><dt>You <button type="button" class="change" @click="go(1)">Change</button></dt><dd>{{ form.name }}<br>{{ form.email }}<template v-if="form.phone"><br>{{ form.phone }}</template></dd></div>
                                 <div><dt>Your business <button type="button" class="change" @click="go(2)">Change</button></dt><dd><b>{{ form.business }}</b>, {{ form.town }}<br>{{ kindLabel }}<template v-if="form.website"><br>{{ form.website }}</template><br><span class="quote">{{ form.about }}</span></dd></div>
-                                <div><dt>Look and feel <button type="button" class="change" @click="go(4)">Change</button></dt><dd>{{ form.palette === 'unsure' ? 'Not sure yet' : form.palette }}<template v-if="form.colours"><br>Colours: {{ form.colours }}</template><template v-if="form.logo"><br>Logo: {{ form.logo === 'yes' ? 'yes, sending it over' : 'not yet' }}</template></dd></div>
+                                <div><dt>Look and feel <button type="button" class="change" @click="go(4)">Change</button></dt><dd><span class="sum-look"><span v-if="form.palette !== 'unsure'" class="dots" :style="lookStyle(look)" aria-hidden="true"><i class="d1" /><i class="d2" /><i class="d3" /></span>{{ lookName }}<template v-if="form.palette !== 'unsure'"> · {{ look.headingFont }} and {{ look.bodyFont }}</template></span><template v-if="logoFile"><br>Logo: {{ logoFile.name }}</template><template v-else-if="form.logo === 'no'"><br>No logo yet</template><template v-if="form.colours"><br>{{ form.colours }}</template></dd></div>
                                 <div><dt>Your site <button type="button" class="change" @click="go(3)">Change</button></dt><dd>{{ form.pages.join(', ') }}<br>Domain: {{ APPLICATION_DOMAIN_LABELS[form.domain] }}<template v-if="form.domainName"> ({{ form.domainName }})</template><br>Plan: {{ planLabel }}<template v-if="form.extra"><br><span class="quote">{{ form.extra }}</span></template></dd></div>
                             </dl>
                             <p class="small muted">We’ll use your details to talk to you about your site, as our <NuxtLink to="/privacy" target="_blank">privacy notice</NuxtLink> explains. No spam, and we never share them.</p>
@@ -317,22 +437,61 @@ textarea.inp { min-height: 96px; padding-top: 10px; resize: vertical; }
 .change { background: none; border: 0; color: var(--heather); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: underline; }
 .nav { align-items: center; display: flex; gap: 12px; }
 .grow { flex: 1; }
-.looks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
-.look { border-radius: 12px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 10px; transition: box-shadow .15s; }
-.look:hover { box-shadow: 0 0 0 1px var(--heather); }
-.look.on { box-shadow: 0 0 0 2.5px var(--heather), 0 0 0 6px color-mix(in srgb, var(--heather) 14%, transparent); }
-.look:has(input:focus-visible) { outline: 3px solid var(--lichen); outline-offset: 3px; }
-.mini { background: var(--l-bg); border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%); display: flex; flex-direction: column; gap: 6px; min-height: 124px; overflow: hidden; padding: 0 12px 12px; }
-.mini-bar { background: var(--l-dark); height: 10px; margin: 0 -12px 4px; }
-.mini-h { color: var(--l-dark); font-family: var(--l-head); font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
-.mini-p { color: var(--l-text); font-family: var(--l-body); font-size: 12px; }
-.mini-row { align-items: center; display: flex; gap: 6px; margin-top: auto; }
-.mini-btn { background: var(--l-primary); border-radius: var(--l-radius); color: #fff; font-family: var(--l-body); font-size: 11px; font-weight: 700; padding: 5px 10px; }
-.mini-sw { background: var(--l-accent); border-radius: 50%; height: 14px; margin-left: auto; width: 14px; }
-.mini-sw.soft { background: var(--l-soft); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%); margin-left: 0; }
-.mini.q { align-items: center; background: var(--mist); color: var(--heather); font-size: 40px; font-weight: 800; justify-content: center; }
-.look-name { display: flex; flex-direction: column; font-size: 15px; font-weight: 700; }
-.look-name small { color: var(--text-muted); font-size: 12.5px; font-weight: 500; }
+.hint { color: var(--text-muted); margin: -8px 0 0; }
+/* The live preview: a tiny homepage in their colours and fonts */
+.site { background: var(--l-bg); border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 14px 30px -18px rgb(46 52 69 / 40%); color: var(--l-text); font-family: var(--l-body); overflow: hidden; }
+.s-head { align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--l-dark) 10%, transparent); display: flex; gap: 14px; padding: 12px 18px; }
+.s-logo { max-height: 32px; max-width: 140px; object-fit: contain; }
+.s-name { color: var(--l-dark); font-family: var(--l-head); font-size: 16px; white-space: nowrap; }
+.s-nav { display: flex; flex: 1; font-size: 13px; gap: 14px; justify-content: flex-end; min-width: 0; overflow: hidden; white-space: nowrap; }
+.s-hero { display: flex; flex-direction: column; gap: 8px; padding: 26px 18px 24px; }
+.s-eyebrow { color: var(--l-accent); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.s-h { color: var(--l-dark); font-family: var(--l-head); font-size: clamp(22px, 4vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.s-p { font-size: 14px; line-height: 1.5; max-width: 46ch; }
+.s-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.s-btn { background: var(--l-primary); border-radius: var(--l-radius); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 14px; white-space: nowrap; }
+.s-btn.small { font-size: 12px; padding: 6px 11px; }
+.s-btn.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--l-primary); color: var(--l-primary); }
+.s-cards { background: var(--l-soft); display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); padding: 16px 18px; }
+.s-card { background: var(--l-bg); border-radius: calc(min(var(--l-radius), 10px)); display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.s-card b { color: var(--l-dark); font-family: var(--l-head); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-card i { background: color-mix(in srgb, var(--l-text) 22%, transparent); border-radius: 3px; display: block; height: 5px; }
+.s-card i.short { width: 60%; }
+.s-foot { background: var(--l-dark); color: color-mix(in srgb, #fff 75%, transparent); font-size: 11px; padding: 10px 18px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset { align-items: center; background: var(--white); border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--text); cursor: pointer; display: inline-flex; font: inherit; font-size: 14.5px; font-weight: 600; gap: 8px; padding: 7px 14px 7px 8px; }
+.preset:last-child { padding-left: 14px; }
+.preset[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--heather), 0 0 0 4px color-mix(in srgb, var(--heather) 14%, transparent); }
+.preset:focus-visible, .seg button:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+.dots { display: inline-flex; }
+.dots i { border-radius: 50%; box-shadow: 0 0 0 2px var(--white); display: block; height: 18px; width: 18px; }
+.dots i + i { margin-left: -5px; }
+.dots .d1 { background: var(--l-primary); }
+.dots .d2 { background: var(--l-accent); }
+.dots .d3 { background: var(--l-dark); }
+.tweaks { display: grid; gap: 16px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tweaks .wide { grid-column: 1 / -1; }
+.colour { align-items: center; box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; display: flex; gap: 10px; padding: 5px 12px 5px 5px; }
+.colour input { background: none; border: 0; border-radius: 7px; cursor: pointer; height: 34px; padding: 0; width: 46px; }
+.colour code { color: var(--text-body); font-size: 13.5px; }
+.seg { background: var(--mist); border-radius: 10px; display: flex; gap: 4px; padding: 4px; }
+.seg button { align-items: center; background: none; border: 0; border-radius: 7px; color: var(--text-body); cursor: pointer; display: flex; flex: 1; font: inherit; font-size: 14px; font-weight: 600; gap: 8px; justify-content: center; padding: 8px; }
+.seg button[aria-checked="true"] { background: var(--white); box-shadow: 0 1px 3px rgb(46 52 69 / 18%); color: var(--quarry); }
+.seg i { border: 2px solid currentColor; display: block; height: 12px; width: 22px; }
+.seg i.soft { border-radius: 4px; }
+.seg i.round { border-radius: 999px; }
+.drop { align-items: center; border: 2px dashed var(--line); border-radius: 12px; color: var(--heather); cursor: pointer; display: flex; gap: 14px; padding: 16px 18px; }
+.drop:hover, .drop:focus-within { border-color: var(--heather); background: var(--mist); }
+.drop span { display: flex; flex-direction: column; }
+.drop b { color: var(--quarry); }
+.drop small { color: var(--text-muted); font-size: 13px; }
+.logo-row { align-items: center; display: flex; gap: 14px; }
+.logo-box { align-items: center; background: repeating-conic-gradient(#eef0f3 0% 25%, #fff 0% 50%) 50% / 14px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); display: flex; height: 56px; justify-content: center; width: 96px; }
+.logo-box img { max-height: 44px; max-width: 84px; object-fit: contain; }
+.logo-name { display: flex; flex: 1; flex-direction: column; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.logo-name small { color: var(--text-muted); font-weight: 500; }
+.small-radio { font-size: 14.5px; }
+.sum-look { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
 .small { font-size: 14px; margin: 0; }
 .muted { color: var(--text-muted); }
@@ -354,6 +513,8 @@ textarea.inp { min-height: 96px; padding-top: 10px; resize: vertical; }
 }
 @media (max-width: 560px) {
     .card { padding: 22px 18px; }
+    .tweaks { grid-template-columns: 1fr; }
+    .s-nav { display: none; }
     .label { font-size: 13px; }
     .stepper li:not(.on) .label { color: transparent; }
 }

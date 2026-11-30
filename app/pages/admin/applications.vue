@@ -20,6 +20,7 @@ interface Row {
     invitedAt: string | null
     createdAt: string
     linkLive: boolean
+    hasLogo: boolean
 }
 const { data: rows, refresh } = await useAsyncData('admin-applications', () => useRequestFetch()<Row[]>('/api/admin/applications'))
 const filter = ref<'new' | 'approved' | 'invited' | 'declined' | 'all'>('new')
@@ -38,6 +39,8 @@ watch(shown, (list) => {
     if (!list.some(r => r.id === openId.value)) openId.value = list[0]?.id ?? null
 }, { immediate: true })
 
+// Their look: the starting palette, then their own changes
+const lookOf = (a: Row) => ({ ...DEFAULT_THEME, ...(THEME_PRESETS.find(p => p.name === a.answers.palette)?.theme ?? {}), ...(a.answers.theme ?? {}) })
 const KIND = (slug: string) => SECTORS.find(s => s.slug === slug)?.eyebrow.replace(/^For /, '') ?? 'Something else'
 const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -131,9 +134,17 @@ async function copy(text: string) {
                         <div><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
                         <div><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
                         <div><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
-                        <div><dt>Look</dt><dd>{{ !open.answers.palette || open.answers.palette === 'unsure' ? 'Not sure yet' : `${open.answers.palette} (applied when you create the site)` }}</dd></div>
+                        <div><dt>Look</dt><dd class="look">
+                            <template v-if="open.answers.palette && open.answers.palette !== 'unsure'">
+                                <span v-for="k in (['primary', 'accent', 'dark', 'soft'] as const)" :key="k" class="sw" :style="{ background: lookOf(open)[k] }" :title="`${k} ${lookOf(open)[k]}`" />
+                                <span>{{ open.answers.palette === 'custom' ? 'Their own' : open.answers.palette }} · {{ lookOf(open).headingFont }} / {{ lookOf(open).bodyFont }} · {{ lookOf(open).corners }} buttons</span>
+                                <small class="muted">Applied when you create the site</small>
+                            </template>
+                            <template v-else>Not sure yet</template>
+                        </dd></div>
+                        <div v-if="open.hasLogo"><dt>Logo</dt><dd><a :href="`/api/admin/applications/${open.id}/logo`" target="_blank" rel="noopener" class="logo-prev"><img :src="`/api/admin/applications/${open.id}/logo`" alt="Their logo"></a><small class="muted">Added to their site’s media and set as the logo when you create it</small></dd></div>
                         <div v-if="open.answers.colours"><dt>Colours they’d like</dt><dd>{{ open.answers.colours }}</dd></div>
-                        <div v-if="open.answers.logo"><dt>Logo</dt><dd>{{ open.answers.logo === 'yes' ? 'Has one, sending it over' : 'Not yet' }}</dd></div>
+                        <div v-else-if="open.answers.logo === 'no'"><dt>Logo</dt><dd>Doesn’t have one yet</dd></div>
                         <div v-if="open.answers.extra"><dt>Anything else</dt><dd class="pre">{{ open.answers.extra }}</dd></div>
                         <div><dt>Came from</dt><dd>{{ open.source }}<template v-if="open.landing">, first saw {{ open.landing }}</template></dd></div>
                     </dl>
@@ -206,6 +217,11 @@ h1 { font-size: 28px; margin: 0 0 4px; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts a { color: var(--heather); }
 .pre { white-space: pre-line; }
+.look { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.look small { flex-basis: 100%; }
+.sw { border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); display: inline-block; height: 20px; width: 20px; }
+.logo-prev { align-items: center; background: repeating-conic-gradient(#eef0f3 0% 25%, #fff 0% 50%) 50% / 14px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); display: inline-flex; height: 72px; justify-content: center; margin-bottom: 4px; width: 140px; }
+.logo-prev img { max-height: 56px; max-width: 120px; object-fit: contain; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 14px; font-weight: 600; }
 .actions { align-items: center; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }

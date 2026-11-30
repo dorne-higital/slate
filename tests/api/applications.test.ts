@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, makeAdmin, newAccount, sql, testEmail, TURNSTILE_TEST_TOKEN } from './helpers'
+import { BASE, Client, cleanUp, makeAdmin, newAccount, sql, testEmail, TURNSTILE_TEST_TOKEN } from './helpers'
 
 const made: string[] = []
 afterAll(async () => {
@@ -18,7 +18,7 @@ afterAll(async () => {
 const form = (email: string) => ({
     name: 'Dave Price', email, phone: '07700 900123', business: `Dave Price Plumbing ${Date.now()}`, sector: 'trades', town: 'Chester',
     website: '', about: 'Boilers and bathrooms.', pages: ['Home', 'Services', 'Contact'], domain: 'want', domainName: 'daveplumbing.co.uk',
-    plan: 'business', extra: '', palette: 'Terracotta', colours: '', logo: 'no', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
+    plan: 'business', extra: '', palette: 'custom', theme: { primary: '#123456', accent: '#E8A33A', headingFont: 'Fraunces', bodyFont: 'Inter', corners: 'round' }, colours: '', logo: 'no', turnstile: TURNSTILE_TEST_TOKEN, source: { ref: 'www.google.co.uk', landing: '/websites-for/trades' }
 })
 
 describe('applying instead of signing up', () => {
@@ -74,8 +74,9 @@ describe('applying instead of signing up', () => {
         const [site] = await sql`select billing_user_id, theme from sites where id = ${created.json.siteId}` as { billing_user_id: string, theme: { primary?: string, headingFont?: string } }[]
         expect(site!.billing_user_id).toBe(user!.id)
         // Their chosen look is already on the site
-        expect(site!.theme.primary).toBe('#B4532A')
-        expect(site!.theme.headingFont).toBe('Playfair Display')
+        expect(site!.theme.primary).toBe('#123456')
+        expect(site!.theme.headingFont).toBe('Fraunces')
+        expect(site!.theme.corners).toBe('round')
         expect((await new Client().req('POST', '/api/auth/sign-in/email', { email, password: 'correct-horse-battery' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })).status).not.toBe(200)
 
         // Send the login link
@@ -98,6 +99,34 @@ describe('applying instead of signing up', () => {
         expect((await new Client().post('/api/welcome', { token, password: 'another-long-password' })).status).toBe(410)
         // And the new password works
         expect((await new Client().req('POST', '/api/auth/sign-in/email', { email, password: 'a-good-long-password' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })).status).toBe(200)
+    })
+
+    it('takes a logo with the application and puts it on the new site', async () => {
+        const email = testEmail('apply-logo')
+        made.push(email)
+        // A 1×1 PNG
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+        const send = (file: Blob, name: string) => {
+            const body = new FormData()
+            body.append('data', JSON.stringify({ ...form(email), logo: 'yes' }))
+            body.append('logo', file, name)
+            return fetch(`${BASE}/api/public/apply`, { method: 'POST', body, headers: { origin: BASE } })
+        }
+        expect((await send(new Blob(['<svg onload="alert(1)"/>'], { type: 'image/svg+xml' }), 'logo.svg')).status).toBe(415)
+        expect((await send(new Blob([png], { type: 'image/png' }), 'logo.png')).status).toBe(200)
+        const [app] = await sql`select id, logo_key from applications where email = ${email}` as { id: string, logo_key: string }[]
+        expect(app!.logo_key).toMatch(/^applications\/.+\.png$/)
+
+        const admin = await newAccount('apply-logo-admin')
+        await makeAdmin(admin.userId)
+        expect((await admin.client.get(`/api/admin/applications/${app!.id}/logo`)).status).toBe(200)
+        expect((await new Client().get(`/api/admin/applications/${app!.id}/logo`)).status).toBe(401)
+        const created = await admin.client.post(`/api/admin/applications/${app!.id}/create`, {})
+        expect(created.status).toBe(200)
+        const [site] = await sql`select theme from sites where id = ${created.json.siteId}` as { theme: { logo?: string } }[]
+        expect(site!.theme.logo).toMatch(/\.png$/)
+        const files = await sql`select content_type from media where site_id = ${created.json.siteId}` as { content_type: string }[]
+        expect(files.some(f => f.content_type === 'image/png')).toBe(true)
     })
 
     it('lets the admin decline with a private note', async () => {

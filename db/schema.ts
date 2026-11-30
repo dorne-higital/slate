@@ -412,6 +412,9 @@ export const applications = pgTable('applications', {
     answers: jsonb('answers').$type<Application>().notNull(),
     source: jsonb('source').$type<VisitSource>(),
     adminNote: text('admin_note'),
+    // Their logo, if they uploaded one: a key in media storage under applications/ (copied to the site when it's made)
+    logoKey: text('logo_key'),
+    logoType: text('logo_type'),
     userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
     siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
     // The login link: only its SHA-256 is kept; one use, 7 days

@@ -1,4 +1,4 @@
-import { THEME_PRESETS } from './siteTheme'
+import { cleanTheme, SITE_FONTS, THEME_PRESETS } from './siteTheme'
 
 /**
  * The "Get started" application (slatecms.co.uk/get-started): businesses apply, Dan vets them and builds the site.
@@ -21,8 +21,10 @@ export interface Application {
     /** A plan key, or 'unsure' */
     plan: string
     extra: string
-    /** A THEME_PRESETS name, or 'unsure' */
+    /** A THEME_PRESETS name, 'custom' (tweaked), or 'unsure' */
     palette: string
+    /** Their colours, fonts and button shape (only these keys, checked) */
+    theme: Pick<SiteTheme, 'primary' | 'accent' | 'dark' | 'soft' | 'headingFont' | 'bodyFont' | 'corners'>
     /** Colours they'd like, in their words */
     colours: string
     /** Do they have a logo: 'yes' | 'no' | '' */
@@ -57,9 +59,24 @@ function tidy(input: unknown): Application {
         plan: text(i.plan, 20),
         extra: text(i.extra, 2000),
         palette: text(i.palette, 60) || 'unsure',
+        theme: lookTheme(i.theme),
         colours: text(i.colours, 300),
         logo: text(i.logo, 10)
     }
+}
+
+const LOOK_KEYS = ['primary', 'accent', 'dark', 'soft', 'headingFont', 'bodyFont', 'corners'] as const
+/** The look choices from the form: valid colours, fonts from Slate's list, a known button shape. Nothing else. */
+function lookTheme(input: unknown): Application['theme'] {
+    const t = cleanTheme(input)
+    const out: Application['theme'] = {}
+    for (const k of LOOK_KEYS) {
+        const v = t[k]
+        if (v === undefined) continue
+        if ((k === 'headingFont' || k === 'bodyFont') && !SITE_FONTS.some(f => f.name === v)) continue
+        ;(out as Record<string, unknown>)[k] = v
+    }
+    return out
 }
 
 /** What's wrong with one step (1 you, 2 your business, 3 your site, 4 look and feel), or null when it's fine. */
@@ -81,7 +98,7 @@ export function checkApplicationStep(step: number, input: unknown): string | nul
         if (a.domain === 'have' && !a.domainName) return 'Enter the domain you have, like yourbusiness.co.uk.'
     }
     if (step === 4) {
-        if (a.palette !== 'unsure' && !THEME_PRESETS.some(p => p.name === a.palette)) return 'Choose a look, or “Not sure yet”.'
+        if (a.palette !== 'unsure' && a.palette !== 'custom' && !THEME_PRESETS.some(p => p.name === a.palette)) return 'Choose a look, or “Not sure yet”.'
         if (a.logo && a.logo !== 'yes' && a.logo !== 'no') return 'Choose an answer about your logo.'
     }
     return null
