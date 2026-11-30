@@ -38,4 +38,6 @@ dist/
 .env.backup-*
 .superpowers/
 .nuxt-test2
+# production builds (yarn build), kept apart from the dev server's .nuxt
+.nuxt-build
 .demo/
