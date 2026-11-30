@@ -15,6 +15,8 @@ interface AdminSite {
     createdAt: string
     deletedAt: string | null
     offline: boolean
+    // Slate's own guides site (powers slatecms.co.uk/guides)
+    isGuides?: boolean
     billing: { status: BillingStatus, plan: string | null }
 }
 
@@ -207,6 +209,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                                             <NuxtLink v-if="!s.deletedAt" class="rl" :to="`/sites/${s.id}`">{{ s.name }}</NuxtLink>
                                             <b v-else>{{ s.name }}</b>
                                             <span v-if="s.deletedAt" class="flag del">Deleted {{ formatWhen(s.deletedAt) }}</span>
+                                            <span v-else-if="s.isGuides" class="flag guides">Powers slatecms.co.uk/guides · keep offline</span>
                                             <span v-else-if="s.offline" class="flag">Offline</span>
                                         </span>
                                         <a class="muted" :href="linkFor(s.address)" target="_blank" rel="noopener">{{ s.address }}</a>
@@ -253,6 +256,7 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .rl:hover { text-decoration: underline; }
 .actions { text-align: right; }
 .name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.flag.guides { background: #e8e6f3; color: var(--heather); }
 .flag { background: var(--mist); border-radius: 999px; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 2px 8px; }
 .flag.del { background: #fbeceb; color: var(--danger); }
 tr.deleted td { opacity: .75; }

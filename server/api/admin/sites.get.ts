@@ -46,7 +46,9 @@ export default defineEventHandler(async (event) => {
             billing: planFor(billingUserId),
             createdAt: r.createdAt.toISOString(),
             deletedAt: r.deletedAt?.toISOString() ?? null,
-            address: r.domainLive && r.customDomain ? r.customDomain : `${r.slug}.${sitesDomain}`
+            address: r.domainLive && r.customDomain ? r.customDomain : `${r.slug}.${sitesDomain}`,
+            // Slate's own guides site: its blog powers slatecms.co.uk/guides and it stays offline
+            isGuides: r.id === useRuntimeConfig().marketingSiteId
         }))
     }
 })
