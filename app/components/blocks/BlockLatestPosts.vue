@@ -25,6 +25,6 @@ interface PostCardData { title: string, slug: string, summary: string, coverImag
 <style scoped>
 .top { align-items: baseline; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
 .all { color: var(--site-heading); font-weight: 600; }
-.grid { display: grid; gap: 32px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 8px; }
+.grid { display: grid; gap: 32px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); margin-top: 8px; }
 .empty { background: var(--site-surface); border-radius: 8px; padding: 24px; }
 </style>

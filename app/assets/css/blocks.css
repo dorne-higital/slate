@@ -58,6 +58,8 @@
 .sec.space-compact { --blk-pad: 40px; }
 .sec.space-roomy { --blk-pad: 112px; }
 .sec.space-none { --blk-pad: 0px; }
+/* Phones: about two-thirds of the desktop gap between sections */
+@media (max-width: 600px) { .sec { --blk-pad: 48px; } .sec.space-compact { --blk-pad: 28px; } .sec.space-roomy { --blk-pad: 72px; } .sec.space-none { --blk-pad: 0px; } }
 .sec[data-bg] > .blk, .sec[data-bg] > section { background: transparent !important; }
 .sec.bg-soft { background: var(--site-surface); }
 .sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --site-surface: rgb(255 255 255 / 8%); --site-bg: rgb(255 255 255 / 6%); }

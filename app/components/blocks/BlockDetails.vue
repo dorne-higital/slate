@@ -24,5 +24,6 @@ dl { margin: 0; }
 .d-list .row { border-bottom: 1px solid color-mix(in srgb, currentcolor 12%, transparent); display: flex; gap: 16px; justify-content: space-between; padding: 14px 0; }
 dt { color: var(--site-muted); font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 dd { color: var(--site-heading); font-size: 18px; font-weight: 700; margin: 4px 0 0; }
-dd a { color: inherit; }
+/* Taller tap area on the link, without moving the text */
+dd a { color: inherit; display: inline-block; margin: -8px 0; padding: 8px 0; }
 </style>

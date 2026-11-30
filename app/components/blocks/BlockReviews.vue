@@ -39,7 +39,7 @@ const current = computed(() => list.value[Math.min(at.value, list.value.length -
 </template>
 
 <style scoped>
-.grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .grid.stack { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
 .card { background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 28px; }
 blockquote { margin: 0; }
@@ -51,7 +51,9 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 .feature blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; }
 .mark { color: var(--site-primary); font-family: Georgia, serif; font-size: 72px; height: 40px; line-height: 1; }
 .dots { display: flex; gap: 8px; }
-.dots button { background: currentcolor; border: 0; border-radius: 999px; cursor: pointer; height: 8px; opacity: .25; padding: 0; width: 8px; }
-.dots button.on { opacity: 1; width: 24px; }
+/* 24px to tap, 8px to see */
+.dots { gap: 0; }
+.dots button { background: currentcolor content-box; border: 0; border-radius: 999px; box-sizing: border-box; cursor: pointer; height: 24px; opacity: .25; padding: 8px; width: 24px; }
+.dots button.on { opacity: 1; width: 40px; }
 @media (max-width: 600px) { .feature { padding: 28px; } }
 </style>
