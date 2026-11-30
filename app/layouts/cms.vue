@@ -41,7 +41,6 @@ const notice = computed(() => {
 
 @media (max-width: 860px) {
     .cms { grid-template-columns: minmax(0, 1fr); }
-    .cms :deep(.sidebar) { min-height: 0; position: static; }
     .cms-main { padding: 24px 16px 40px; }
 }
 </style>

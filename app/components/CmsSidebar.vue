@@ -61,6 +61,24 @@ const badge = (key: string) => {
 const site = computed(() => me.value?.sites.find(s => s.id === props.siteId))
 const initials = computed(() => (me.value?.name ?? '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())
 
+// Phones: the menu is a full-screen sheet behind a burger button, like the marketing site
+const open = ref(false)
+function setOpen(v: boolean) {
+    open.value = v
+    // The page behind shouldn't scroll while the menu covers it
+    if (import.meta.client) document.documentElement.style.overflow = v ? 'hidden' : ''
+}
+watch(() => route.fullPath, () => setOpen(false))
+const unread = computed(() => !!(recent.value?.unread || support.value?.unread))
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && open.value) setOpen(false)
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', onKey)
+    document.documentElement.style.overflow = ''
+})
+
 function isActive(item: NavItem) {
     if (item.to === undefined || item.external) return false
     const target = base.value + item.to
@@ -70,6 +88,21 @@ function isActive(item: NavItem) {
 
 <template>
     <aside class="sidebar">
+        <!-- Phones only: a slim bar instead of the whole menu -->
+        <div class="mbar">
+            <NuxtLink to="/" class="mlogo" aria-label="Slate home"><BrandMark :size="19" /></NuxtLink>
+            <span class="mname">{{ site?.name ?? 'Your site' }}</span>
+            <button type="button" class="burger-btn" aria-label="Menu" :aria-expanded="open" aria-controls="cms-menu" @click="setOpen(true)">
+                <span class="burger" aria-hidden="true"><i /><i /><i /></span>
+                <span v-if="unread" class="dot" aria-hidden="true" />
+            </button>
+        </div>
+
+        <div id="cms-menu" class="drawer" :class="{ open }" :role="open ? 'dialog' : undefined" :aria-modal="open ? 'true' : undefined" :aria-label="open ? 'Menu' : undefined">
+        <div class="sheet-top">
+            <NuxtLink to="/" aria-label="Slate home"><BrandMark :size="19" /></NuxtLink>
+            <button type="button" class="close" aria-label="Close menu" @click="setOpen(false)"><span aria-hidden="true" /></button>
+        </div>
         <NuxtLink to="/" class="logo" aria-label="Slate home">
             <BrandMark :size="19" />
         </NuxtLink>
@@ -114,6 +147,7 @@ function isActive(item: NavItem) {
                 <NuxtLink to="/account" class="me-name">{{ me?.name }}</NuxtLink>
                 <span class="me-links"><NuxtLink to="/account" class="link">Your account</NuxtLink> · <button type="button" class="link" @click="signOut">Log out</button></span>
             </span>
+        </div>
         </div>
     </aside>
 </template>
@@ -218,4 +252,29 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .me-name { color: var(--quarry); font-weight: 700; text-decoration: none; }
 .me-links { font-size: 13px; }
 .me-links .link { color: inherit; }
+
+/* Desktop: the drawer is just the sidebar's contents */
+.drawer { display: contents; }
+.mbar, .sheet-top { display: none; }
+@media (max-width: 860px) {
+    .sidebar { background: var(--white); border-bottom: 1px solid var(--line-soft); min-height: 0; padding: 0; position: sticky; top: 0; z-index: 50; }
+    .mbar { align-items: center; display: flex; gap: 12px; min-height: 60px; padding: 0 8px 0 16px; }
+    .mlogo { display: flex; text-decoration: none; }
+    .mname { flex: 1; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .burger-btn { align-items: center; background: none; border: 0; border-radius: 8px; color: var(--quarry); cursor: pointer; display: flex; height: 44px; justify-content: center; position: relative; width: 44px; }
+    .burger { display: flex; flex-direction: column; gap: 4px; width: 20px; }
+    .burger i { background: currentColor; border-radius: 2px; height: 2px; }
+    .dot { background: var(--lichen); border: 2px solid var(--white); border-radius: 50%; height: 12px; position: absolute; right: 6px; top: 7px; width: 12px; }
+    .drawer { display: none; }
+    .drawer.open { animation: slide-in .28s cubic-bezier(.2, .8, .2, 1); background: var(--mist); display: flex; flex-direction: column; gap: 2px; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px calc(16px + env(safe-area-inset-bottom)); position: fixed; z-index: 100; }
+    .sheet-top { align-items: center; display: flex; justify-content: space-between; margin: 0 -4px 8px; min-height: 60px; padding: 0 0 0 16px; }
+    .drawer .logo { display: none; }
+    .close { align-items: center; background: var(--white); border: 0; border-radius: 50%; cursor: pointer; display: flex; height: 44px; justify-content: center; position: relative; width: 44px; }
+    .close span::before, .close span::after { background: var(--quarry); border-radius: 2px; content: ''; height: 2px; left: 12px; position: absolute; top: 21px; width: 20px; }
+    .close span::before { transform: rotate(45deg); }
+    .close span::after { transform: rotate(-45deg); }
+    .drawer .nv { min-height: 44px; }
+}
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer.open { animation: none; } }
 </style>
