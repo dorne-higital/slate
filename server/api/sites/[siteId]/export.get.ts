@@ -12,14 +12,15 @@ const MEDIA_IN_ZIP_BYTES = 60 * 1024 * 1024
 export default defineEventHandler(async (event) => {
     const { site } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'admin')
     const db = useDb()
-    const [pages, posts, categories, menus, forms, replies, media] = await Promise.all([
+    const [pages, posts, categories, menus, forms, replies, media, foodMenus] = await Promise.all([
         db.select().from(schema.pages).where(eq(schema.pages.siteId, site.id)).orderBy(asc(schema.pages.position)),
         db.select().from(schema.posts).where(eq(schema.posts.siteId, site.id)),
         db.select().from(schema.postCategories).where(eq(schema.postCategories.siteId, site.id)),
         db.select().from(schema.menus).where(eq(schema.menus.siteId, site.id)),
         db.select().from(schema.forms).where(eq(schema.forms.siteId, site.id)),
         db.select().from(schema.formReplies).where(eq(schema.formReplies.siteId, site.id)).orderBy(asc(schema.formReplies.createdAt)),
-        db.select().from(schema.media).where(eq(schema.media.siteId, site.id))
+        db.select().from(schema.media).where(eq(schema.media.siteId, site.id)),
+        siteFoodMenus(site.id)
     ])
     const address = await liveAddress(site)
     const base = `https://${address}`
@@ -32,7 +33,8 @@ export default defineEventHandler(async (event) => {
         categories: categories.map(c => ({ name: c.name, slug: c.slug })),
         menus: menus.map(m => ({ slot: m.slot, items: m.items })),
         forms: forms.map(f => ({ name: f.name, fields: f.fields, replies: replies.filter(r => r.formId === f.id).length })),
-        media: media.map(m => ({ filename: m.filename, url: `${base}${mediaUrl(m.key)}`, alt: m.alt, type: m.contentType }))
+        foodMenus: foodMenus.map(m => ({ name: m.name, intro: m.intro, footnote: m.footnote, sections: m.sections })),
+        media: media.map(m => ({ filename: m.filename, url: `${base}${mediaUrl(m.key)}`, alt: m.alt, type: m.contentType, favourite: m.favourite, categories: m.categories }))
     }
 
     const files: Zippable = {

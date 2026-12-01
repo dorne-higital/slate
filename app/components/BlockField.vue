@@ -14,6 +14,13 @@ const props = defineProps<{
 const emit = defineEmits<{ input: [value: string], pick: [item: MediaItem] }>()
 const val = computed(() => String(props.value ?? (props.field.kind === 'select' ? props.field.options?.[0]?.value ?? '' : '')))
 const read = (e: Event) => (e.target as HTMLInputElement).value
+// Menu blocks pick one of the site's food menus; Portfolio blocks one of its picture categories (both provided by the editor)
+const foodMenus = inject<Ref<FoodMenu[]>>('siteFoodMenus', ref([]))
+const library = inject<Ref<PortfolioImage[]>>('sitePortfolio', ref([]))
+const categories = computed(() => {
+    const list = mediaCategoriesOf(library.value)
+    return val.value && !list.some(c => c.toLowerCase() === val.value.toLowerCase()) ? [...list, val.value] : list
+})
 </script>
 
 <template>
@@ -29,6 +36,20 @@ const read = (e: Event) => (e.target as HTMLInputElement).value
                 <option v-for="form in forms" :key="form.id" :value="form.id">{{ form.name }}</option>
             </select>
             <NuxtLink v-if="siteId" class="help" :to="`/sites/${siteId}/forms`">Edit forms and see replies</NuxtLink>
+        </template>
+        <template v-else-if="field.kind === 'foodMenu'">
+            <select :id="id" class="inp" :value="val" @change="emit('input', read($event))">
+                <option value="">All menus, with tabs</option>
+                <option v-for="m in foodMenus" :key="m.id" :value="m.id">{{ m.name }}</option>
+            </select>
+            <NuxtLink v-if="siteId" class="help" :to="`/sites/${siteId}/food`">Edit menus in Food &amp; drink</NuxtLink>
+        </template>
+        <template v-else-if="field.kind === 'mediaCategory'">
+            <select :id="id" class="inp" :value="val" @change="emit('input', read($event))">
+                <option value="">{{ categories.length ? 'Choose a category…' : 'No categories yet' }}</option>
+                <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+            </select>
+            <NuxtLink v-if="siteId" class="help" :to="`/sites/${siteId}/media`">Put pictures in categories in Media</NuxtLink>
         </template>
         <template v-else>
             <input :id="id" class="inp" type="text" :value="val" :list="field.kind === 'url' ? `${id}-pages` : undefined" @input="emit('input', read($event))">

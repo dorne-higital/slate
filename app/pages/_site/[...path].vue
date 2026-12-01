@@ -44,6 +44,8 @@ useSiteSeo(() => {
 provide('siteForms', computed(() => data.value?.forms ?? {}))
 provide('sitePosts', computed(() => data.value?.posts ?? []))
 provide('siteProjects', computed(() => data.value?.projects ?? []))
+provide('siteFoodMenus', computed(() => data.value?.foodMenus ?? []))
+provide('sitePortfolio', computed(() => data.value?.portfolio ?? []))
 </script>
 
 <template>

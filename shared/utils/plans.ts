@@ -11,6 +11,8 @@ export interface PlanLimits {
     /** Uploaded images and files, across all the sites this person pays for */
     storageBytes: number
     blog: boolean
+    /** Food and drink menus (the Food & drink section and Menu block) */
+    foodMenus: boolean
     /** Integrations allowed; 'all' or a list of keys */
     integrations: 'all' | (keyof SiteIntegrations)[]
     /** Shows a small "Made with Slate" link in the site's footer */
@@ -37,15 +39,15 @@ const GB = 1024 ** 3
 export const PLANS: PlanInfo[] = [
     {
         key: 'starter', name: 'Starter', tagline: 'A simple site to get you online', monthly: 1500, yearly: 15000,
-        limits: { sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageBytes: 5 * GB, blog: false, integrations: ['ga4', 'plausible', 'whatsapp', 'googleVerify', 'bingVerify', 'stats'], slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Email' }
+        limits: { sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageBytes: 5 * GB, blog: false, foodMenus: false, integrations: ['ga4', 'plausible', 'whatsapp', 'googleVerify', 'bingVerify', 'stats'], slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Email' }
     },
     {
         key: 'business', name: 'Business', tagline: 'Everything to win more customers', monthly: 2900, yearly: 29000,
-        limits: { sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageBytes: 25 * GB, blog: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: true, support: 'Priority' }
+        limits: { sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageBytes: 25 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: true, support: 'Priority' }
     },
     {
         key: 'studio', name: 'Studio', tagline: 'For designers and agencies', monthly: 4900, yearly: 49000,
-        limits: { sites: 5, pagesPerSite: 100, formsPerSite: 20, peoplePerSite: 10, storageBytes: 50 * GB, blog: true, integrations: 'all', slateBadge: false, extraSiteMonthly: 600, pagePacks: false, support: 'Priority' }
+        limits: { sites: 5, pagesPerSite: 100, formsPerSite: 20, peoplePerSite: 10, storageBytes: 50 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: 600, pagePacks: false, support: 'Priority' }
     }
 ]
 
@@ -63,7 +65,7 @@ export const pageLimit = (limits: PlanLimits, packs: number) => limits.pagesPerS
 export const PAGE_PACK = { pages: 10, monthly: 500, yearly: 5000 }
 
 /** Slate's own sites and platform admins: no bill, generous limits, no badge */
-const COMPED: PlanLimits = { sites: 1000, pagesPerSite: 1000, formsPerSite: 100, peoplePerSite: 100, storageBytes: 100 * GB, blog: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Priority' }
+const COMPED: PlanLimits = { sites: 1000, pagesPerSite: 1000, formsPerSite: 100, peoplePerSite: 100, storageBytes: 100 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Priority' }
 
 export const TRIAL_DAYS = 14
 /** What a free trial can do: everything in Business */
@@ -121,6 +123,7 @@ export function planRowsFor(): { label: string, values: string[] }[] {
         { label: 'Images and files', values: PLANS.map(p => `${formatGB(p.limits.storageBytes)}${p.limits.sites > 1 ? ' shared' : ''}`) },
         { label: 'Your own domain', values: PLANS.map(p => p.limits.sites > 1 ? 'Yes, on every site' : 'Yes') },
         { label: 'Blog', values: PLANS.map(p => p.limits.blog ? 'Yes' : '–') },
+        { label: 'Food and drink menus', values: PLANS.map(p => p.limits.foodMenus ? 'Yes' : '–') },
         { label: 'Online booking (Calendly)', values: PLANS.map(p => integrationAllowed(p.limits, 'calendly') ? 'Yes' : '–') },
         { label: 'Integrations', values: PLANS.map(p => p.limits.integrations === 'all' ? 'All' : 'Analytics, search and WhatsApp') },
         { label: 'Support', values: PLANS.map(p => p.limits.support) }
@@ -138,6 +141,7 @@ export function planFeatures(p: PlanInfo): string[] {
         `${formatGB(l.storageBytes)} for images and files`,
         ...(l.blog ? ['A blog'] : []),
         ...(integrationAllowed(l, 'calendly') ? ['Online booking'] : []),
+        ...(l.foodMenus ? ['Food and drink menus'] : []),
         l.integrations === 'all' ? 'All integrations' : 'Analytics, search and WhatsApp',
         `${l.support} support`
     ]

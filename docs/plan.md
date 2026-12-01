@@ -159,3 +159,10 @@ every button row can be regular buttons or app store badges (links set once in S
 14a. [x] Help centre at /help: 45 how-to articles (content/help/*.md, bundled by scripts/help-index.mjs before every build) with screenshots (`yarn demos:record --shots`). Linked from the CMS sidebar, a "Help with this page" link on every CMS screen, /guides and the footer. Open before launch. Design: docs/superpowers/specs/2026-11-26-help-centre-design.md
 14. [x] Launched 26 Nov 2026 (coming soon off); sitemap submitted in Search Console. Dropped by Dan: the waiting-list launch email, and Bing for now. Still to do: live page-speed check once there's traffic.
     Original launch list: set NUXT_PUBLIC_COMING_SOON to "false" in wrangler.jsonc and deploy; submit https://slatecms.co.uk/sitemap.xml in Search Console; email the waiting list with LAUNCH25; check page speed on the live site
+
+## Portfolio and menus (asked 1 Dec 2026)
+
+1. [x] Portfolio: star pictures and put them in categories in Media (one at a time, or "Choose several"); rename or remove a category everywhere. Portfolio block shows favourites, one category (optionally only its favourites) or every category with filters; masonry or even grid, lightbox, captions from the description. Updates by itself as pictures are starred or categorised.
+2. [x] Food & drink (Business and Studio): menus with sections and items (description, up to 4 prices with sizes, the 14 UK allergens, V/VG/GF/DF, picture, sold out, hidden), copy, reorder, autosave. "Food and drink menu" block: one menu or all with tabs, one or two columns, allergen key. In the site export.
+3. [ ] Later, if wanted: a starter menu and Menu page for cafés, pubs and restaurants made from the application; a feature page on the marketing site.
+4. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.

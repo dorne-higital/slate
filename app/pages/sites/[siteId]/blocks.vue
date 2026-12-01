@@ -20,6 +20,8 @@ const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === site
 provide('blockPreview', true)
 provide('siteSocials', computed(() => ((site.value as { socials?: SiteSocials } | null)?.socials ?? {}) as SiteSocials))
 provide('siteProjects', ref([]))
+provide('siteFoodMenus', ref([]))
+provide('sitePortfolio', ref([]))
 provide('siteForms', computed(() => Object.fromEntries((forms.value ?? []).map(f => [f.id, f]))))
 provide('siteIntegrations', computed(() => (site.value?.integrations ?? {}) as SiteIntegrations))
 provide('sitePosts', ref([

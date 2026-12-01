@@ -31,6 +31,8 @@ export function toMediaItem(m: typeof schema.media.$inferSelect) {
         width: m.width,
         height: m.height,
         alt: m.alt ?? '',
+        favourite: m.favourite,
+        categories: m.categories,
         createdAt: m.createdAt.toISOString()
     }
 }

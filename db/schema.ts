@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { VisitSource } from '../shared/utils/attribution'
 import type { Application } from '../shared/utils/application'
@@ -5,6 +6,7 @@ import type { TicketCategory, TicketSeverity } from '../shared/utils/supportType
 import type { Block, MenuItem, MenuSlot, PageStatus, ProjectMeta, SiteConnections, SiteIntegrations, SiteRole, SiteSeo, SiteSocials, SiteTheme } from '../shared/types'
 import type { DomainOrderStatus } from '../shared/utils/domainPrices'
 import type { FormField } from '../shared/utils/forms'
+import type { FoodSection } from '../shared/utils/foodMenus'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
 
@@ -270,10 +272,28 @@ export const media = pgTable('media', {
     width: integer('width'),
     height: integer('height'),
     alt: text('alt'),
+    // Portfolio: starred pictures and the categories they're in (shown by the Portfolio block)
+    favourite: boolean('favourite').notNull().default(false),
+    categories: text('categories').array().notNull().default(sql`'{}'::text[]`),
     uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [
     index('media_site_idx').on(t.siteId, t.createdAt)
+])
+
+// Food and drink menus (Lunch, Drinks…). Sections and items are one JSON list, cleaned by cleanFoodSections.
+export const foodMenus = pgTable('food_menus', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    intro: text('intro').notNull().default(''),
+    footnote: text('footnote').notNull().default(''),
+    position: integer('position').notNull().default(0),
+    sections: jsonb('sections').$type<FoodSection[]>().notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+    index('food_menus_site_idx').on(t.siteId, t.position)
 ])
 
 // One per paying person. A Studio plan covers several sites (sites.billing_user_id).

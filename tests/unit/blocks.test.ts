@@ -79,3 +79,21 @@ describe('showcase blocks', () => {
         expect((b!.props.items as { icon: string }[]).map(i => i.icon)).toEqual(['bolt', 'star'])
     })
 })
+
+describe('portfolio and menu blocks', () => {
+    it('keep a menu choice only when it looks like a menu id (empty = all menus)', () => {
+        const id = '0b1f7f6e-6a4c-4c55-9a43-3d3f7d1e2a10'
+        const [a, b] = cleanBlocks([{ type: 'foodMenu', props: { menuId: id } }, { type: 'foodMenu', props: { menuId: 'drop table' } }])
+        expect(a!.props.menuId).toBe(id)
+        expect(b!.props.menuId).toBe('')
+    })
+    it('tidy the category a Portfolio block shows', () => {
+        const [p] = cleanBlocks([{ type: 'portfolio', props: { source: 'category', category: '  Weddings   2025 ' } }])
+        expect(p!.props.source).toBe('category')
+        expect(p!.props.category).toBe('Weddings 2025')
+    })
+    it('start Portfolio on favourites and Menu on all menus', () => {
+        expect(newBlock('portfolio').props.source).toBe('favourites')
+        expect(newBlock('foodMenu').props.menuId).toBe('')
+    })
+})

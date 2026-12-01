@@ -1,4 +1,5 @@
 import { SHOWCASE_ICONS } from './showcaseIcons'
+import { cleanMediaCategory } from './portfolio'
 
 /**
  * The block catalogue: every block type, its editable fields and starting content.
@@ -8,7 +9,8 @@ import { SHOWCASE_ICONS } from './showcaseIcons'
  * Every block also gets the SECTION_FIELDS (background, spacing, fade-in, anchor) — see cleanBlocks.
  * New fields on an existing block must keep old pages working: components treat missing props as defaults.
  */
-export type FieldKind = 'text' | 'textarea' | 'url' | 'image' | 'form' | 'select'
+/** 'foodMenu' picks one of the site's food menus (empty = all); 'mediaCategory' one of its picture categories */
+export type FieldKind = 'text' | 'textarea' | 'url' | 'image' | 'form' | 'select' | 'foodMenu' | 'mediaCategory'
 
 export interface BlockField {
     key: string
@@ -213,6 +215,24 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '' }
     },
     {
+        type: 'portfolio',
+        group: 'Portfolio',
+        name: 'Portfolio',
+        desc: 'Your favourite pictures, or one category, from Media. New work shows up by itself',
+        fields: [
+            eyebrow, heading, intro,
+            { key: 'source', label: 'Show', kind: 'select', options: opts(['favourites', 'Your favourites (starred in Media)'], ['category', 'One category'], ['all', 'Every category, with filters']) },
+            { key: 'category', label: 'Category', kind: 'mediaCategory', help: 'Used when Show is “One category”.', max: 40 },
+            { key: 'onlyFavourites', label: 'In that category, show', kind: 'select', options: opts(['no', 'Every picture'], ['yes', 'Only the favourites']) },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['masonry', 'Masonry (pictures as uploaded)'], ['square', 'Even grid of squares'], ['wide', 'Even grid, wide pictures']) },
+            columns,
+            { key: 'captions', label: 'Captions', kind: 'select', options: opts(['no', 'None'], ['yes', 'Show each picture’s description']) },
+            { key: 'count', label: 'How many', kind: 'text', help: 'A number, or leave empty for all.', max: 3 },
+            buttonLabel, buttonUrl
+        ],
+        defaults: { eyebrow: '', heading: 'Selected work', intro: '', source: 'favourites', category: '', onlyFavourites: 'no', layout: 'masonry', columns: '3', captions: 'no', count: '', buttonLabel: '', buttonUrl: '' }
+    },
+    {
         type: 'gallery',
         group: 'Portfolio',
         name: 'Gallery',
@@ -231,6 +251,20 @@ export const BLOCK_TYPES: BlockType[] = [
     },
 
     // ── Show what you do ──
+    {
+        type: 'foodMenu',
+        group: 'Show what you do',
+        name: 'Food and drink menu',
+        desc: 'A menu from Food & drink, with prices, allergens and tabs for each menu',
+        fields: [
+            eyebrow, heading, intro,
+            { key: 'menuId', label: 'Menu', kind: 'foodMenu' },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['one', 'One column'], ['two', 'Two columns on big screens']) },
+            { key: 'allergens', label: 'Allergens and diet labels', kind: 'select', options: opts(['show', 'Show on each item, with a key'], ['hide', 'Hide']) },
+            { key: 'pictures', label: 'Item pictures', kind: 'select', options: opts(['hide', 'Hide'], ['show', 'Show']) }
+        ],
+        defaults: { eyebrow: '', heading: 'Our menu', intro: '', menuId: '', layout: 'one', allergens: 'show', pictures: 'hide' }
+    },
     {
         type: 'services',
         group: 'Show what you do',
@@ -407,7 +441,8 @@ export function safeUrl(value: string): string {
 
 function cleanField(field: BlockField, raw: unknown): string {
     const value = typeof raw === 'string' ? raw : ''
-    if (field.kind === 'form') return /^[0-9a-f-]{36}$/i.test(value) ? value : ''
+    if (field.kind === 'form' || field.kind === 'foodMenu') return /^[0-9a-f-]{36}$/i.test(value) ? value : ''
+    if (field.kind === 'mediaCategory') return cleanMediaCategory(value)
     if (field.kind === 'select') return field.options!.some(o => o.value === value) ? value : field.options![0]!.value
     const cut = value.slice(0, field.max ?? 1000)
     if (field.key === 'sectionAnchor') return cut.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')

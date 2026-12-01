@@ -22,6 +22,8 @@ import BlockLatestPosts from './blocks/BlockLatestPosts.vue'
 import BlockLogos from './blocks/BlockLogos.vue'
 import BlockMarquee from './blocks/BlockMarquee.vue'
 import BlockProjects from './blocks/BlockProjects.vue'
+import BlockPortfolio from './blocks/BlockPortfolio.vue'
+import BlockFoodMenu from './blocks/BlockFoodMenu.vue'
 import BlockQuote from './blocks/BlockQuote.vue'
 import BlockReviews from './blocks/BlockReviews.vue'
 import BlockServices from './blocks/BlockServices.vue'
@@ -51,6 +53,8 @@ const registry: Record<string, Component> = {
     quote: BlockQuote,
     details: BlockDetails,
     projects: BlockProjects,
+    portfolio: BlockPortfolio,
+    foodMenu: BlockFoodMenu,
     gallery: BlockGallery,
     beforeAfter: BlockBeforeAfter,
     services: BlockServices,

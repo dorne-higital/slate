@@ -7,6 +7,9 @@ export interface MediaItem {
     width: number | null
     height: number | null
     alt: string
+    /** Starred for the Portfolio block */
+    favourite: boolean
+    categories: string[]
     createdAt: string
 }
 

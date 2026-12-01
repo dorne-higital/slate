@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 
 /** The published version of one page on the site this request's Host belongs to. */
 export default defineEventHandler(async (event) => {
@@ -43,6 +43,10 @@ export default defineEventHandler(async (event) => {
     const posts = postsWanted ? await livePosts(site.id, { limit: postsWanted }) : []
     // Projects blocks need the project cards
     const projects = blocks.some(b => b.type === 'projects') ? await liveProjectCards(site.id) : []
+    // Menu blocks need the site's food and drink menus
+    const foodMenus = blocks.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
+    // Portfolio blocks need the starred and categorised pictures
+    const portfolio = blocks.some(b => b.type === 'portfolio') ? await portfolioLibrary(site.id) : []
 
     setResponseHeader(event, 'cache-control', 'public, max-age=30, stale-while-revalidate=300')
     return {
@@ -51,6 +55,8 @@ export default defineEventHandler(async (event) => {
         offline,
         posts,
         projects,
+        foodMenus,
+        portfolio,
         forms: Object.fromEntries(formRows.map(f => [f.id, toFormDefinition(f)])) as Record<string, FormDefinition>,
         page: {
             title: page.title,
@@ -65,3 +71,15 @@ export default defineEventHandler(async (event) => {
         }
     }
 })
+
+/** Pictures that are starred or in a category, newest first: everything a Portfolio block can choose from */
+async function portfolioLibrary(siteId: string): Promise<PortfolioImage[]> {
+    const rows = await useDb().select().from(schema.media)
+        .where(and(eq(schema.media.siteId, siteId), ilike(schema.media.contentType, 'image/%'), or(eq(schema.media.favourite, true), sql`cardinality(${schema.media.categories}) > 0`)))
+        .orderBy(desc(schema.media.createdAt))
+        .limit(500)
+    return rows.map((m) => {
+        const { id, url, alt, width, height, favourite, categories } = toMediaItem(m)
+        return { id, url, alt, width, height, favourite, categories }
+    })
+}
