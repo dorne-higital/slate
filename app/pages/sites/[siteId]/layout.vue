@@ -40,7 +40,8 @@ const colourChoices = computed(() => {
 })
 const footerStyles = [
     { key: 'simple', name: 'Simple', desc: 'Your links in a single row' },
-    { key: 'columns', name: 'Columns', desc: 'Each top-level footer link heads a column of the links nested under it in Menus' }
+    { key: 'columns', name: 'Columns', desc: 'Each top-level footer link heads a column of the links nested under it in Menus' },
+    { key: 'details', name: 'Find us, links and hours', desc: 'Three columns: your address, your footer links and an opening hours table, from Settings › Business details' }
 ] as const
 
 async function save() {
@@ -174,7 +175,7 @@ h2 { font-size: 17px; margin: 0; }
 .box { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
 .lb { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .cards { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cards.two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards.two-up { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .card { background: var(--white); border: 1.5px solid var(--line); border-radius: var(--radius-lg); color: var(--quarry); cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: 4px; padding: 10px; text-align: left; }
 .card .muted { font-size: 12px; line-height: 1.35; }
 .card.on { border-color: var(--quarry); box-shadow: 0 0 0 1px var(--quarry); }

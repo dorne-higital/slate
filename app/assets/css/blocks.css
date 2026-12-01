@@ -18,9 +18,9 @@
     color: var(--site-heading);
     font-family: var(--site-heading-font);
     font-size: var(--site-h2-size, clamp(28px, 4vw, 40px));
-    font-weight: 800;
+    font-weight: var(--site-heading-weight, 800);
     text-transform: var(--site-heading-case, none);
-    letter-spacing: -.03em;
+    letter-spacing: var(--site-heading-tracking, -.03em);
     line-height: 1.1;
     margin: 0;
 }
@@ -44,8 +44,14 @@
 .blk-btn:hover { filter: brightness(1.12); }
 .blk-alt { background: var(--site-surface); }
 
+/* A small heading inside some text ("## Repairs") */
+.blk .blk-h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4vw, 28px); font-weight: var(--site-heading-weight, 700); line-height: 1.2; margin: 6px 0 -6px; }
+/* A button shown as an underlined link ("Learn more") */
+.blk-link { align-self: flex-start; border-bottom: 1.5px solid currentcolor; color: var(--site-heading); font-weight: 500; padding-bottom: 3px; text-decoration: none; text-transform: var(--site-button-case, none); }
+.blk-link:hover { opacity: .75; }
+
 /* Label above a heading ("Recent work") */
-.blk-eyebrow { color: var(--site-primary); font-size: 14px; font-weight: 700; letter-spacing: .08em; margin: 0 0 -8px; text-transform: uppercase; }
+.blk-eyebrow { color: var(--site-primary); color: var(--site-eyebrow-colour, var(--site-primary)); font-size: var(--site-eyebrow-size, 14px); font-weight: var(--site-eyebrow-weight, 700); letter-spacing: .08em; margin: 0 0 -8px; text-transform: uppercase; }
 .blk-head { display: flex; flex-direction: column; gap: 18px; }
 .blk-head.centre { align-items: center; text-align: center; }
 .blk-head.centre p { margin-left: auto; margin-right: auto; }
@@ -65,7 +71,7 @@
 .sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --site-surface: rgb(255 255 255 / 8%); --site-bg: rgb(255 255 255 / 6%); }
 .sec.bg-dark { background: var(--site-dark); --site-heading: var(--site-on-dark); --site-text: var(--site-on-dark); --site-muted: var(--site-on-dark); --site-primary: var(--site-on-dark); --site-primary-text: var(--site-dark); color: var(--site-on-dark); }
 .sec.bg-primary { background: var(--theme-primary); --site-heading: var(--theme-primary-text); --site-text: var(--theme-primary-text); --site-muted: var(--theme-primary-text); --site-primary: var(--theme-primary-text); --site-primary-text: var(--theme-primary); color: var(--theme-primary-text); }
-.sec.bg-accent { background: var(--site-accent); --site-heading: var(--site-accent-text); --site-text: var(--site-accent-text); --site-muted: var(--site-accent-text); color: var(--site-accent-text); }
+.sec.bg-accent { background: var(--site-accent); --site-heading: var(--site-accent-text); --site-text: var(--site-accent-text); --site-muted: var(--site-accent-text); --site-primary: var(--site-accent-text); --site-primary-text: var(--site-accent); color: var(--site-accent-text); }
 .sec.reveal-wait { opacity: 0; transform: translateY(24px); }
 .sec.reveal-in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s ease; }
 @media (prefers-reduced-motion: reduce) { .sec.reveal-wait { opacity: 1; transform: none; } }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBusinessDetails, hoursLines, openingHoursSpec } from '../../shared/utils/businessDetails'
+import { cleanBusinessDetails, hoursLines, hoursRows, openingHoursSpec } from '../../shared/utils/businessDetails'
 
 const week = (o: Record<string, [string, string] | null>) => Object.fromEntries(Object.entries(o).map(([d, v]) => [d, v ? { open: v[0], close: v[1] } : { closed: true }]))
 
@@ -39,5 +39,22 @@ describe('opening hours in words', () => {
     it('describes the hours for Google (schema.org)', () => {
         const spec = openingHoursSpec(week({ mon: ['09:00', '17:00'], sun: null }))
         expect(spec).toEqual([{ '@type': 'OpeningHoursSpecification', 'dayOfWeek': 'https://schema.org/Monday', 'opens': '09:00', 'closes': '17:00' }])
+    })
+})
+
+describe('opening hours as a table', () => {
+    it('has a row per open day, and groups closed days next to each other', () => {
+        const h = week({ mon: ['09:30', '16:00'], tue: ['09:30', '16:00'], wed: ['09:30', '16:00'], thu: ['09:30', '16:00'], fri: ['09:30', '15:00'], sat: null, sun: null })
+        expect(hoursRows(h)).toEqual([
+            { days: 'Monday', time: '09:30 - 16:00' },
+            { days: 'Tuesday', time: '09:30 - 16:00' },
+            { days: 'Wednesday', time: '09:30 - 16:00' },
+            { days: 'Thursday', time: '09:30 - 16:00' },
+            { days: 'Friday', time: '09:30 - 15:00' },
+            { days: 'Sat / Sun', time: 'Closed' }
+        ])
+    })
+    it('names a longer run of closed days by its ends', () => {
+        expect(hoursRows(week({ mon: ['09:00', '17:00'], fri: null, sat: null, sun: null }))).toEqual([{ days: 'Monday', time: '09:00 - 17:00' }, { days: 'Fri to Sun', time: 'Closed' }])
     })
 })

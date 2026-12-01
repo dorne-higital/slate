@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Pictures from the media library: the starred ones, one category, or every category with filters.
 // The list comes from the page data (sitePortfolio), so adding work in Media updates every page using it.
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, source?: string, category?: string, onlyFavourites?: string, layout?: string, columns?: string, captions?: string, count?: string, buttonLabel?: string, buttonUrl?: string }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, source?: string, category?: string, onlyFavourites?: string, layout?: string, columns?: string, captions?: string, count?: string, buttonLabel?: string, buttonUrl?: string, gap?: string, width?: string, filters?: string }>()
 const library = inject<Ref<PortfolioImage[]>>('sitePortfolio', ref([]))
 const preview = inject<boolean>('blockPreview', false)
 
@@ -18,7 +18,9 @@ const chosen = computed(() => portfolioImages(library.value, {
 }))
 
 // "Every category": filter chips above the pictures
-const categories = computed(() => (source.value === 'all' ? mediaCategoriesOf(chosen.value) : []))
+const categories = computed(() => (source.value === 'all' && choice('portfolio', 'filters', props.filters) === 'show' ? mediaCategoriesOf(chosen.value) : []))
+const tight = computed(() => choice('portfolio', 'gap', props.gap) === 'tight')
+const narrow = computed(() => choice('portfolio', 'width', props.width) === 'narrow')
 const active = ref('')
 const shown = computed(() => (active.value ? chosen.value.filter(i => i.categories.some(c => c.toLowerCase() === active.value.toLowerCase())) : chosen.value))
 
@@ -47,7 +49,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
     <section class="blk">
-        <div class="blk-inner">
+        <div class="blk-inner" :class="{ narrow }">
             <div class="top">
                 <BlockHeading :eyebrow="eyebrow" :heading="heading" :intro="intro" />
                 <a v-if="buttonLabel" class="more" :href="buttonUrl || '#'">{{ buttonLabel }} →</a>
@@ -58,7 +60,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <button v-for="c in categories" :key="c" type="button" :class="{ on: active === c }" :aria-pressed="active === c" @click="active = c">{{ c }}</button>
             </div>
 
-            <ul v-if="shown.length" class="pics" :class="`l-${layout}`" :style="{ '--cols': cols }">
+            <ul v-if="shown.length" class="pics" :class="[`l-${layout}`, { tight }]" :style="{ '--cols': cols }">
                 <li v-for="(img, i) in shown" :key="img.id">
                     <figure>
                         <button type="button" class="shot" :aria-label="`View ${img.alt || `picture ${i + 1}`} larger`" @click="show(i)">
@@ -99,6 +101,11 @@ figure { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .shot img { display: block; height: auto; transition: transform .35s; width: 100%; }
 .shot:hover img { transform: scale(1.03); }
 .l-square .shot img { aspect-ratio: 1; object-fit: cover; }
+.narrow { max-width: 920px; }
+.pics.tight { --g: 6px; }
+.tight.l-masonry { column-gap: var(--g); }
+.tight.l-masonry li { margin-bottom: var(--g); }
+.tight.l-square, .tight.l-wide { gap: var(--g); }
 .l-wide .shot img { aspect-ratio: 16 / 10; object-fit: cover; }
 figcaption { font-size: 14px; }
 .empty { background: var(--site-surface); border-radius: 8px; color: var(--site-muted); padding: 40px; text-align: center; }

@@ -24,6 +24,7 @@ import BlockMarquee from './blocks/BlockMarquee.vue'
 import BlockProjects from './blocks/BlockProjects.vue'
 import BlockPortfolio from './blocks/BlockPortfolio.vue'
 import BlockFoodMenu from './blocks/BlockFoodMenu.vue'
+import BlockHoursMap from './blocks/BlockHoursMap.vue'
 import BlockQuote from './blocks/BlockQuote.vue'
 import BlockReviews from './blocks/BlockReviews.vue'
 import BlockServices from './blocks/BlockServices.vue'
@@ -69,6 +70,7 @@ const registry: Record<string, Component> = {
     image: BlockImage,
     form: BlockForm,
     contact: BlockContact,
+    hoursMap: BlockHoursMap,
     booking: BlockBooking,
     map: BlockMap,
     latestPosts: BlockLatestPosts

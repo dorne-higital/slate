@@ -41,7 +41,7 @@ const opts = (...pairs: [string, string][]) => pairs.map(([value, label]) => ({ 
 const eyebrow: BlockField = { key: 'eyebrow', label: 'Label above the heading', kind: 'text', help: 'Optional. A short word or two, like “Recent work”.', max: 60 }
 const heading: BlockField = { key: 'heading', label: 'Heading', kind: 'text', max: 160 }
 const intro: BlockField = { key: 'intro', label: 'Intro', kind: 'textarea', max: 600 }
-const body: BlockField = { key: 'body', label: 'Text', kind: 'textarea', help: 'Leave a blank line between paragraphs.', max: 8000 }
+const body: BlockField = { key: 'body', label: 'Text', kind: 'textarea', help: 'Leave a blank line between paragraphs. Start one with ## for a small heading, like “## Repairs”.', max: 8000 }
 const buttonLabel: BlockField = { key: 'buttonLabel', label: 'Button text', kind: 'text', help: 'Leave empty for no button.', max: 60 }
 const buttonUrl: BlockField = { key: 'buttonUrl', label: 'Button goes to', kind: 'url', help: 'A page like /get-a-quote, or a full web address.', max: 500 }
 const button2Label: BlockField = { key: 'button2Label', label: 'Second button text', kind: 'text', help: 'Optional, shown as an outline button.', max: 60 }
@@ -71,18 +71,21 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Hero',
         desc: 'Big heading at the top of a page, with buttons and an optional picture',
         fields: [
-            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)']) },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo']) },
             eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 600 }, buttonLabel, buttonUrl, button2Label, button2Url,
-            image('imageUrl', 'Picture (for side by side)'), alt()
+            image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
+            { key: 'shade', label: 'Darken the photo', kind: 'select', options: opts(['medium', 'Some'], ['light', 'A little'], ['dark', 'A lot']), help: 'For words over a photo: darker makes the words easier to read.' },
+            { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen']) },
+            { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), help: 'For a coloured band or a photo.' }
         ],
-        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '' }
+        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', shade: 'medium', height: 'normal', shape: '' }
     },
     {
         type: 'cta',
         group: 'Headers and banners',
         name: 'Call to action',
         desc: 'A band that asks people to get in touch',
-        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 400 }, buttonLabel, buttonUrl],
+        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 400 }, buttonLabel, buttonUrl],
         defaults: { style: 'band', eyebrow: '', heading: 'Ready to start?', text: '', buttonLabel: 'Get in touch', buttonUrl: '' }
     },
     {
@@ -163,8 +166,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Text and images',
         name: 'Text',
         desc: 'Paragraphs with a heading',
-        fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['left', 'Left'], ['centre', 'Centre']) }, eyebrow, heading, body],
-        defaults: { align: 'left', eyebrow: '', heading: 'About us', body: 'Write a few paragraphs here.' }
+        fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['left', 'Left'], ['centre', 'Centre']) }, { key: 'size', label: 'Text size', kind: 'select', options: opts(['normal', 'Normal'], ['large', 'Large, in the heading font']) }, eyebrow, heading, body],
+        defaults: { align: 'left', size: 'normal', eyebrow: '', heading: 'About us', body: 'Write a few paragraphs here.' }
     },
     {
         type: 'imageText',
@@ -174,6 +177,8 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             { key: 'imageSide', label: 'Picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) },
             { key: 'imageStyle', label: 'Picture style', kind: 'select', options: opts(['plain', 'Plain'], ['card', 'In a card with a shadow'], ['tilted', 'Tilted, like a screenshot'], ['round', 'Round']) },
+            { key: 'textAlign', label: 'Line up the words', kind: 'select', options: opts(['left', 'On the left'], ['right', 'On the right (next to a picture on the right)']) },
+            { key: 'buttonStyle', label: 'Button looks like', kind: 'select', options: opts(['button', 'A button'], ['link', 'An underlined link']) },
             eyebrow, heading, body,
             { key: 'ticks', label: 'Tick list', kind: 'textarea', help: 'Optional. One point per line.', max: 1500 },
             buttonLabel, buttonUrl, image(), alt()
@@ -226,6 +231,9 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'onlyFavourites', label: 'In that category, show', kind: 'select', options: opts(['no', 'Every picture'], ['yes', 'Only the favourites']) },
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['masonry', 'Masonry (pictures as uploaded)'], ['square', 'Even grid of squares'], ['wide', 'Even grid, wide pictures']) },
             columns,
+            { key: 'gap', label: 'Space between pictures', kind: 'select', options: opts(['normal', 'Normal'], ['tight', 'Tight']) },
+            { key: 'width', label: 'Width', kind: 'select', options: opts(['wide', 'Full width'], ['narrow', 'Narrower']) },
+            { key: 'filters', label: 'Category buttons', kind: 'select', options: opts(['show', 'Show (for every category)'], ['hide', 'Hide']) },
             { key: 'captions', label: 'Captions', kind: 'select', options: opts(['no', 'None'], ['yes', 'Show each picture’s description']) },
             { key: 'count', label: 'How many', kind: 'text', help: 'A number, or leave empty for all.', max: 3 },
             buttonLabel, buttonUrl
@@ -295,7 +303,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Show what you do',
         name: 'Numbers',
         desc: 'A row of big numbers, like 40+ sites built',
-        fields: [eyebrow, heading],
+        fields: [eyebrow, heading, { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'Centred']) }, { key: 'size', label: 'Number size', kind: 'select', options: opts(['large', 'Large'], ['small', 'Smaller']) }],
         items: { label: 'Number', max: 6, fields: [{ key: 'value', label: 'Number', kind: 'text', help: 'e.g. 40+, 7 years, 100%', max: 20 }, { key: 'label', label: 'What it is', kind: 'text', max: 80 }] },
         defaults: { eyebrow: '', heading: '', items: [{ value: '40+', label: 'Websites built' }, { value: '7', label: 'Years doing this' }, { value: '100%', label: 'Happy clients' }] }
     },
@@ -324,7 +332,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Proof and people',
         name: 'Reviews',
         desc: 'Quotes from customers',
-        fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Cards'], ['feature', 'One big quote at a time'], ['stack', 'Stacked list']) }],
+        fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Cards'], ['feature', 'One big quote at a time'], ['stack', 'Stacked list'], ['slider', 'One at a time, centred, with arrows']) }],
         items: { label: 'Review', max: 12, fields: [{ key: 'quote', label: 'What they said', kind: 'textarea', max: 1200 }, { key: 'name', label: 'Who said it', kind: 'text', max: 100 }, { key: 'role', label: 'Their role or company', kind: 'text', max: 100 }, image('photo', 'Photo (optional)')] },
         defaults: { eyebrow: '', heading: 'What customers say', layout: 'grid', items: [{ quote: 'Paste a review from a happy customer here.', name: 'Their name', role: 'Where they’re from', photo: '' }] }
     },
@@ -371,8 +379,12 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Get in touch',
         name: 'Form',
         desc: 'Any form from your Forms inbox',
-        fields: [eyebrow, heading, intro, { key: 'formId', label: 'Form', kind: 'form', help: 'Replies go to your Forms inbox.' }],
-        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '' }
+        fields: [
+            eyebrow, heading, intro, { key: 'formId', label: 'Form', kind: 'form', help: 'Replies go to your Forms inbox.' },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['one', 'One column'], ['two', 'Two columns: short answers left, message and files right']) },
+            { key: 'labels', label: 'Question labels', kind: 'select', options: opts(['normal', 'Normal'], ['small', 'Small capitals']) }
+        ],
+        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '', layout: 'one', labels: 'normal' }
     },
     {
         type: 'contact',
@@ -386,6 +398,17 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'map', label: 'Map', kind: 'select', options: opts(['show', 'Show a map of the address'], ['hide', 'No map']) }
         ],
         defaults: { eyebrow: '', heading: 'Find us', email: '', phone: '', address: '', hours: '', map: 'show' }
+    },
+    {
+        type: 'hoursMap',
+        group: 'Get in touch',
+        name: 'Opening hours and map',
+        desc: 'Your opening hours as a table, beside a map of your address. Both come from Settings',
+        fields: [
+            eyebrow, heading,
+            { key: 'map', label: 'Map', kind: 'select', options: opts(['embed', 'A map of your address'], ['none', 'No map']), help: 'The map is Google Maps, which may set its own cookies.' }
+        ],
+        defaults: { eyebrow: '', heading: 'Opening hours', map: 'embed' }
     },
     {
         type: 'map',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, formId?: string }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, formId?: string, layout?: string, labels?: string }>()
 
 // The page (public site or editor) provides the forms its blocks use, and whether this is a preview
 const forms = inject<Ref<Record<string, FormDefinition>>>('siteForms', ref({}))
@@ -26,6 +26,14 @@ onMounted(() => (startedAt.value = Date.now()))
 const steps = computed(() => form.value ? formSteps(form.value.fields) : [])
 const step = ref(0)
 const isLast = computed(() => step.value >= steps.value.length - 1)
+// Two columns: short answers on the left; long answers, files and the button on the right (one-step forms only)
+const twoCols = computed(() => choice('form', 'layout', props.layout) === 'two' && steps.value.length === 1)
+const LONG = ['textarea', 'files']
+const columns = computed(() => {
+    const fields = steps.value[step.value]?.fields ?? []
+    return twoCols.value ? [fields.filter(f => !LONG.includes(f.kind)), fields.filter(f => LONG.includes(f.kind))] : [fields]
+})
+const smallLabels = computed(() => choice('form', 'labels', props.labels) === 'small')
 const formEl = ref<HTMLFormElement | null>(null)
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function checkStep(i: number) {
@@ -97,7 +105,7 @@ async function submit() {
 
 <template>
     <section class="blk">
-        <div class="blk-inner narrow">
+        <div class="blk-inner" :class="{ narrow: !twoCols }">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
             <p v-if="intro" class="blk-muted">{{ intro }}</p>
 
@@ -110,12 +118,14 @@ async function submit() {
                 <p>{{ thanks }}</p>
             </div>
 
-            <form v-else ref="formEl" class="frm" novalidate @submit.prevent="onSubmit">
+            <form v-else ref="formEl" class="frm" :class="{ two: twoCols, small: smallLabels }" novalidate @submit.prevent="onSubmit">
                 <div v-if="steps.length > 1" class="progress">
                     <span class="progress-text">Step {{ step + 1 }} of {{ steps.length }}<template v-if="steps[step]?.title"> · <b>{{ steps[step]!.title }}</b></template></span>
                     <span class="bar" aria-hidden="true"><i :style="{ width: `${((step + 1) / steps.length) * 100}%` }" /></span>
                 </div>
-                <div v-for="f in steps[step]?.fields ?? []" :key="f.id" class="fld">
+                <div class="cols">
+                <div v-for="(col, ci) in columns" :key="ci" class="col">
+                <div v-for="f in col" :key="f.id" class="fld">
                     <label :for="`${uid}-${f.id}`">{{ f.label }}<span v-if="!f.required" class="opt"> (optional)</span></label>
                     <textarea v-if="f.kind === 'textarea'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" rows="5" :required="f.required" :aria-invalid="errorField === f.id" />
                     <FormFilesInput v-else-if="f.kind === 'files'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" v-model:busy="uploading" :form-id="form.id" :required="f.required" :invalid="errorField === f.id" :preview="preview" />
@@ -133,13 +143,18 @@ async function submit() {
                         :aria-invalid="errorField === f.id"
                     >
                 </div>
+                <div v-if="twoCols && ci === columns.length - 1" class="actions">
+                    <button class="blk-btn wide" type="submit" :disabled="state === 'sending'">{{ state === 'sending' ? 'Sending…' : uploading ? 'Attaching files…' : form.submitLabel }}</button>
+                </div>
+                </div>
+                </div>
                 <!-- Left empty by people; bots fill it in -->
                 <div class="hp" aria-hidden="true">
                     <label :for="`${uid}-website`">Website</label>
                     <input :id="`${uid}-website`" v-model="website" type="text" tabindex="-1" autocomplete="off">
                 </div>
                 <p v-if="error" class="err" role="alert">{{ error }}</p>
-                <div class="actions">
+                <div v-if="!twoCols" class="actions">
                     <button v-if="step > 0" class="blk-btn outline" type="button" @click="back">Back</button>
                     <button class="blk-btn" type="submit" :disabled="state === 'sending' || (preview && isLast)">{{ !isLast ? 'Next' : state === 'sending' ? 'Sending…' : uploading ? 'Attaching files…' : form.submitLabel }}</button>
                 </div>
@@ -175,6 +190,14 @@ async function submit() {
 .bar { background: color-mix(in srgb, var(--site-text) 12%, transparent); border-radius: 999px; display: block; height: 6px; overflow: hidden; }
 .bar i { background: var(--site-primary); border-radius: 999px; display: block; height: 100%; transition: width .3s; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cols { display: contents; }
+.col { display: flex; flex-direction: column; gap: 18px; }
+.two .cols { display: grid; gap: 18px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.two .fld textarea { min-height: 150px; }
+.blk-btn.wide { text-align: center; width: 100%; }
+.small .fld label { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.small .fld { gap: 4px; }
+@media (max-width: 700px) { .two .cols { grid-template-columns: minmax(0, 1fr); } }
 .blk-btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .blk-btn:disabled { cursor: default; opacity: .7; }
 .sent { background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 6px; padding: 24px; }

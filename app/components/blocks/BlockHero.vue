@@ -1,10 +1,17 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, height?: string, shape?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
+const photo = computed(() => layout.value === 'photo')
+const height = computed(() => choice('hero', 'height', props.height))
+// The bottom edge cut into a point or a slant: coloured bands and photos only
+const shape = computed(() => (layout.value === 'banner' || photo.value ? choice('hero', 'shape', props.shape) : ''))
+const SHADE = { light: 0.25, medium: 0.45, dark: 0.62 } as const
+const shade = computed(() => SHADE[choice('hero', 'shade', props.shade) as keyof typeof SHADE] ?? 0.45)
 </script>
 
 <template>
-    <section class="blk hero" :class="`l-${layout}`">
+    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, { 'h-screen': height === 'screen' }]" :style="photo ? { '--shade': shade } : undefined">
+        <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div class="blk-inner" :class="{ split: layout === 'split' }">
             <div class="words">
                 <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
@@ -24,9 +31,9 @@ const layout = computed(() => choice('hero', 'layout', props.layout))
 </template>
 
 <style scoped>
-.hero { padding: calc(var(--blk-pad, 72px) + 32px) 0 calc(var(--blk-pad, 72px) + 16px); }
+.hero { padding: calc(var(--blk-pad, 72px) + 32px) 0 calc(var(--blk-pad, 72px) + 16px); position: relative; }
 .words { display: flex; flex-direction: column; gap: 22px; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6vw, 64px)); text-transform: var(--site-heading-case, none); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin: 0; max-width: 16em; }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6vw, 64px)); text-transform: var(--site-heading-case, none); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.035em); line-height: 1.02; margin: 0; max-width: 16em; }
 .lead { font-size: 19px; max-width: 36em; }
 .split { align-items: center; display: grid; gap: 56px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 .art img { display: block; height: auto; max-height: 520px; object-fit: contain; width: 100%; }
@@ -34,9 +41,30 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .l-centred .words { align-items: center; margin: 0 auto; text-align: center; }
 .l-centred h1, .l-centred .lead { margin-left: auto; margin-right: auto; }
 .l-banner { background: var(--site-primary); color: var(--site-primary-text); text-align: center; }
-.l-banner .words { align-items: center; }
+.l-banner .words, .l-photo .words { align-items: center; }
 .l-banner h1, .l-banner .lead, .l-banner .blk-eyebrow { color: var(--site-primary-text); margin-left: auto; margin-right: auto; }
-.l-banner .blk-btn { background: var(--site-primary-text); color: var(--site-primary); }
+.l-banner .blk-btn, .l-photo .blk-btn { background: var(--site-primary-text); color: var(--site-primary); }
 .l-banner .blk-btn.outline { background: transparent; color: var(--site-primary-text); }
-@media (max-width: 800px) { .split { gap: 32px; grid-template-columns: minmax(0, 1fr); } }
+
+/* Words over a photo: the photo fills the section, darkened so white words read well */
+.l-photo { background: var(--site-dark); color: #fff; overflow: hidden; text-align: center; }
+.l-photo .bg { height: 100%; inset: 0; object-fit: cover; position: absolute; width: 100%; }
+.l-photo::before { background: rgb(0 0 0 / var(--shade, .45)); content: ''; inset: 0; position: absolute; }
+.l-photo .blk-inner { position: relative; }
+.l-photo h1, .l-photo .lead, .l-photo .blk-eyebrow { color: #fff; margin-left: auto; margin-right: auto; }
+.l-photo h1 { max-width: 20em; }
+.l-photo .blk-btn { background: #fff; color: var(--site-primary); }
+.l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+.h-tall { min-height: min(78vh, 760px); }
+.h-tall, .l-photo.h-screen { display: flex; flex-direction: column; justify-content: center; }
+.h-normal.l-photo { min-height: 460px; display: flex; flex-direction: column; justify-content: center; }
+
+/* Bottom edge: a V or a slant cut out of the section */
+.shape-point { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 50% 100%, 0 calc(100% - var(--cut))); padding-bottom: calc(var(--blk-pad, 72px) + 16px + var(--cut)); }
+.shape-slant { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%); padding-bottom: calc(var(--blk-pad, 72px) + 16px + var(--cut)); }
+.hero { --cut: clamp(28px, 5vw, 72px); }
+@media (max-width: 800px) {
+    .split { gap: 32px; grid-template-columns: minmax(0, 1fr); }
+    .h-normal.l-photo { min-height: 380px; }
+}
 </style>

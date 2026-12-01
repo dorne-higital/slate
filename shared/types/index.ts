@@ -33,6 +33,10 @@ export interface SiteTheme {
     bodyFontCss?: string
     bodyFontKind?: string
     corners?: 'square' | 'soft' | 'round'
+    /** Bold headings (default), or regular weight for elegant serif fonts */
+    headingWeight?: 'bold' | 'regular'
+    /** Small labels above headings: bold in the main colour (default), or plain in the text colour */
+    labelStyle?: 'colour' | 'plain'
     /** Dark swaps the page to the Dark colour with light text */
     scheme?: 'light' | 'dark'
     /** Media library or https image addresses */
@@ -61,7 +65,7 @@ export interface SiteTheme {
     headerMode?: 'normal' | 'overlay' | 'hidden'
     /** Overlay only: light text for dark or coloured top sections, dark text for light ones */
     headerOverlayText?: 'light' | 'dark'
-    footerStyle?: 'simple' | 'columns'
+    footerStyle?: 'simple' | 'columns' | 'details'
     footerColour?: ThemeColourChoice
     /** Show the business details from Settings (address, phone, email, opening hours) in the footer */
     footerDetails?: boolean

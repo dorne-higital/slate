@@ -98,3 +98,28 @@ export function openingHoursSpec(hours: BusinessDetails['hours']) {
         return h && !('closed' in h) ? [{ '@type': 'OpeningHoursSpecification', 'dayOfWeek': `https://schema.org/${dayName(d)}`, 'opens': h.open, 'closes': h.close }] : []
     })
 }
+
+const SHORT: Record<DayKey, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
+
+/** Opening hours as table rows: one per open day ("09:30 - 16:00"); closed days next to each other share a row */
+export function hoursRows(hours: BusinessDetails['hours']): { days: string, time: string }[] {
+    const rows: { days: string, time: string }[] = []
+    let closedRun: DayKey[] = []
+    const flush = () => {
+        if (!closedRun.length) return
+        const days = closedRun.length === 1 ? dayName(closedRun[0]!) : closedRun.length === 2 ? `${SHORT[closedRun[0]!]} / ${SHORT[closedRun[1]!]}` : `${SHORT[closedRun[0]!]} to ${SHORT[closedRun[closedRun.length - 1]!]}`
+        rows.push({ days, time: 'Closed' })
+        closedRun = []
+    }
+    for (const d of DAY_KEYS) {
+        const h = hours[d]
+        if (h && 'closed' in h) {
+            closedRun.push(d)
+            continue
+        }
+        flush()
+        if (h) rows.push({ days: dayName(d), time: `${h.open} - ${h.close}` })
+    }
+    flush()
+    return rows
+}

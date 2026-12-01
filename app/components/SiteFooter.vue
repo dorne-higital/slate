@@ -5,10 +5,14 @@ const t = computed(() => ({ ...DEFAULT_THEME, ...props.theme }))
 const columns = computed(() => menuTree(props.items))
 defineEmits<{ cookieSettings: [] }>()
 const year = new Date().getFullYear()
+// "Find us, links and hours": three columns from Settings › Business details and the footer menu
+const threeCols = computed(() => t.value.footerStyle === 'details')
+const hoursTable = computed(() => hoursRows(props.business?.hours ?? {}))
+const addressLines = computed(() => (props.business?.address ? props.business.address.split('\n') : []))
 // Business details from Settings, when Layout › Footer says to show them
 const details = computed(() => {
     const b = props.business
-    if (!t.value.footerDetails || !b) return null
+    if (!t.value.footerDetails || !b || threeCols.value) return null
     const d = { address: b.address ? b.address.split('\n') : [], phone: b.phone, tel: b.phone.replace(/[^\d+]/g, ''), email: b.email, hours: hoursLines(b.hours), note: b.hoursNote }
     return d.address.length || d.phone || d.email || d.hours.length ? d : null
 })
@@ -19,7 +23,33 @@ const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'pag
 <template>
     <footer class="sf" :class="`style-${t.footerStyle}`">
         <div class="sf-inner">
-            <div class="sf-top">
+            <div v-if="threeCols" class="sf-three">
+                <div class="sf-c">
+                    <h2 class="sf-h">Where to find us</h2>
+                    <address class="sf-addr">
+                        <span>{{ name }}</span>
+                        <span v-for="(l, i) in addressLines" :key="i">{{ l }}</span>
+                        <a v-if="business?.phone" :href="preview ? undefined : `tel:${business.phone.replace(/[^\d+]/g, '')}`">{{ business.phone }}</a>
+                        <a v-if="business?.email" :href="preview ? undefined : `mailto:${business.email}`">{{ business.email }}</a>
+                    </address>
+                    <SocialIcons :socials="socials" :preview="preview" />
+                </div>
+                <nav v-if="items.length" class="sf-c" aria-label="Footer">
+                    <h2 class="sf-h">Useful links</h2>
+                    <template v-for="item in items" :key="item.id">
+                        <span v-if="preview">{{ item.label }}</span>
+                        <a v-else :href="item.url" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined">{{ item.label }}</a>
+                    </template>
+                </nav>
+                <div v-if="hoursTable.length" class="sf-c">
+                    <h2 class="sf-h">Opening hours</h2>
+                    <dl class="sf-hours">
+                        <div v-for="r in hoursTable" :key="r.days"><dt>{{ r.days }}</dt><dd>{{ r.time }}</dd></div>
+                    </dl>
+                    <span v-if="business?.hoursNote" class="sf-note">{{ business.hoursNote }}</span>
+                </div>
+            </div>
+            <div v-else class="sf-top">
                 <div class="sf-brand">
                     <img v-if="logo" :src="logo" :alt="name" class="sf-logo">
                     <b v-else class="sf-name">{{ name }}</b>
@@ -90,6 +120,16 @@ const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'pag
 .sf-col-title { font-weight: 700; }
 .sf-made { font-weight: 600; }
 .sf-details { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+/* Three columns: find us, links, opening hours */
+.sf-three { display: grid; gap: 36px 48px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); padding: 8px 0 12px; }
+.sf-c { display: flex; flex-direction: column; gap: 12px; }
+.sf-h { color: inherit; font-family: var(--site-heading-font); font-size: 20px; font-weight: var(--site-heading-weight, 700); margin: 0 0 6px; }
+.sf-three .sf-addr { gap: 10px; }
+.sf-hours { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.sf-hours div { display: flex; gap: 16px; justify-content: space-between; }
+.sf-hours dd { margin: 0; text-align: right; }
+.style-details .sf-bottom { justify-content: center; opacity: 1; text-align: center; }
+.style-details .sf-bottom .sf-legal { justify-content: center; width: 100%; }
 .sf-addr { display: flex; flex-direction: column; font-style: normal; gap: 4px; }
 .sf-details .sf-col { gap: 6px; }
 .sf-note { font-size: 13px; opacity: .8; }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-const props = defineProps<{ imageSide?: string, imageStyle?: string, eyebrow?: string, heading?: string, body?: string, ticks?: string, buttonLabel?: string, buttonUrl?: string, imageUrl?: string, imageAlt?: string }>()
-const paras = computed(() => paragraphs(props.body))
+const props = defineProps<{ imageSide?: string, imageStyle?: string, textAlign?: string, buttonStyle?: string, eyebrow?: string, heading?: string, body?: string, ticks?: string, buttonLabel?: string, buttonUrl?: string, imageUrl?: string, imageAlt?: string }>()
+const paras = computed(() => richParagraphs(props.body))
+const alignRight = computed(() => choice('imageText', 'textAlign', props.textAlign) === 'right')
+const asLink = computed(() => choice('imageText', 'buttonStyle', props.buttonStyle) === 'link')
 const ticks = computed(() => (props.ticks ?? '').split('\n').map(t => t.trim()).filter(Boolean))
 const side = computed(() => choice('imageText', 'imageSide', props.imageSide))
 const style = computed(() => choice('imageText', 'imageStyle', props.imageStyle))
@@ -13,13 +15,16 @@ const style = computed(() => choice('imageText', 'imageStyle', props.imageStyle)
                 <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="pic" loading="lazy">
                 <div v-else class="pic placeholder" aria-hidden="true">Image</div>
             </div>
-            <div class="words">
+            <div class="words" :class="{ right: alignRight }">
                 <BlockHeading :eyebrow="eyebrow" :heading="heading" />
-                <p v-for="(p, i) in paras" :key="i">{{ p }}</p>
+                <template v-for="(p, i) in paras" :key="i">
+                    <h3 v-if="p.kind === 'h'" class="blk-h3">{{ p.text }}</h3>
+                    <p v-else>{{ p.text }}</p>
+                </template>
                 <ul v-if="ticks.length" class="ticks">
                     <li v-for="(t, i) in ticks" :key="i"><span class="tick" aria-hidden="true">✓</span>{{ t }}</li>
                 </ul>
-                <a v-if="buttonLabel" class="blk-btn" :href="buttonUrl || '#'">{{ buttonLabel }}</a>
+                <a v-if="buttonLabel" :class="asLink ? 'blk-link' : 'blk-btn'" :href="buttonUrl || '#'">{{ buttonLabel }}</a>
             </div>
         </div>
     </section>
@@ -36,6 +41,10 @@ const style = computed(() => choice('imageText', 'imageStyle', props.imageStyle)
 .s-round .pic { aspect-ratio: 1; border-radius: 50%; margin: 0 auto; max-width: 420px; }
 .placeholder { align-items: center; background: var(--site-surface); color: var(--site-muted); display: flex; font-size: 14px; justify-content: center; }
 .words { align-items: flex-start; display: flex; flex-direction: column; gap: 18px; }
+.words.right { align-items: flex-end; text-align: right; }
+.words.right :deep(.blk-head) { align-items: flex-end; }
+.words.right .blk-h3 + p, .words.right p { margin-left: auto; }
+.words.right .blk-link, .words.right .blk-btn { align-self: flex-end; }
 .ticks { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 4px 0 0; padding: 0; }
 .ticks li { align-items: flex-start; display: flex; gap: 12px; font-size: 17px; }
 .tick { align-items: center; background: color-mix(in srgb, var(--site-primary) 15%, transparent); border-radius: 50%; color: var(--site-primary); display: inline-flex; flex: none; font-size: 12px; font-weight: 800; height: 24px; justify-content: center; width: 24px; }

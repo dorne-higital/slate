@@ -16,6 +16,7 @@ provide('siteSocials', computed(() => props.site.socials ?? {}))
 // Settings › Business details: Contact blocks fill empty fields from these, and the footer can show them
 const business = computed(() => props.site.business ?? cleanBusinessDetails({}))
 provide('siteBusiness', business)
+provide('siteName', computed(() => props.site.name))
 // Tell search engines who and where the business is, and when it's open
 useHead(() => {
     const b = business.value

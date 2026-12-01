@@ -67,13 +67,13 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh.overlay { left: 0; position: absolute; right: 0; top: 0; transition: background-color .2s, box-shadow .2s; }
 .sh.overlay.sticky { position: fixed; }
 .sh.clear { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; border-bottom-color: transparent; box-shadow: none; color: var(--site-heading); }
-.sh.clear-light { color: #fff; }
+.sh.clear-light { background: linear-gradient(rgb(0 0 0 / 42%), rgb(0 0 0 / 0%)); color: #fff; }
 .sh.clear-light .sh-link:not(.btn) { text-shadow: 0 1px 12px rgb(0 0 0 / 25%); }
 .sh.clear .sh-sub .sh-sublink { color: var(--site-heading); }
 .sh.is-hidden { opacity: .45; }
 @media (prefers-reduced-motion: reduce) { .sh.overlay { transition: none; } }
 .sh-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin: 0 auto; max-width: 1120px; min-height: 72px; padding: 0 24px; }
-.sh-name { align-items: center; color: inherit; display: inline-flex; font-family: var(--site-heading-font); font-size: 20px; font-weight: 800; text-decoration: none; }
+.sh-name { align-items: center; color: inherit; display: inline-flex; font-family: var(--site-heading-font); font-size: 20px; font-weight: var(--site-heading-weight, 800); text-decoration: none; }
 .sh-logo { display: block; height: var(--site-logo-height, 36px); max-width: 240px; object-fit: contain; width: auto; }
 .sh-nav { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .sh-item { position: relative; }

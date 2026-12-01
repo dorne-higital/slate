@@ -176,6 +176,20 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                         </div>
                     </div>
                     <div class="field">
+                        <span class="lb">Heading weight</span>
+                        <div class="seg" role="group" aria-label="Heading weight">
+                            <button type="button" :class="{ on: theme.headingWeight !== 'regular' }" :aria-pressed="theme.headingWeight !== 'regular'" @click="theme.headingWeight = 'bold'">Bold</button>
+                            <button type="button" :class="{ on: theme.headingWeight === 'regular' }" :aria-pressed="theme.headingWeight === 'regular'" @click="theme.headingWeight = 'regular'">Regular</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <span class="lb">Labels above headings</span>
+                        <div class="seg" role="group" aria-label="Labels above headings">
+                            <button type="button" :class="{ on: theme.labelStyle !== 'plain' }" :aria-pressed="theme.labelStyle !== 'plain'" @click="theme.labelStyle = 'colour'">Bold, main colour</button>
+                            <button type="button" :class="{ on: theme.labelStyle === 'plain' }" :aria-pressed="theme.labelStyle === 'plain'" @click="theme.labelStyle = 'plain'">Plain</button>
+                        </div>
+                    </div>
+                    <div class="field">
                         <span class="lb">Menu links</span>
                         <div class="seg" role="group" aria-label="Menu link size">
                             <button v-for="z in navSizes" :key="z.key" type="button" :class="{ on: theme.navSize === z.key }" :aria-pressed="theme.navSize === z.key" @click="theme.navSize = z.key">{{ z.label }}</button>

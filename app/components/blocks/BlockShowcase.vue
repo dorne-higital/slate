@@ -61,7 +61,7 @@ const stars = computed(() => {
 .top { align-items: center; display: flex; gap: 12px; }
 .top .blk-eyebrow { margin: 0; }
 .logo { border-radius: 22%; height: 52px; object-fit: cover; width: 52px; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(38px, 5.6vw, 62px)); font-weight: 800; letter-spacing: -.035em; line-height: 1.03; margin: 0; max-width: 15em; text-transform: var(--site-heading-case, none); }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(38px, 5.6vw, 62px)); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.03em); line-height: 1.03; margin: 0; max-width: 15em; text-transform: var(--site-heading-case, none); }
 .lead { font-size: 19px; max-width: 34em; }
 .rating { align-items: center; display: flex; flex-wrap: wrap; font-size: 15px; gap: 8px; }
 .stars { color: #b7791f; letter-spacing: 2px; }

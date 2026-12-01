@@ -40,6 +40,8 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headingSize: 'medium',
     navSize: 'medium',
     headingCase: 'none',
+    headingWeight: 'bold',
+    labelStyle: 'colour',
     navCase: 'none',
     buttonCase: 'none',
     headerStyle: 'standard',
@@ -82,6 +84,8 @@ export function cleanTheme(input: unknown): SiteTheme {
         if (typeof t[key] === 'string' && allowed.includes(t[key] as string)) out[key] = t[key] as SiteTheme[K]
     }
     pick('corners', ['square', 'soft', 'round'])
+    pick('headingWeight', ['bold', 'regular'])
+    pick('labelStyle', ['colour', 'plain'])
     pick('scheme', ['light', 'dark'])
     pick('titleSize', SIZES)
     pick('headingSize', SIZES)
@@ -90,7 +94,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('headerStyle', ['standard', 'centred', 'mega'])
     pick('headerMode', ['normal', 'overlay', 'hidden'])
     pick('headerOverlayText', ['light', 'dark'])
-    pick('footerStyle', ['simple', 'columns'])
+    pick('footerStyle', ['simple', 'columns', 'details'])
     pick('headerColour', COLOUR_CHOICES)
     pick('footerColour', COLOUR_CHOICES)
     for (const key of ['headerSticky', 'headerGlass', 'headerSocials', 'footerDetails'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean

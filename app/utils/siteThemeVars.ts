@@ -35,6 +35,12 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-h2-size': HEADING[t.headingSize],
         '--site-nav-size': NAV[t.navSize],
         '--site-heading-case': t.headingCase,
+        '--site-heading-weight': t.headingWeight === 'regular' ? '400' : '800',
+        // Bold headings sit tighter; regular ones keep the font's own spacing
+        // Plain labels take the colour of the text around them ("currentcolor" is kept as a word until used).
+        // Coloured ones aren't set here, so coloured sections can still change --site-primary under them.
+        ...(t.labelStyle === 'plain' ? { '--site-eyebrow-colour': 'currentcolor', '--site-eyebrow-weight': '500', '--site-eyebrow-size': '13px' } : {}),
+        '--site-heading-tracking': t.headingWeight === 'regular' ? '0em' : '-.03em',
         '--site-nav-case': t.navCase,
         '--site-button-case': t.buttonCase,
         '--site-header-bg': header,

@@ -34,7 +34,7 @@ const back = computed(() => (props.path ? props.path.slice(0, props.path.lastInd
 <style scoped>
 .ph { padding-top: 56px; }
 .back { color: var(--site-primary); font-weight: 700; text-decoration: none; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(36px, 5vw, 60px)); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin: 0; text-transform: var(--site-heading-case, none); }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(36px, 5vw, 60px)); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.03em); line-height: 1.05; margin: 0; text-transform: var(--site-heading-case, none); }
 .lead { font-size: 19px; max-width: 40em; }
 .grid { align-items: start; border-top: 1px solid color-mix(in srgb, currentcolor 12%, transparent); display: grid; gap: 48px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); margin-top: 8px; padding-top: 32px; }
 .cover img { border-radius: calc(var(--site-card-radius) + 4px); display: block; height: auto; width: 100%; }

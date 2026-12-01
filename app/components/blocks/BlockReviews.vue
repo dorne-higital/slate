@@ -4,13 +4,29 @@ const layout = computed(() => choice('reviews', 'layout', props.layout))
 const list = computed(() => props.items ?? [])
 const at = ref(0)
 const current = computed(() => list.value[Math.min(at.value, list.value.length - 1)])
+const go = (d: number) => (at.value = (at.value + d + list.value.length) % list.value.length)
 </script>
 
 <template>
     <section class="blk">
         <div class="blk-inner">
-            <BlockHeading :eyebrow="eyebrow" :heading="heading" />
-            <div v-if="layout === 'feature' && current" class="feature">
+            <BlockHeading :eyebrow="eyebrow" :heading="heading" :centre="layout === 'slider'" />
+            <div v-if="layout === 'slider' && current" class="slider" aria-roledescription="carousel" aria-label="Reviews">
+                <figure class="slide" aria-live="polite">
+                    <blockquote>
+                        <p v-for="(p, j) in paragraphs(current.quote)" :key="j">“{{ p }}”</p>
+                    </blockquote>
+                    <figcaption class="by">– {{ current.name }}<template v-if="current.role">, {{ current.role }}</template></figcaption>
+                </figure>
+                <template v-if="list.length > 1">
+                    <button type="button" class="arrow prev" aria-label="Previous review" @click="go(-1)">‹</button>
+                    <button type="button" class="arrow next" aria-label="Next review" @click="go(1)">›</button>
+                    <div class="dashes" role="group" aria-label="Choose a review">
+                        <button v-for="(r, i) in list" :key="i" type="button" :class="{ on: i === at }" :aria-label="`Review ${i + 1} of ${list.length}`" :aria-pressed="i === at" @click="at = i" />
+                    </div>
+                </template>
+            </div>
+            <div v-else-if="layout === 'feature' && current" class="feature">
                 <span class="mark" aria-hidden="true">“</span>
                 <blockquote>
                     <p v-for="(p, j) in paragraphs(current.quote)" :key="j">{{ p }}</p>
@@ -55,5 +71,17 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 .dots { gap: 0; }
 .dots button { background: currentcolor content-box; border: 0; border-radius: 999px; box-sizing: border-box; cursor: pointer; height: 24px; opacity: .25; padding: 8px; width: 24px; }
 .dots button.on { opacity: 1; width: 40px; }
-@media (max-width: 600px) { .feature { padding: 28px; } }
+/* One at a time, centred, with arrows at the sides */
+.slider { display: flex; flex-direction: column; gap: 28px; padding: 24px 56px 0; position: relative; }
+.slide { margin: 0; text-align: center; }
+.slide blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.2vw, 26px); font-weight: var(--site-heading-weight, 600); line-height: 1.4; margin: 0 auto 14px; max-width: 46em; }
+.by { color: var(--site-text); font-size: 15px; }
+.arrow { align-items: center; background: none; border: 0; color: var(--site-heading); cursor: pointer; display: flex; font-size: 34px; height: 48px; justify-content: center; line-height: 1; position: absolute; top: calc(50% - 40px); width: 44px; }
+.arrow:hover { opacity: .6; }
+.prev { left: 0; }
+.next { right: 0; }
+.dashes { display: flex; justify-content: center; }
+.dashes button { background: currentcolor content-box; border: 0; box-sizing: border-box; cursor: pointer; height: 24px; opacity: .3; padding: 10px 3px; width: 26px; }
+.dashes button.on { opacity: 1; }
+@media (max-width: 600px) { .feature { padding: 28px; } .slider { padding: 8px 36px 0; } .arrow { width: 32px; } }
 </style>
