@@ -160,6 +160,8 @@ export interface SiteSummary {
     name: string
     slug: string
     customDomain: string | null
+    /** Optional CMS sections this site keeps out of its sidebar (SectionKey) */
+    hiddenSections: string[]
     role: SiteRole
 }
 

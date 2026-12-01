@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
         integrations: site.integrations ?? {},
         socials: site.socials ?? {},
         offline: site.offline,
+        hiddenSections: site.hiddenSections,
         freeAddress: `${site.slug}.${config.public.sitesDomain}`,
         // Where visitors actually find the site right now
         liveAddress: await liveAddress(site),

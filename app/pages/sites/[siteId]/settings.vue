@@ -28,6 +28,24 @@ async function saveGeneral() {
     }
 }
 
+// ── Sections in the menu ──
+const hiddenSections = ref<string[]>([...((site.value?.hiddenSections as string[] | undefined) ?? [])])
+const sectionsState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+async function toggleSection(key: string) {
+    const next = hiddenSections.value.includes(key) ? hiddenSections.value.filter(k => k !== key) : [...hiddenSections.value, key]
+    const before = hiddenSections.value
+    hiddenSections.value = next
+    sectionsState.value = 'saving'
+    try {
+        await $fetch(`/api/sites/${siteId}`, { method: 'PATCH', body: { hiddenSections: next } })
+        await refreshMe()
+        sectionsState.value = 'saved'
+    } catch {
+        hiddenSections.value = before
+        sectionsState.value = 'error'
+    }
+}
+
 // ── Social links ──
 const SOCIAL_LABELS: Record<SocialNetwork, { name: string, placeholder: string }> = {
     facebook: { name: 'Facebook', placeholder: 'facebook.com/yourpage' },
@@ -106,6 +124,25 @@ async function deleteSite() {
                     <button class="btn btn-dark" type="button" :disabled="generalState === 'saving'" @click="saveGeneral">{{ generalState === 'saving' ? 'Saving…' : 'Save' }}</button>
                     <span v-if="generalState === 'saved'" class="muted" role="status">Saved.</span>
                 </div>
+            </div>
+        </section>
+
+        <section class="set" aria-labelledby="sec-h">
+            <div class="set-info">
+                <h2 id="sec-h">Sections in your menu</h2>
+                <p>Show only the parts of Slate your business uses. Hiding one keeps everything in it, and its blocks come back when you show it again.</p>
+            </div>
+            <div class="panel set-body">
+                <p v-if="sectionsState === 'error'" class="error-box" role="alert">Couldn’t save. Please try again.</p>
+                <ul class="sections">
+                    <li v-for="s in OPTIONAL_SECTIONS" :key="s.key">
+                        <label class="sec-row">
+                            <input type="checkbox" :checked="!hiddenSections.includes(s.key)" :disabled="!isAdmin || sectionsState === 'saving'" @change="toggleSection(s.key)">
+                            <span><b>{{ s.label }}</b><span class="muted">{{ s.desc }}</span></span>
+                        </label>
+                    </li>
+                </ul>
+                <span v-if="sectionsState === 'saved'" class="muted" role="status">Saved. Your menu has been updated.</span>
             </div>
         </section>
 
@@ -198,6 +235,12 @@ async function deleteSite() {
 </template>
 
 <style scoped>
+.sections { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.sec-row { align-items: center; border-radius: var(--radius); cursor: pointer; display: flex; gap: 12px; min-height: 48px; padding: 6px 4px; }
+.sec-row input { flex: none; height: 20px; width: 20px; }
+.sec-row > span { display: flex; flex-direction: column; }
+.sec-row b { font-size: 15px; }
+.sec-row .muted { font-size: 14px; }
 .page { display: flex; flex-direction: column; gap: 0; max-width: 1080px; }
 .head { padding-bottom: 28px; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }

@@ -4,10 +4,10 @@ import { eq } from 'drizzle-orm'
  * Makes a site with its starter pages and a contact form, owned and paid for by `userId`.
  * `pages` replaces the layout's own pages (used for applications: the pages they asked for, see applicationPages.ts).
  */
-export async function createSite({ name: siteName, slug, layout: layoutKey, userId, pages: custom }: { name: string, slug: string, layout?: string, userId: string, pages?: (contactFormId: string) => StarterPage[] }) {
+export async function createSite({ name: siteName, slug, layout: layoutKey, userId, pages: custom, hiddenSections }: { name: string, slug: string, layout?: string, userId: string, pages?: (contactFormId: string) => StarterPage[], hiddenSections?: SectionKey[] }) {
     const db = useDb()
     const layout = findStarterLayout(layoutKey ?? 'trade')
-    const [site] = await db.insert(schema.sites).values({ name: siteName, slug, billingUserId: userId }).returning({ id: schema.sites.id })
+    const [site] = await db.insert(schema.sites).values({ name: siteName, slug, billingUserId: userId, hiddenSections: hiddenSections ?? hiddenForLayout(layoutKey) }).returning({ id: schema.sites.id })
     const siteId = site!.id
 
     // Every site starts with a contact form, placed on its contact-style pages

@@ -22,7 +22,8 @@ export async function findApplication(id: string) {
 }
 
 /** Makes the account (email already confirmed, no usable password, no emails sent) and the site, billed to them. */
-export async function createAccountFromApplication(app: typeof schema.applications.$inferSelect) {
+/** `hiddenSections`: the CMS sections to start hidden (Dan's choice); missing = the defaults for their kind of business */
+export async function createAccountFromApplication(app: typeof schema.applications.$inferSelect, hiddenSections?: unknown) {
     if (app.userId) throw createError({ statusCode: 409, statusMessage: 'This application already has an account.' })
     const ctx = await useAuth().$context
     if (await ctx.internalAdapter.findUserByEmail(app.email)) {
@@ -37,7 +38,8 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
     const answers = { ...app.answers, sectorOther: app.answers.sectorOther ?? '', pages: app.answers.pages ?? [] }
     const siteId = await createSite({
         name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout: businessLayout(app.answers.sector), userId: user.id,
-        pages: formId => applicationPages(answers, formId)
+        pages: formId => applicationPages(answers, formId),
+        hiddenSections: hiddenSections === undefined ? defaultHiddenSections(app.answers.sector) : cleanHiddenSections(hiddenSections)
     })
     // The look they picked in the form (a starting palette, then their own tweaks) and their logo, on top of the layout's
     const preset = THEME_PRESETS.find(p => p.name === app.answers.palette)

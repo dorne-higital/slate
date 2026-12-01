@@ -60,6 +60,8 @@ const badge = (key: string) => {
     return ''
 }
 const site = computed(() => me.value?.sites.find(s => s.id === props.siteId))
+// Optional sections this site has tucked away (shown again from Settings)
+const hidden = computed(() => site.value?.hiddenSections ?? [])
 const initials = computed(() => (me.value?.name ?? '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())
 
 // Phones: the menu is a full-screen sheet behind a burger button, like the marketing site
@@ -120,7 +122,7 @@ function isActive(item: NavItem) {
         <nav aria-label="Site">
             <template v-for="group in groups" :key="group.title">
                 <div v-if="group.title" class="grp">{{ group.title }}</div>
-                <template v-for="item in group.items" :key="item.key">
+                <template v-for="item in group.items.filter(i => !hidden.includes(i.key))" :key="item.key">
                     <NuxtLink
                         v-if="item.to !== undefined"
                         :to="item.external ? item.to : base + item.to"

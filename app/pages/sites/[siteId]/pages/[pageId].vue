@@ -154,12 +154,14 @@ function move(i: number, dir: -1 | 1) {
     queueSave()
 }
 
-// ── Block library: grouped, searchable ──
+// ── Block library: grouped, searchable, without blocks for sections this site has hidden ──
+const { me } = useMe()
+const hiddenSections = computed(() => me.value?.sites.find(s => s.id === siteId)?.hiddenSections ?? [])
 const blockSearch = ref('')
 const blockGroups = computed(() => {
     const q = blockSearch.value.trim().toLowerCase()
     return BLOCK_GROUPS
-        .map(name => ({ name, blocks: BLOCK_TYPES.filter(b => b.group === name && (!q || b.name.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q))) }))
+        .map(name => ({ name, blocks: BLOCK_TYPES.filter(b => b.group === name && blockShown(b.type, hiddenSections.value) && (!q || b.name.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q))) }))
         .filter(g => g.blocks.length)
 })
 

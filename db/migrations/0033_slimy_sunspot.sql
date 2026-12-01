@@ -1,0 +1,1 @@
+ALTER TABLE "sites" ADD COLUMN "hidden_sections" text[] DEFAULT '{}'::text[] NOT NULL;

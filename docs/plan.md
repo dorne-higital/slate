@@ -164,5 +164,6 @@ every button row can be regular buttons or app store badges (links set once in S
 
 1. [x] Portfolio: star pictures and put them in categories in Media (one at a time, or "Choose several"); rename or remove a category everywhere. Portfolio block shows favourites, one category (optionally only its favourites) or every category with filters; masonry or even grid, lightbox, captions from the description. Updates by itself as pictures are starred or categorised.
 2. [x] Food & drink (Business and Studio): menus with sections and items (description, up to 4 prices with sizes, the 14 UK allergens, V/VG/GF/DF, picture, sold out, hidden), copy, reorder, autosave. "Food and drink menu" block: one menu or all with tabs, one or two columns, allergen key. In the site export.
-3. [ ] Later, if wanted: a starter menu and Menu page for cafés, pubs and restaurants made from the application; a feature page on the marketing site.
-4. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.
+3. [x] Sections in the menu: Blog, Projects, Forms and Food & drink can be hidden per site (sidebar and block library). Ticked from the business type when Dan creates a site from an application; the owner shows them again in Settings. Sites made from a layout hide Food & drink unless it's the shop layout.
+4. [ ] Later, if wanted: a starter menu and Menu page for cafés, pubs and restaurants made from the application; a feature page on the marketing site.
+5. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.

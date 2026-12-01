@@ -5,5 +5,6 @@ export default defineEventHandler(async (event) => {
     const app = await findApplication(getRouterParam(event, 'id') ?? '')
     if (!app) throw createError({ statusCode: 404, statusMessage: 'Application not found' })
     if (app.status === 'declined') throw createError({ statusCode: 409, statusMessage: 'Reopen this application first.' })
-    return createAccountFromApplication(app)
+    const b = await readBody<{ hiddenSections?: unknown }>(event).catch(() => null)
+    return createAccountFromApplication(app, b?.hiddenSections)
 })

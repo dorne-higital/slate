@@ -6,6 +6,8 @@ const route = useRoute()
 const siteId = String(route.params.siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
+// Blocks for sections this site has hidden (Food & drink, Projects…) stay out of the list
+const hiddenSections = computed(() => me.value?.sites.find(s => s.id === siteId)?.hiddenSections ?? [])
 
 const [{ data: site }, { data: pages }, { data: forms }] = await Promise.all([
     useAsyncData(`site-${siteId}`, () => fetcher(`/api/sites/${siteId}`)),
@@ -85,7 +87,7 @@ watch(selectedType, () => {
             <nav class="panel cat" aria-label="Blocks">
                 <div v-for="g in BLOCK_GROUPS" :key="g" class="cat-group">
                     <span class="cat-title">{{ g }}</span>
-                    <button v-for="b in BLOCK_TYPES.filter(x => x.group === g)" :key="b.type" type="button" class="cat-item" :class="{ on: selectedType === b.type }" :aria-pressed="selectedType === b.type" @click="selectedType = b.type">
+                    <button v-for="b in BLOCK_TYPES.filter(x => x.group === g && blockShown(x.type, hiddenSections))" :key="b.type" type="button" class="cat-item" :class="{ on: selectedType === b.type }" :aria-pressed="selectedType === b.type" @click="selectedType = b.type">
                         <b>{{ b.name }}</b>
                         <span class="muted">{{ b.desc }}</span>
                     </button>

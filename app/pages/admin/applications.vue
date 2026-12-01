@@ -45,12 +45,16 @@ const KIND = (a: Row) => businessLabel(a.answers.sector, a.answers.sectorOther)
 const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+const toggleStart = (key: string) => (startHidden.value = startHidden.value.includes(key) ? startHidden.value.filter(k => k !== key) : [...startHidden.value, key])
 const busy = ref('')
 const error = ref('')
 const link = ref<{ id: string, url: string, emailed: boolean } | null>(null)
 const confirmDecline = ref(false)
 const note = ref('')
+// The CMS sections their site starts with: ticked from their kind of business, changeable before creating
+const startHidden = ref<string[]>([])
 watch(open, (a) => {
+    startHidden.value = a ? defaultHiddenSections(a.answers.sector) : []
     note.value = a?.adminNote ?? ''
     error.value = ''
     confirmDecline.value = false
@@ -62,7 +66,7 @@ async function act(kind: 'create' | 'invite' | 'decline' | 'reopen' | 'note') {
     busy.value = kind
     error.value = ''
     try {
-        if (kind === 'create') await $fetch(`/api/admin/applications/${a.id}/create`, { method: 'POST' })
+        if (kind === 'create') await $fetch(`/api/admin/applications/${a.id}/create`, { method: 'POST', body: { hiddenSections: startHidden.value } })
         if (kind === 'invite') {
             const r = await $fetch<{ link: string, emailed: boolean }>(`/api/admin/applications/${a.id}/invite`, { method: 'POST' })
             link.value = { id: a.id, url: r.link, emailed: r.emailed }
@@ -193,6 +197,16 @@ async function copy(text: string) {
                         <small class="muted">Works once, for 7 days.</small>
                     </div>
 
+                    <fieldset v-if="open.status === 'new'" class="start">
+                        <legend>Sections in their menu</legend>
+                        <div class="start-opts">
+                            <label v-for="s in OPTIONAL_SECTIONS" :key="s.key" class="start-opt">
+                                <input type="checkbox" :checked="!startHidden.includes(s.key)" @change="toggleStart(s.key)"> {{ s.label }}
+                            </label>
+                        </div>
+                        <small class="muted">Ticked to suit a {{ KIND(open).toLowerCase() }}. They can show the others again in Settings.</small>
+                    </fieldset>
+
                     <div class="actions">
                         <template v-if="open.status === 'new'">
                             <button class="btn btn-dark" type="button" :disabled="!!busy" @click="act('create')">{{ busy === 'create' ? 'Creating…' : 'Create account and site' }}</button>
@@ -233,6 +247,11 @@ async function copy(text: string) {
 </template>
 
 <style scoped>
+.start { border: 1px solid var(--line); border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 16px 14px; }
+.start legend { font-size: 14px; font-weight: 700; padding: 0 4px; }
+.start-opts { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.start-opt { align-items: center; display: flex; font-size: 15px; gap: 8px; min-height: 36px; }
+.start-opt input { height: 18px; width: 18px; }
 .admin { background: var(--paper); min-height: 100vh; }
 .wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1240px; padding: 28px 24px 60px; }
 h1 { font-size: 28px; margin: 0 0 4px; }

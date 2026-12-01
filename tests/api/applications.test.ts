@@ -73,6 +73,9 @@ describe('applying instead of signing up', () => {
         expect(user!.email_verified).toBe(true)
         const [site] = await sql`select billing_user_id, theme from sites where id = ${created.json.siteId}` as { billing_user_id: string, theme: { primary?: string, headingFont?: string } }[]
         expect(site!.billing_user_id).toBe(user!.id)
+        // A plumber starts without Food & drink, with Projects
+        const [sections] = await sql`select hidden_sections from sites where id = ${created.json.siteId}` as { hidden_sections: string[] }[]
+        expect(sections!.hidden_sections).toEqual(['food'])
         // Exactly the pages they asked for: Home first, Contact last, each with its starting layout
         const pages = await sql`select title, path, blocks from pages where site_id = ${created.json.siteId} order by position` as { title: string, path: string, blocks: { type: string }[] }[]
         expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Contact'])
@@ -170,6 +173,19 @@ describe('applying instead of signing up', () => {
         const kept = await admin.client.post(`/api/admin/applications/${id2}/delete`, { withAccount: true, confirm: business2 })
         expect(kept.status).toBe(409)
         expect((await sql`select id from applications where id = ${id2}`).length).toBe(1)
+    })
+
+    it('starts the site with the sections the admin chose', async () => {
+        const email = testEmail('apply-cafe')
+        made.push(email)
+        await new Client().post('/api/public/apply', { ...form(email), business: `Corner Café ${Date.now()}`, sector: 'cafe' })
+        const [app] = await sql`select id from applications where email = ${email}` as { id: string }[]
+        const admin = await newAccount('apply-admin-sections')
+        await makeAdmin(admin.userId)
+        const created = await admin.client.post(`/api/admin/applications/${app!.id}/create`, { hiddenSections: ['blog', 'not-a-section'] })
+        expect(created.status).toBe(200)
+        const [site] = await sql`select hidden_sections from sites where id = ${created.json.siteId}` as { hidden_sections: string[] }[]
+        expect(site!.hidden_sections).toEqual(['blog'])
     })
 
     it('lets the admin decline with a private note', async () => {

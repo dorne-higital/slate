@@ -11,12 +11,13 @@ export default defineEventHandler(async (event): Promise<Me | null> => {
             name: schema.sites.name,
             slug: schema.sites.slug,
             customDomain: schema.sites.customDomain,
+            hiddenSections: schema.sites.hiddenSections,
             role: schema.siteMembers.role
         })
         .from(schema.sites)
 
     const sites = user.isPlatformAdmin
-        ? (await db.select({ id: schema.sites.id, name: schema.sites.name, slug: schema.sites.slug, customDomain: schema.sites.customDomain }).from(schema.sites).where(isNull(schema.sites.deletedAt)).orderBy(schema.sites.name))
+        ? (await db.select({ id: schema.sites.id, name: schema.sites.name, slug: schema.sites.slug, customDomain: schema.sites.customDomain, hiddenSections: schema.sites.hiddenSections }).from(schema.sites).where(isNull(schema.sites.deletedAt)).orderBy(schema.sites.name))
             .map(s => ({ ...s, role: 'owner' as SiteRole }))
         : await base
             .innerJoin(schema.siteMembers, eq(schema.siteMembers.siteId, schema.sites.id))
