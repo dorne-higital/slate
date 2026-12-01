@@ -12,7 +12,7 @@
         "preview": "SLATE_BUILD_DIR=.nuxt-build nuxt build && wrangler dev",
         "deploy": "SLATE_BUILD_DIR=.nuxt-build nuxt build && wrangler deploy",
         "postinstall": "nuxt prepare",
-        "typecheck": "nuxt typecheck",
+        "typecheck": "SLATE_BUILD_DIR=.nuxt-types nuxt prepare && vue-tsc -b tsconfig.typecheck.json --noEmit",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "db:migrate:prod": "MIGRATE_TARGET=prod drizzle-kit migrate",

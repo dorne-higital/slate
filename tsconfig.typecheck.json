@@ -1,0 +1,11 @@
+{
+    // `yarn typecheck`: the same as tsconfig.json, but on types generated into .nuxt-types, so a type check never
+    // rewrites .nuxt while `yarn dev` is running from it (that garbled the dev server: "Unexpected token", "Illegal return")
+    "files": [],
+    "references": [
+        { "path": "./.nuxt-types/tsconfig.app.json" },
+        { "path": "./.nuxt-types/tsconfig.server.json" },
+        { "path": "./.nuxt-types/tsconfig.shared.json" },
+        { "path": "./.nuxt-types/tsconfig.node.json" }
+    ]
+}

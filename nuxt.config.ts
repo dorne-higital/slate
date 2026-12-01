@@ -13,6 +13,12 @@ export default defineNuxtConfig({
 
     // A second dev server (the API tests' one) needs its own build folder, or the two overwrite each other
     ...(process.env.SLATE_BUILD_DIR ? { buildDir: process.env.SLATE_BUILD_DIR } : {}),
+    // The other build folders (yarn build, typecheck, the API test server) and .output change by the thousand files at a
+    // time. If `yarn dev` watched them it would rebuild several times at once, and overlapping writes garbled its server
+    // file ("Unexpected token '.'", "Illegal return statement"). So no watcher looks at them.
+    ignore: ['.nuxt-*/**', '.output/**'],
+    watchers: { chokidar: { ignored: [/[\\/]\.nuxt-[^\\/]+[\\/]/, /[\\/]\.output[\\/]/] } },
+    vite: { server: { watch: { ignored: ['**/.nuxt-*/**', '**/.output/**'] } } },
     compatibilityDate: '2026-11-01',
     devtools: { enabled: false },
 
