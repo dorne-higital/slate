@@ -197,7 +197,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     page({
         path: '/about', section: 'company', navLabel: 'About',
         title: 'About Slate: a UK website builder made in Warrington',
-        description: 'Slate is built and run in Warrington by Dan Horne, a web developer who wants small businesses to run their own website without paying an agency.',
+        description: 'Slate is built and run in Warrington by Dan, a web developer who wants small businesses to run their own website without paying an agency.',
         h1: 'Why Slate exists'
     }),
     page({

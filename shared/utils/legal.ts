@@ -1,7 +1,7 @@
 /** Who runs Slate, for the privacy policy and terms. Fill in icoNumber once the ICO confirms the registration. */
 export const LEGAL = {
     // The person behind Slate (a sole trader): privacy and terms must name them. Change to the company once Slate is a Ltd.
-    owner: 'Dan Horne',
+    owner: 'Dan',
     /** How Dan signs off on friendly pages like About */
     firstName: 'Dan',
     tradingAs: 'Slate',
