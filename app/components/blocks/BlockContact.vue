@@ -1,11 +1,17 @@
 <script setup lang="ts">
 const props = defineProps<{ eyebrow?: string, heading?: string, email?: string, phone?: string, address?: string, hours?: string, map?: string }>()
 const lines = (s?: string) => (s ?? '').split('\n').map(l => l.trim()).filter(Boolean)
+// Anything left empty here comes from Settings › Business details
+const business = inject<Ref<BusinessDetails | null>>('siteBusiness', ref(null))
+const email = computed(() => props.email || business.value?.email || '')
+const phone = computed(() => props.phone || business.value?.phone || '')
+const address = computed(() => props.address || business.value?.address || '')
+const hours = computed(() => (props.hours ? lines(props.hours) : [...hoursLines(business.value?.hours ?? {}), ...(business.value?.hoursNote ? [business.value.hoursNote] : [])]))
 // OpenStreetMap: no API key, no tracking cookies. Search link + embedded map of the area.
-const mapUrl = computed(() => props.address && choice('contact', 'map', props.map) === 'show'
-    ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(lines(props.address).join(', '))}`
+const mapUrl = computed(() => address.value && choice('contact', 'map', props.map) === 'show'
+    ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(lines(address.value).join(', '))}`
     : '')
-const tel = computed(() => (props.phone ?? '').replace(/[^\d+]/g, ''))
+const tel = computed(() => phone.value.replace(/[^\d+]/g, ''))
 </script>
 
 <template>
@@ -17,7 +23,7 @@ const tel = computed(() => (props.phone ?? '').replace(/[^\d+]/g, ''))
                     <div v-if="email"><dt>Email</dt><dd><a :href="`mailto:${email}`">{{ email }}</a></dd></div>
                     <div v-if="phone"><dt>Phone</dt><dd><a :href="`tel:${tel}`">{{ phone }}</a></dd></div>
                     <div v-if="address"><dt>Address</dt><dd><span v-for="(l, i) in lines(address)" :key="i" class="line">{{ l }}</span></dd></div>
-                    <div v-if="hours"><dt>Opening hours</dt><dd><span v-for="(l, i) in lines(hours)" :key="i" class="line">{{ l }}</span></dd></div>
+                    <div v-if="hours.length"><dt>Opening hours</dt><dd><span v-for="(l, i) in hours" :key="i" class="line">{{ l }}</span></dd></div>
                 </dl>
                 <a v-if="mapUrl" :href="mapUrl" target="_blank" rel="noopener" class="map">
                     <span class="pin" aria-hidden="true">📍</span>

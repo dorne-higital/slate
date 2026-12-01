@@ -11,7 +11,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerColour', 'headerSticky', 'headerGlass', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerColour', 'headerSticky', 'headerGlass', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -144,7 +144,8 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         </div>
                         <span class="help">Pick a different image if your logo doesn’t show up well on the footer colour, e.g. a white version.</span>
                     </div>
-                    <p class="help">Social icons show in the footer whenever you’ve added links in <NuxtLink :to="`/sites/${siteId}/settings`">Settings</NuxtLink>.</p>
+                    <label class="check"><input v-model="layout.footerDetails" type="checkbox" :disabled="!canEdit"> Show your address, phone, email and opening hours</label>
+                    <p class="help">They come from <NuxtLink :to="`/sites/${siteId}/settings`">Settings › Business details</NuxtLink>. Social icons show in the footer whenever you’ve added links there too.</p>
                 </section>
             </div>
 
@@ -153,7 +154,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                 <div class="preview" :style="siteThemeVars(theme)">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
-                    <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
+                    <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />
                 </div>
             </section>
         </div>

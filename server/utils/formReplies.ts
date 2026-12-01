@@ -32,6 +32,8 @@ export async function acceptFormReply(event: H3Event, site: typeof schema.sites.
 
     const page = typeof body.page === 'string' && body.page.startsWith('/') ? body.page.slice(0, 300) : null
     const [reply] = await db.insert(schema.formReplies).values({ siteId: site.id, formId: form.id, data: result.data, pagePath: page, senderHash: hash }).returning({ id: schema.formReplies.id })
-    notifyFormReply(event, site, form, result.data, page, reply!.id)
+    // Photos and files they chose while filling it in
+    const files = await claimFormUploads(form.id, hash, result.files, reply!.id)
+    notifyFormReply(event, site, form, result.data, page, reply!.id, files)
     return thanks
 }

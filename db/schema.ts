@@ -7,6 +7,7 @@ import type { Block, MenuItem, MenuSlot, PageStatus, ProjectMeta, SiteConnection
 import type { DomainOrderStatus } from '../shared/utils/domainPrices'
 import type { FormField } from '../shared/utils/forms'
 import type { FoodSection } from '../shared/utils/foodMenus'
+import type { BusinessDetails } from '../shared/utils/businessDetails'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
 
@@ -82,6 +83,8 @@ export const sites = pgTable('sites', {
     // Optional CMS sections tucked away for this site (SectionKey: blog, projects, forms, food). The owner can show them again
     // Where project pages live: /{projects_path}/{slug}. Changed from the Projects screen, which moves them and adds redirects
     projectsPath: text('projects_path').notNull().default('work'),
+    // Settings › Business details: phone, email, address, opening hours (cleanBusinessDetails)
+    business: jsonb('business').$type<BusinessDetails>(),
     hiddenSections: text('hidden_sections').array().notNull().default(sql`'{}'::text[]`),
     // Business: packs of 10 extra pages bought for this site (billed as one line across the payer's sites)
     extraPagePacks: integer('extra_page_packs').notNull().default(0),
@@ -214,6 +217,25 @@ export const formReplies = pgTable('form_replies', {
 }, t => [
     index('form_replies_form_idx').on(t.formId, t.createdAt),
     index('form_replies_site_idx').on(t.siteId, t.createdAt)
+])
+
+// Photos and files visitors attach to a form. Uploaded as they're chosen (reply_id empty), then claimed by the reply
+// when the form is sent. Unclaimed ones are removed the next day. Stored privately at {siteId}/replies/{id}.{ext}.
+export const formUploads = pgTable('form_uploads', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    formId: uuid('form_id').notNull().references(() => forms.id, { onDelete: 'cascade' }),
+    replyId: uuid('reply_id').references(() => formReplies.id, { onDelete: 'cascade' }),
+    key: text('key').notNull().unique(),
+    filename: text('filename').notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+    // Only the visitor who uploaded a file can attach it to their reply
+    senderHash: text('sender_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+    index('form_uploads_reply_idx').on(t.replyId),
+    index('form_uploads_sender_idx').on(t.senderHash, t.createdAt)
 ])
 
 // Blog. A post is live once status is 'published' and publishedAt has passed,

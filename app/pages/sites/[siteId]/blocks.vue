@@ -21,6 +21,7 @@ const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === site
 // Blocks render as they would on the site, with links switched off
 provide('blockPreview', true)
 provide('siteSocials', computed(() => ((site.value as { socials?: SiteSocials } | null)?.socials ?? {}) as SiteSocials))
+provide('siteBusiness', computed(() => (site.value as { business?: BusinessDetails } | null)?.business ?? null))
 provide('siteProjects', ref([]))
 provide('siteFoodMenus', ref([]))
 provide('sitePortfolio', ref([]))

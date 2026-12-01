@@ -201,7 +201,7 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                 <div class="preview" :style="siteThemeVars(theme)">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
-                    <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
+                    <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />
                 </div>
             </section>
         </div>

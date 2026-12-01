@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame around every public page of a client site: theme, fonts, header and footer.
 const props = defineProps<{
-    site: { name: string, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, badge?: boolean }
+    site: { name: string, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, badge?: boolean, business?: BusinessDetails, address?: string }
     menus: { header: MenuItem[], footer: MenuItem[], legal: MenuItem[] }
 }>()
 useHead(() => ({ link: [{ rel: 'stylesheet', href: themeFontsHref(props.site.theme) }] }))
@@ -13,6 +13,25 @@ const shellStyle = computed(() => ({ ...themeVars.value, '--site-header-h': prop
 const integrations = computed(() => props.site.integrations ?? {})
 provide('siteIntegrations', integrations)
 provide('siteSocials', computed(() => props.site.socials ?? {}))
+// Settings › Business details: Contact blocks fill empty fields from these, and the footer can show them
+const business = computed(() => props.site.business ?? cleanBusinessDetails({}))
+provide('siteBusiness', business)
+// Tell search engines who and where the business is, and when it's open
+useHead(() => {
+    const b = business.value
+    if (!b.address && !b.phone) return {}
+    const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'LocalBusiness',
+        'name': props.site.name,
+        ...(props.site.address ? { url: `https://${props.site.address}` } : {}),
+        ...(b.phone ? { telephone: b.phone } : {}),
+        ...(b.email ? { email: b.email } : {}),
+        ...(b.address ? { address: { '@type': 'PostalAddress', 'streetAddress': b.address.split('\n').join(', ') } } : {}),
+        ...(Object.keys(b.hours).length ? { openingHoursSpecification: openingHoursSpec(b.hours) } : {})
+    }
+    return { script: [{ key: 'ld-business', type: 'application/ld+json', innerHTML: JSON.stringify(ld).replace(/</g, '\\u003c') }] }
+})
 const tracking = ref<{ reopen: () => void } | null>(null)
 const hasCookies = computed(() => !!(integrations.value.ga4 || integrations.value.metaPixel))
 // Search engine ownership checks and Safari's Smart App Banner. Every value was format-checked on save.
@@ -34,7 +53,7 @@ useHead(() => {
         <main>
             <slot />
         </main>
-        <SiteFooter :name="site.name" :items="menus.footer" :legal="menus.legal" :theme="site.theme" :socials="site.socials" :badge="site.badge" :cookie-settings="hasCookies" @cookie-settings="tracking?.reopen()" />
+        <SiteFooter :name="site.name" :items="menus.footer" :legal="menus.legal" :theme="site.theme" :socials="site.socials" :badge="site.badge" :business="business" :cookie-settings="hasCookies" @cookie-settings="tracking?.reopen()" />
         <SiteTracking ref="tracking" :integrations="integrations" />
         <SiteWhatsApp v-if="integrations.whatsapp" :number="integrations.whatsapp" :name="site.name" />
     </div>

@@ -6,7 +6,9 @@ const forms = inject<Ref<Record<string, FormDefinition>>>('siteForms', ref({}))
 const preview = inject<boolean>('blockPreview', false)
 const form = computed(() => (props.formId ? forms.value[props.formId] : undefined))
 
-const answers = reactive<Record<string, string>>({})
+// Text answers are strings; a files question's answer is the list of upload ids
+const answers = reactive<Record<string, any>>({})
+const uploading = ref(0)
 // Dropdowns start on “Choose…” rather than blank
 watchEffect(() => { for (const f of form.value?.fields ?? []) if (f.kind === 'select' && answers[f.id] === undefined) answers[f.id] = '' })
 const website = ref('')
@@ -28,7 +30,11 @@ const formEl = ref<HTMLFormElement | null>(null)
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function checkStep(i: number) {
     for (const f of steps.value[i]?.fields ?? []) {
-        const v = (answers[f.id] ?? '').trim()
+        if (f.kind === 'files') {
+            if (f.required && !(answers[f.id] ?? []).length) return { fieldId: f.id, message: `Please add at least one file to “${f.label}”.` }
+            continue
+        }
+        const v = String(answers[f.id] ?? '').trim()
         if (f.required && !v) return { fieldId: f.id, message: `Please fill in “${f.label}”.` }
         if (v && f.kind === 'email' && !EMAIL.test(v)) return { fieldId: f.id, message: 'That email address doesn’t look right.' }
     }
@@ -63,6 +69,10 @@ function onSubmit() {
 
 async function submit() {
     if (preview || !form.value) return
+    if (uploading.value) {
+        error.value = 'Your files are still attaching. Send again in a moment.'
+        return
+    }
     state.value = 'sending'
     error.value = ''
     errorField.value = null
@@ -108,6 +118,7 @@ async function submit() {
                 <div v-for="f in steps[step]?.fields ?? []" :key="f.id" class="fld">
                     <label :for="`${uid}-${f.id}`">{{ f.label }}<span v-if="!f.required" class="opt"> (optional)</span></label>
                     <textarea v-if="f.kind === 'textarea'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" rows="5" :required="f.required" :aria-invalid="errorField === f.id" />
+                    <FormFilesInput v-else-if="f.kind === 'files'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" v-model:busy="uploading" :form-id="form.id" :required="f.required" :invalid="errorField === f.id" :preview="preview" />
                     <select v-else-if="f.kind === 'select'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" :required="f.required" :aria-invalid="errorField === f.id">
                         <option value="">Choose…</option>
                         <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
@@ -130,7 +141,7 @@ async function submit() {
                 <p v-if="error" class="err" role="alert">{{ error }}</p>
                 <div class="actions">
                     <button v-if="step > 0" class="blk-btn outline" type="button" @click="back">Back</button>
-                    <button class="blk-btn" type="submit" :disabled="state === 'sending' || (preview && isLast)">{{ !isLast ? 'Next' : state === 'sending' ? 'Sending…' : form.submitLabel }}</button>
+                    <button class="blk-btn" type="submit" :disabled="state === 'sending' || (preview && isLast)">{{ !isLast ? 'Next' : state === 'sending' ? 'Sending…' : uploading ? 'Attaching files…' : form.submitLabel }}</button>
                 </div>
             </form>
         </div>

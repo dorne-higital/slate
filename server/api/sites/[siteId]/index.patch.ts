@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 
-/** General settings: site name, reply email, taking the site offline, and which optional sections show in the CMS. */
+/** General settings: site name, reply email, business details, taking the site offline, and which optional sections show in the CMS. */
 export default defineEventHandler(async (event) => {
     const { site } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'admin')
-    const b = await readBody<{ name?: string, replyEmail?: string | null, offline?: boolean, socials?: SiteSocials, hiddenSections?: string[] }>(event)
+    const b = await readBody<{ name?: string, replyEmail?: string | null, offline?: boolean, socials?: SiteSocials, hiddenSections?: string[], business?: unknown }>(event)
     const set: Partial<typeof schema.sites.$inferInsert> = { updatedAt: new Date() }
 
     if (b.name !== undefined) {
@@ -18,8 +18,9 @@ export default defineEventHandler(async (event) => {
     }
     if (b.offline !== undefined) set.offline = b.offline === true
     if (b.socials !== undefined) set.socials = cleanSocials(b.socials)
+    if (b.business !== undefined) set.business = cleanBusinessDetails(b.business)
     if (b.hiddenSections !== undefined) set.hiddenSections = cleanHiddenSections(b.hiddenSections)
 
     const [updated] = await useDb().update(schema.sites).set(set).where(eq(schema.sites.id, site.id)).returning()
-    return { name: updated!.name, replyEmail: updated!.replyEmail, offline: updated!.offline, socials: updated!.socials ?? {}, hiddenSections: updated!.hiddenSections }
+    return { name: updated!.name, replyEmail: updated!.replyEmail, offline: updated!.offline, socials: updated!.socials ?? {}, hiddenSections: updated!.hiddenSections, business: cleanBusinessDetails(updated!.business ?? {}) }
 })

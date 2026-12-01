@@ -380,8 +380,9 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Contact details',
         desc: 'Address, phone, email and opening hours, with a map',
         fields: [
-            eyebrow, heading, { key: 'email', label: 'Email', kind: 'text', max: 120 }, { key: 'phone', label: 'Phone', kind: 'text', max: 40 },
-            { key: 'address', label: 'Address', kind: 'textarea', max: 300 }, { key: 'hours', label: 'Opening hours', kind: 'textarea', help: 'One line per day or range.', max: 400 },
+            eyebrow, heading,
+            { key: 'email', label: 'Email', kind: 'text', help: 'Leave these empty to use Settings › Business details.', max: 120 }, { key: 'phone', label: 'Phone', kind: 'text', max: 40 },
+            { key: 'address', label: 'Address', kind: 'textarea', max: 300 }, { key: 'hours', label: 'Opening hours', kind: 'textarea', help: 'One line per day or range. Empty: the hours from Settings.', max: 400 },
             { key: 'map', label: 'Map', kind: 'select', options: opts(['show', 'Show a map of the address'], ['hide', 'No map']) }
         ],
         defaults: { eyebrow: '', heading: 'Find us', email: '', phone: '', address: '', hours: '', map: 'show' }

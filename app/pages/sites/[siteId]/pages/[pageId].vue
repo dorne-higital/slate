@@ -32,6 +32,7 @@ const { data: forms } = await useAsyncData(`forms-${siteId}`, () => fetcher<Form
 provide('siteForms', computed(() => Object.fromEntries((forms.value ?? []).map(f => [f.id, f]))))
 provide('blockPreview', true)
 provide('siteSocials', computed(() => ((site.value as { socials?: SiteSocials } | null)?.socials ?? {}) as SiteSocials))
+provide('siteBusiness', computed(() => (site.value as { business?: BusinessDetails } | null)?.business ?? null))
 const { data: projectCards } = await useAsyncData(`projects-${siteId}`, () => fetcher<{ title: string, path: string, status: string, project: ProjectMeta }[]>(`/api/sites/${siteId}/projects`))
 provide('siteProjects', computed(() => (projectCards.value ?? []).filter(p => p.status === 'published').map(p => ({ title: p.title, path: p.path, category: p.project.category ?? '', summary: p.project.summary ?? '', cover: p.project.cover ?? '', coverAlt: p.project.coverAlt ?? '', year: p.project.year ?? '', featured: !!p.project.featured }))))
 // Menu and Portfolio blocks preview the site's real menus (without hidden items, as visitors see them) and its starred or categorised pictures
@@ -461,7 +462,7 @@ async function deletePage() {
                     </div>
 
                     <div class="shared foot">
-                        <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="(site?.theme as SiteTheme)" :socials="(site?.socials as SiteSocials)" preview />
+                        <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="(site?.theme as SiteTheme)" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />
                         <NuxtLink class="tag" :to="`/sites/${siteId}/menus`">Footer, shared on every page. Edit in Menus</NuxtLink>
                     </div>
                 </div>

@@ -63,6 +63,8 @@ export interface SiteTheme {
     headerOverlayText?: 'light' | 'dark'
     footerStyle?: 'simple' | 'columns'
     footerColour?: ThemeColourChoice
+    /** Show the business details from Settings (address, phone, email, opening hours) in the footer */
+    footerDetails?: boolean
 }
 
 export type ThemeSize = 'small' | 'medium' | 'large' | 'huge'

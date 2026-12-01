@@ -1,5 +1,5 @@
 /** 'step' isn't a question: it splits the form into steps, and its label is the next step's title */
-export type FormFieldKind = 'text' | 'email' | 'phone' | 'textarea' | 'select' | 'step'
+export type FormFieldKind = 'text' | 'email' | 'phone' | 'textarea' | 'select' | 'files' | 'step'
 
 export interface FormField {
     id: string
@@ -23,7 +23,8 @@ export const FIELD_KINDS: { kind: FormFieldKind, name: string }[] = [
     { kind: 'textarea', name: 'Long answer' },
     { kind: 'email', name: 'Email address' },
     { kind: 'phone', name: 'Phone number' },
-    { kind: 'select', name: 'Pick from a list' }
+    { kind: 'select', name: 'Pick from a list' },
+    { kind: 'files', name: 'Photos or files' }
 ]
 
 export function defaultContactFields(): FormField[] {
@@ -68,11 +69,26 @@ export function cleanFormInput(input: unknown) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** Checks a visitor's answers against the form. Returns cleaned answers keyed by field label, or the first problem. */
+const UPLOAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * Checks a visitor's answers against the form. Returns cleaned answers keyed by field label, plus the ids of files
+ * they uploaded (a files question's answer is a list of upload ids), or the first problem.
+ */
 export function validateSubmission(form: Pick<FormDefinition, 'fields'>, answers: Record<string, unknown>):
-    { ok: true, data: Record<string, string> } | { ok: false, fieldId: string, message: string } {
+    { ok: true, data: Record<string, string>, files: string[] } | { ok: false, fieldId: string, message: string } {
     const data: Record<string, string> = {}
+    const files: string[] = []
     for (const field of form.fields) {
         if (field.kind === 'step') continue
+        if (field.kind === 'files') {
+            const raw = answers[field.id]
+            const ids = [...new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string' && UPLOAD_ID.test(x)) : [])].slice(0, FORM_FILES.max)
+            if (field.required && !ids.length) return { ok: false, fieldId: field.id, message: `Please add at least one file to “${field.label}”.` }
+            if (ids.length) data[field.label] = `${ids.length} ${ids.length === 1 ? 'file' : 'files'} attached`
+            files.push(...ids)
+            continue
+        }
         const raw = answers[field.id]
         const value = typeof raw === 'string' ? raw.trim().slice(0, field.kind === 'textarea' ? 5000 : 300) : ''
         if (field.required && !value) return { ok: false, fieldId: field.id, message: `Please fill in “${field.label}”.` }
@@ -81,7 +97,7 @@ export function validateSubmission(form: Pick<FormDefinition, 'fields'>, answers
         if (value && field.kind === 'select' && !(field.options ?? []).includes(value)) return { ok: false, fieldId: field.id, message: `Please pick an option for “${field.label}”.` }
         if (value) data[field.label] = value
     }
-    return { ok: true, data }
+    return { ok: true, data, files }
 }
 
 /** A form's questions grouped into steps (a form with no step breaks is one step). */
@@ -99,3 +115,7 @@ export function formSteps(fields: FormField[]): { title: string, fields: FormFie
     }
     return steps.filter(s => s.fields.length)
 }
+
+// Kept last: Nuxt's auto-import scanner drops an export that follows an exported object or array literal
+/** Photos or files a visitor can attach to one question: uploaded as they're chosen, then sent with the reply */
+export const FORM_FILES = { max: 5, maxBytes: 10 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'application/pdf'] }

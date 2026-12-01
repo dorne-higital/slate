@@ -14,6 +14,8 @@ interface Email {
     replyTo?: string
     /** Display name before the address, e.g. "Bramble & Oak via Slate" */
     fromName?: string
+    /** Files sent with the email (form reply photos), content as base64 */
+    attachments?: { filename: string, content: string }[]
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
@@ -40,14 +42,14 @@ export async function sendEmail(e: Email): Promise<boolean> {
     const { html, text } = render(e)
     const from = `${(e.fromName ?? 'Slate').replace(/[<>"]/g, '')} <${emailFrom || 'hello@slatecms.co.uk'}>`
     if (!resendApiKey) {
-        console.log('[email:not-sent]', JSON.stringify({ from, to: e.to, subject: e.subject, replyTo: e.replyTo, text }))
+        console.log('[email:not-sent]', JSON.stringify({ from, to: e.to, subject: e.subject, replyTo: e.replyTo, text, attachments: e.attachments?.map(a => a.filename) }))
         return false
     }
     try {
         const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: { 'authorization': `Bearer ${resendApiKey}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ from, to: e.to, subject: e.subject, html, text, reply_to: e.replyTo })
+            body: JSON.stringify({ from, to: e.to, subject: e.subject, html, text, reply_to: e.replyTo, ...(e.attachments?.length ? { attachments: e.attachments } : {}) })
         })
         if (!res.ok) console.error('[email] failed', res.status, (await res.text()).slice(0, 300))
         return res.ok

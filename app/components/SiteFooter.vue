@@ -1,10 +1,17 @@
 <script setup lang="ts">
-const props = defineProps<{ name: string, items: MenuItem[], legal: MenuItem[], preview?: boolean, cookieSettings?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null, badge?: boolean }>()
+const props = defineProps<{ name: string, items: MenuItem[], legal: MenuItem[], preview?: boolean, cookieSettings?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null, badge?: boolean, business?: BusinessDetails }>()
 const t = computed(() => ({ ...DEFAULT_THEME, ...props.theme }))
 // Columns style: top-level footer items are headings, their children the links underneath
 const columns = computed(() => menuTree(props.items))
 defineEmits<{ cookieSettings: [] }>()
 const year = new Date().getFullYear()
+// Business details from Settings, when Layout › Footer says to show them
+const details = computed(() => {
+    const b = props.business
+    if (!t.value.footerDetails || !b) return null
+    const d = { address: b.address ? b.address.split('\n') : [], phone: b.phone, tel: b.phone.replace(/[^\d+]/g, ''), email: b.email, hours: hoursLines(b.hours), note: b.hoursNote }
+    return d.address.length || d.phone || d.email || d.hours.length ? d : null
+})
 // On a dark or coloured footer, use the light version of the logo if there is one
 const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'page' && t.value.footerColour !== 'soft' && t.value.logoOnDark) || t.value.logo)
 </script>
@@ -17,6 +24,21 @@ const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'pag
                     <img v-if="logo" :src="logo" :alt="name" class="sf-logo">
                     <b v-else class="sf-name">{{ name }}</b>
                     <SocialIcons :socials="socials" :preview="preview" />
+                </div>
+                <div v-if="details" class="sf-details">
+                    <div v-if="details.address.length || details.phone || details.email" class="sf-col">
+                        <span class="sf-col-title">Find us</span>
+                        <address class="sf-addr">
+                            <span v-for="(l, i) in details.address" :key="i">{{ l }}</span>
+                            <a v-if="details.phone" :href="preview ? undefined : `tel:${details.tel}`">{{ details.phone }}</a>
+                            <a v-if="details.email" :href="preview ? undefined : `mailto:${details.email}`">{{ details.email }}</a>
+                        </address>
+                    </div>
+                    <div v-if="details.hours.length" class="sf-col">
+                        <span class="sf-col-title">Opening hours</span>
+                        <span v-for="(l, i) in details.hours" :key="i">{{ l }}</span>
+                        <span v-if="details.note" class="sf-note">{{ details.note }}</span>
+                    </div>
                 </div>
                 <nav v-if="items.length && t.footerStyle === 'columns'" aria-label="Footer" class="sf-cols">
                     <div v-for="col in columns" :key="col.id" class="sf-col">
@@ -67,4 +89,8 @@ const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'pag
 .sf-col { display: flex; flex-direction: column; gap: 10px; }
 .sf-col-title { font-weight: 700; }
 .sf-made { font-weight: 600; }
+.sf-details { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.sf-addr { display: flex; flex-direction: column; font-style: normal; gap: 4px; }
+.sf-details .sf-col { gap: 6px; }
+.sf-note { font-size: 13px; opacity: .8; }
 </style>

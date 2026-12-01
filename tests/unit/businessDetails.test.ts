@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { cleanBusinessDetails, hoursLines, openingHoursSpec } from '../../shared/utils/businessDetails'
+
+const week = (o: Record<string, [string, string] | null>) => Object.fromEntries(Object.entries(o).map(([d, v]) => [d, v ? { open: v[0], close: v[1] } : { closed: true }]))
+
+describe('business details', () => {
+    it('keeps the words tidy and drops what isn’t allowed', () => {
+        const b = cleanBusinessDetails({ phone: ' 01925 000000 ', email: 'NOT AN EMAIL', address: 'Unit 5\nBewsey Rd\n\n', hoursNote: 'x'.repeat(500), junk: 1 })
+        expect(b.phone).toBe('01925 000000')
+        expect(b.email).toBe('')
+        expect(b.address).toBe('Unit 5\nBewsey Rd')
+        expect(b.hoursNote).toHaveLength(200)
+        expect(b).not.toHaveProperty('junk')
+    })
+    it('keeps a lower-case email', () => {
+        expect(cleanBusinessDetails({ email: 'Hello@Connelly.co.uk' }).email).toBe('hello@connelly.co.uk')
+    })
+    it('keeps opening times as hh:mm, and days marked closed', () => {
+        const b = cleanBusinessDetails({ hours: { mon: { open: '9:00', close: '17:30' }, tue: { open: 'noon', close: '5' }, sun: { closed: true }, funday: { open: '09:00', close: '10:00' } } })
+        expect(b.hours.mon).toEqual({ open: '09:00', close: '17:30' })
+        expect(b.hours.tue).toBeUndefined()
+        expect(b.hours.sun).toEqual({ closed: true })
+        expect(b.hours).not.toHaveProperty('funday')
+    })
+})
+
+describe('opening hours in words', () => {
+    it('groups days in a row with the same times', () => {
+        const h = week({ mon: ['09:00', '17:00'], tue: ['09:00', '17:00'], wed: ['09:00', '17:00'], thu: ['09:00', '17:00'], fri: ['09:00', '16:00'], sat: ['10:00', '13:00'], sun: null })
+        expect(hoursLines(h)).toEqual(['Monday to Thursday: 9am to 5pm', 'Friday: 9am to 4pm', 'Saturday: 10am to 1pm', 'Sunday: Closed'])
+    })
+    it('shows minutes when there are some, and noon as 12pm', () => {
+        expect(hoursLines(week({ mon: ['08:30', '12:00'] }))).toEqual(['Monday: 8:30am to 12pm'])
+    })
+    it('leaves out days with nothing set, and gives nothing for no hours', () => {
+        expect(hoursLines(week({ sat: ['10:00', '14:00'] }))).toEqual(['Saturday: 10am to 2pm'])
+        expect(hoursLines({})).toEqual([])
+    })
+    it('describes the hours for Google (schema.org)', () => {
+        const spec = openingHoursSpec(week({ mon: ['09:00', '17:00'], sun: null }))
+        expect(spec).toEqual([{ '@type': 'OpeningHoursSpecification', 'dayOfWeek': 'https://schema.org/Monday', 'opens': '09:00', 'closes': '17:00' }])
+    })
+})

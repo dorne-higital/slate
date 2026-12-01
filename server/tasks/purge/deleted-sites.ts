@@ -27,14 +27,23 @@ export default defineTask({
                     // Leave it for tomorrow's run rather than failing the whole purge
                 }
             }
+            // Their stored files (media library and form reply files); the rows go with the site
+            const storage = useMediaStorage()
+            for (const id of ids) {
+                const keys = await storage.getKeys(`${id}`).catch(() => [] as string[])
+                for (const k of keys) await storage.removeItem(k).catch(() => {})
+            }
             // Everything else (pages, forms, replies, posts, members, menus, domains) cascades
             await db.delete(schema.sites).where(inArray(schema.sites.id, ids))
         }
         // Error log entries older than 30 days
         await db.delete(schema.errorLogs).where(lt(schema.errorLogs.createdAt, cutoff))
 
+        // Files chosen on a form that was never sent
+        const unsentFiles = await purgeUnclaimedUploads()
+
         const oldInvites = await db.delete(schema.invites).where(lt(schema.invites.expiresAt, cutoff)).returning({ id: schema.invites.id })
-        const summary = { sitesPurged: ids.length, hostnamesRemoved: hostnames, invitesRemoved: oldInvites.length }
+        const summary = { sitesPurged: ids.length, hostnamesRemoved: hostnames, invitesRemoved: oldInvites.length, unsentFilesRemoved: unsentFiles }
         console.log('[purge]', JSON.stringify(summary))
         return { result: summary }
     }

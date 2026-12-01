@@ -28,6 +28,37 @@ async function saveGeneral() {
     }
 }
 
+// ── Business details ──
+type DayState = 'open' | 'closed' | 'none'
+const savedBusiness = (site.value?.business as BusinessDetails | undefined) ?? cleanBusinessDetails({})
+const business = reactive({ phone: savedBusiness.phone, email: savedBusiness.email, address: savedBusiness.address, hoursNote: savedBusiness.hoursNote })
+const days = reactive(Object.fromEntries(DAY_KEYS.map((d) => {
+    const h = savedBusiness.hours[d]
+    return [d, { state: (h ? ('closed' in h ? 'closed' : 'open') : 'none') as DayState, open: h && !('closed' in h) ? h.open : '09:00', close: h && !('closed' in h) ? h.close : '17:00' }]
+})) as Record<DayKey, { state: DayState, open: string, close: string }>)
+function copyMonday() {
+    for (const d of ['tue', 'wed', 'thu', 'fri'] as DayKey[]) Object.assign(days[d], { ...days.mon })
+}
+const businessState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+const businessError = ref('')
+async function saveBusiness() {
+    businessState.value = 'saving'
+    businessError.value = ''
+    const hours = Object.fromEntries(DAY_KEYS.flatMap(d => days[d].state === 'none' ? [] : [[d, days[d].state === 'closed' ? { closed: true } : { open: days[d].open, close: days[d].close }]]))
+    try {
+        const typedEmail = business.email.trim()
+        const res = await $fetch<{ business: BusinessDetails }>(`/api/sites/${siteId}`, { method: 'PATCH', body: { business: { ...business, hours } } })
+        Object.assign(business, { phone: res.business.phone, email: res.business.email || typedEmail, address: res.business.address, hoursNote: res.business.hoursNote })
+        if (typedEmail && !res.business.email) businessError.value = 'That email address doesn’t look right, so it wasn’t saved. Check it and save again.'
+        await refreshSite()
+        businessState.value = businessError.value ? 'error' : 'saved'
+    } catch {
+        businessError.value = 'Couldn’t save. Please try again.'
+        businessState.value = 'error'
+    }
+}
+const businessPreview = computed(() => hoursLines(Object.fromEntries(DAY_KEYS.flatMap(d => days[d].state === 'none' ? [] : [[d, days[d].state === 'closed' ? { closed: true } : { open: days[d].open, close: days[d].close }]])) as BusinessDetails['hours']))
+
 // ── Sections in the menu ──
 const hiddenSections = ref<string[]>([...((site.value?.hiddenSections as string[] | undefined) ?? [])])
 const sectionsState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -123,6 +154,51 @@ async function deleteSite() {
                 <div v-if="isAdmin" class="row foot">
                     <button class="btn btn-dark" type="button" :disabled="generalState === 'saving'" @click="saveGeneral">{{ generalState === 'saving' ? 'Saving…' : 'Save' }}</button>
                     <span v-if="generalState === 'saved'" class="muted" role="status">Saved.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="set" aria-labelledby="bd-h">
+            <div class="set-info">
+                <h2 id="bd-h">Business details</h2>
+                <p>How customers reach you. Contact blocks use these when their own boxes are empty, and the footer can show them (Layout › Footer). Search engines are told your opening hours too.</p>
+            </div>
+            <div class="panel set-body">
+                <p v-if="businessState === 'error'" class="error-box" role="alert">{{ businessError }}</p>
+                <div class="pair">
+                    <div class="field"><label for="bp">Phone</label><input id="bp" v-model="business.phone" class="inp" type="tel" maxlength="40" placeholder="01925 000000" :disabled="!isAdmin"></div>
+                    <div class="field"><label for="be">Email for customers</label><input id="be" v-model="business.email" class="inp" type="email" maxlength="120" placeholder="hello@yourbusiness.co.uk" :disabled="!isAdmin"></div>
+                </div>
+                <div class="field">
+                    <label for="ba">Address</label>
+                    <textarea id="ba" v-model="business.address" class="inp" rows="4" maxlength="300" placeholder="Unit 5, Bewsey Business Centre&#10;Bewsey Road&#10;Warrington&#10;WA5 0JU" :disabled="!isAdmin" />
+                    <span class="help">One line per row. Leave empty if customers don’t visit you.</span>
+                </div>
+                <fieldset class="hours" :disabled="!isAdmin">
+                    <legend>Opening hours</legend>
+                    <div v-for="d in DAY_KEYS" :key="d" class="day">
+                        <label :for="`ds-${d}`" class="day-name">{{ dayName(d) }}</label>
+                        <select :id="`ds-${d}`" v-model="days[d].state" class="inp day-state">
+                            <option value="open">Open</option>
+                            <option value="closed">Closed</option>
+                            <option value="none">Don’t show</option>
+                        </select>
+                        <template v-if="days[d].state === 'open'">
+                            <input v-model="days[d].open" class="inp day-time" type="time" :aria-label="`${dayName(d)} opens`">
+                            <span class="muted">to</span>
+                            <input v-model="days[d].close" class="inp day-time" type="time" :aria-label="`${dayName(d)} closes`">
+                        </template>
+                        <button v-if="d === 'mon' && days.mon.state !== 'none'" type="button" class="btn btn-plain btn-sm" @click="copyMonday">Same for Tuesday to Friday</button>
+                    </div>
+                    <div class="field">
+                        <label for="bn">Note under the hours <span class="muted">(optional)</span></label>
+                        <input id="bn" v-model="business.hoursNote" class="inp" maxlength="200" placeholder="e.g. Workshop hours may vary, so please call ahead">
+                    </div>
+                    <p v-if="businessPreview.length" class="help">Shows as: {{ businessPreview.join(' · ') }}</p>
+                </fieldset>
+                <div v-if="isAdmin" class="row foot">
+                    <button class="btn btn-dark" type="button" :disabled="businessState === 'saving'" @click="saveBusiness">{{ businessState === 'saving' ? 'Saving…' : 'Save' }}</button>
+                    <span v-if="businessState === 'saved'" class="muted" role="status">Saved.</span>
                 </div>
             </div>
         </section>
@@ -235,6 +311,12 @@ async function deleteSite() {
 </template>
 
 <style scoped>
+.hours { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.hours legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.day { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.day-name { font-size: 14px; font-weight: 500; width: 96px; }
+.day-state { height: 38px; width: 130px; }
+.day-time { height: 38px; width: 120px; }
 .sections { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .sec-row { align-items: center; border-radius: var(--radius); cursor: pointer; display: flex; gap: 12px; min-height: 48px; padding: 6px 4px; }
 .sec-row input { flex: none; height: 20px; width: 20px; }

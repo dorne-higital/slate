@@ -35,7 +35,7 @@ export class Client {
     /** Node's http module rather than fetch, because fetch won't send a custom Host header (needed to visit a client site). */
     req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number, json: any, text: string }> {
         const url = new URL(path, this.base)
-        const data = body === undefined ? undefined : JSON.stringify(body)
+        const data = body === undefined ? undefined : Buffer.isBuffer(body) ? body : JSON.stringify(body)
         return new Promise((resolve, reject) => {
             const r = request(url, {
                 method,
@@ -73,6 +73,16 @@ export class Client {
     patch = (p: string, b: unknown) => this.req('PATCH', p, b)
     put = (p: string, b: unknown) => this.req('PUT', p, b)
     del = (p: string, b?: unknown) => this.req('DELETE', p, b)
+    /** Sends one file as multipart form data (field "file") */
+    upload = (p: string, filename: string, bytes: Buffer, type = 'application/octet-stream', headers: Record<string, string> = {}) => {
+        const boundary = `----slate${Date.now()}`
+        const body = Buffer.concat([
+            Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${type}\r\n\r\n`),
+            bytes,
+            Buffer.from(`\r\n--${boundary}--\r\n`)
+        ])
+        return this.req('POST', p, body, { 'content-type': `multipart/form-data; boundary=${boundary}`, ...headers })
+    }
 }
 
 const made: string[] = []

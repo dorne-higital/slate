@@ -12,7 +12,10 @@ async function siteContact(site: Site) {
     return (await db.query.user.findFirst({ where: eq(schema.user.id, userId), columns: { email: true } }))?.email ?? null
 }
 
-export function notifyFormReply(event: H3Event, site: Site, form: { id: string, name: string, fields: FormField[] }, data: Record<string, string>, page: string | null, replyId: string) {
+/** Photos sent with the notification email, up to this much in all; bigger sets are viewed in Slate */
+const ATTACH_LIMIT = 15 * 1024 * 1024
+
+export function notifyFormReply(event: H3Event, site: Site, form: { id: string, name: string, fields: FormField[] }, data: Record<string, string>, page: string | null, replyId: string, files: { key: string, filename: string, size: number }[] = []) {
     // Webhooks, Slack, Discord and email lists, if the site has any and its plan includes them
     if (site.connections && Object.keys(site.connections).length) {
         event.waitUntil?.((async () => {
@@ -25,13 +28,23 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
         if (!to) return
         const emailField = form.fields.find(f => f.kind === 'email')
         const visitorEmail = emailField ? data[emailField.label] : undefined
+        // Their photos go with the email, so they can be seen straight away on a phone
+        const total = files.reduce((n, f) => n + f.size, 0)
+        const attachments = files.length && total <= ATTACH_LIMIT
+            ? (await Promise.all(files.map(async (f) => {
+                    const raw = await useMediaStorage().getItemRaw<Uint8Array | ArrayBuffer>(f.key).catch(() => null)
+                    return raw ? { filename: f.filename, content: Buffer.from(raw instanceof Uint8Array ? raw : new Uint8Array(raw)).toString('base64') } : null
+                }))).filter(a => !!a)
+            : []
+        const fileNote = files.length ? (attachments.length === files.length ? ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.` : ' Open it in Slate to see their files.') : ''
         await sendEmail({
             to,
             fromName: `${site.name} via Slate`,
             replyTo: visitorEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitorEmail) ? visitorEmail : undefined,
             subject: `New reply to ${form.name}`,
-            text: `Someone sent your ${form.name} form${page ? ` on ${page}` : ''}.${visitorEmail ? ' Reply to this email to answer them.' : ''}`,
+            text: `Someone sent your ${form.name} form${page ? ` on ${page}` : ''}.${fileNote}${visitorEmail ? ' Reply to this email to answer them.' : ''}`,
             rows: Object.entries(data),
+            attachments,
             button: { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?reply=${replyId}`) }
         })
     })()

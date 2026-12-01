@@ -6,7 +6,8 @@ const fetcher = useRequestFetch()
 const { me } = useMe()
 
 type FormSummary = FormDefinition & { total: number, unread: number, todo: number }
-interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string }
+interface ReplyFile { id: string, name: string, type: string, size: number, url: string }
+interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string, files?: ReplyFile[] }
 
 const { data: forms, refresh: refreshForms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormSummary[]>(`/api/sites/${siteId}/forms`))
 useHead({ title: 'Forms · Slate' })
@@ -206,6 +207,19 @@ const sentAt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nu
                             </dd>
                         </template>
                     </dl>
+                    <div v-if="selected.files?.length" class="files">
+                        <span class="files-h">Photos and files</span>
+                        <ul>
+                            <li v-for="f in selected.files" :key="f.id">
+                                <a :href="f.url" target="_blank" rel="noopener" class="file" :title="f.name">
+                                    <img v-if="f.type.startsWith('image/')" :src="f.url" :alt="f.name" loading="lazy">
+                                    <span v-else class="doc" aria-hidden="true">PDF</span>
+                                    <span class="fname">{{ f.name }}</span>
+                                </a>
+                                <a :href="`${f.url}?download=1`" class="dl" :aria-label="`Download ${f.name}`">Download</a>
+                            </li>
+                        </ul>
+                    </div>
                     <div v-if="canEdit" class="note">
                         <label for="note">Private note</label>
                         <textarea id="note" v-model="note" class="inp" rows="3" placeholder="Only people on your team can see this" @input="onNote" />
@@ -260,6 +274,15 @@ h2 .state { font-size: 12px; margin-left: 6px; position: relative; top: -3px; }
 .detail-head { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
 .detail-title { display: flex; flex-direction: column; gap: 4px; }
 h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.files { display: flex; flex-direction: column; gap: 10px; }
+.files-h { color: var(--text-muted); font-size: 14px; }
+.files ul { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); list-style: none; margin: 0; padding: 0; }
+.files li { display: flex; flex-direction: column; gap: 4px; }
+.file { color: var(--text); display: flex; flex-direction: column; gap: 6px; text-decoration: none; }
+.file img, .file .doc { aspect-ratio: 1; background: var(--mist); border-radius: var(--radius); object-fit: cover; width: 100%; }
+.file .doc { align-items: center; color: var(--text-muted); display: flex; font-weight: 800; justify-content: center; }
+.fname { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl { font-size: 13px; font-weight: 600; }
 .answers { column-gap: 20px; display: grid; font-size: 15px; grid-template-columns: 160px minmax(0, 1fr); margin: 0; row-gap: 14px; }
 .answers dt { color: var(--text-muted); font-size: 14px; }
 .answers dd { line-height: 1.6; margin: 0; max-width: 36em; white-space: pre-wrap; word-break: break-word; }

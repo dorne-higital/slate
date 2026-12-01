@@ -25,3 +25,18 @@ describe('sections in the CMS menu', () => {
         expect((await ed.client.patch(`/api/sites/${owner.siteId}`, { hiddenSections: ['forms'] })).status).toBe(403)
     })
 })
+
+describe('business details', () => {
+    it('are saved clean by the site’s admin and reach the public page', async () => {
+        const ana = await newAccount('business-details')
+        const r = await ana.client.patch(`/api/sites/${ana.siteId}`, { business: { phone: '01925 000000', email: 'Hello@Example.com', address: 'Unit 5\nBewsey Rd', hours: { mon: { open: '9:00', close: '17:00' }, sun: { closed: true }, tue: { open: 'x', close: 'y' } }, hoursNote: 'Call ahead' } })
+        expect(r.status).toBe(200)
+        expect(r.json.business).toEqual({ phone: '01925 000000', email: 'hello@example.com', address: 'Unit 5\nBewsey Rd', hours: { mon: { open: '09:00', close: '17:00' }, sun: { closed: true } }, hoursNote: 'Call ahead' })
+        const site = (await ana.client.get(`/api/sites/${ana.siteId}`)).json
+        expect(site.business.phone).toBe('01925 000000')
+        const host = new URL(process.env.TEST_BASE_URL ?? 'http://localhost:3001').host
+        const { Client } = await import('./helpers')
+        const page = (await new Client(`${site.slug}.${host}`).get('/api/public/page?path=/')).json
+        expect(page.site.business.hours.mon).toEqual({ open: '09:00', close: '17:00' })
+    })
+})

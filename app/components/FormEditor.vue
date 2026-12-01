@@ -104,6 +104,7 @@ async function remove() {
                     <label :for="`o-${f.id}`">Choices, one per line</label>
                     <textarea :id="`o-${f.id}`" class="inp" rows="3" :value="optionsText(f)" @change="setOptions(f, ($event.target as HTMLTextAreaElement).value)" />
                 </div>
+                <p v-if="f.kind === 'files'" class="help">Visitors can attach up to 5 photos or PDFs, 10 MB each. They come with the reply email and stay with the reply in your inbox.</p>
                 <div class="q-tools">
                     <label class="check"><input v-model="f.required" type="checkbox">Must be filled in</label>
                     <span class="q-btns">

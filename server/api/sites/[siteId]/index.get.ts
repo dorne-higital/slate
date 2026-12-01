@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
         socials: site.socials ?? {},
         offline: site.offline,
         hiddenSections: site.hiddenSections,
+        business: cleanBusinessDetails(site.business ?? {}),
         projectsPath: site.projectsPath,
         freeAddress: `${site.slug}.${config.public.sitesDomain}`,
         // Where visitors actually find the site right now
