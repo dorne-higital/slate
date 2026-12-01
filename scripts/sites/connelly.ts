@@ -39,6 +39,7 @@ const id = () => crypto.randomUUID()
 // ── Photos: file, description, portfolio category and whether it's a favourite ──
 const PHOTOS: { file: string, alt: string, category?: 'Domestic' | 'Business', favourite?: boolean }[] = [
     { file: 'white-logo.png', alt: 'Connelly Upholstery' },
+    { file: 'favicon.png', alt: 'Connelly Upholstery icon' },
     { file: 'building.jpg', alt: 'The Connelly Upholstery workshop at Bewsey Business Centre, Warrington' },
     { file: 'office_space_2.jpg', alt: 'Our showroom, with fabric samples on the walls and a pool table' },
     { file: 'floral-chairr.jpg', alt: 'A wingback chair re-covered in a dark floral fabric', category: 'Domestic', favourite: true },
