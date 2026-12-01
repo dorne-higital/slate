@@ -40,7 +40,7 @@ const state = computed(() => {
     <section v-if="state" class="mail" :class="{ ok: state.ok }">
         <div class="text">
             <h2>hello@slatecms.co.uk</h2>
-            <p v-if="!editing">{{ state.text }}<template v-if="data?.to"> <b>{{ data.to }}</b>.</template><template v-if="data?.forwarding && !data.confirmed"> Press it, then check again.</template></p>
+            <p v-if="!editing">{{ state.text }}<template v-if="data?.to">{{ ' ' }}<b>{{ data.to }}</b>.</template><template v-if="data?.forwarding && !data.confirmed"> Press it, then check again.</template></p>
             <form v-else class="edit" @submit.prevent="call('PUT')">
                 <label for="slate-mail-to">Send everything to</label>
                 <input id="slate-mail-to" v-model="newTo" class="inp" type="email" autocomplete="email" placeholder="you@example.com" required>

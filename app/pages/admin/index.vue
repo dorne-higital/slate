@@ -112,7 +112,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 <li class="panel kpi"><span>Live sites</span><b>{{ ov.sites.live }}</b><small>{{ ov.sites.new7 }} new this week · {{ ov.sites.offline }} offline</small></li>
                 <li class="panel kpi"><span>People</span><b>{{ ov.people.total }}</b><small>{{ ov.people.new7 }} this week · {{ ov.people.new30 }} this month</small></li>
                 <li class="panel kpi"><span>Custom domains</span><b>{{ ov.domains.active }}</b><small>{{ ov.domains.pending }} waiting · {{ ov.domains.bought }} bought through Slate</small></li>
-                <li class="panel kpi"><NuxtLink to="/admin/support" class="kpi-link"><span>Support tickets waiting</span><b>{{ ov.support.open }}</b><small>{{ ov.support.open ? 'Reply in Support' : 'All answered' }}</small></NuxtLink></li>
+                <li class="panel kpi"><NuxtLink to="/admin/support" class="kpi-link"><span>Support waiting</span><b>{{ ov.support.open }}</b><small>{{ ov.support.open ? 'Reply in Support' : 'All answered' }}</small></NuxtLink></li>
                 <li class="panel kpi"><span>Activity this week</span><b>{{ ov.activity.replies7 }}</b><small>form replies · {{ ov.activity.published7 }} pages published</small></li>
             </ul>
 
@@ -262,8 +262,11 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .flag.grey { background: var(--mist); color: var(--text-muted); }
 .flag { background: var(--mist); border-radius: 999px; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 2px 8px; }
 tr.deleted td { opacity: .75; }
-.kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); list-style: none; margin: 0; padding: 0; }
-.kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
+/* Seven numbers as an even 4 × 2 grid: revenue is the wide headline tile, so no row is left half empty */
+.kpis { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.kpi.hi { grid-column: span 2; justify-content: center; }
+.kpi.hi b { font-size: 44px; }
+.kpi { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; }
 .kpi span { color: var(--text-muted); font-size: 13px; font-weight: 700; }
 .kpi b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
 .kpi small { color: var(--text-body); font-size: 13px; }
@@ -301,6 +304,8 @@ h2 { font-size: 17px; margin: 0; }
 .plan-tag.active { background: #e8f3ec; color: var(--ok-text); }
 .plan-tag.trial { background: #eef1f7; color: #3b4a6b; }
 .plan-tag.expired, .plan-tag.past_due { background: #fbeceb; color: var(--danger); }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .kpis { grid-template-columns: minmax(0, 1fr); } .kpi.hi { grid-column: auto; } }
 @media (max-width: 900px) { .dash { grid-template-columns: minmax(0, 1fr); } .plan-bars li { grid-template-columns: 110px 1fr 30px; } }
 .kpi-link { color: inherit; display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
 .attn-link { color: var(--quarry); text-decoration: none; }
