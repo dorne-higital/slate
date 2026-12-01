@@ -166,12 +166,12 @@ async function deleteSite() {
             <div class="panel set-body">
                 <p v-if="businessState === 'error'" class="error-box" role="alert">{{ businessError }}</p>
                 <div class="pair">
-                    <div class="field"><label for="bp">Phone</label><input id="bp" v-model="business.phone" class="inp" type="tel" maxlength="40" placeholder="01925 000000" :disabled="!isAdmin"></div>
+                    <div class="field"><label for="bp">Phone</label><input id="bp" v-model="business.phone" class="inp" type="tel" maxlength="40" placeholder="01234 567890" :disabled="!isAdmin"></div>
                     <div class="field"><label for="be">Email for customers</label><input id="be" v-model="business.email" class="inp" type="email" maxlength="120" placeholder="hello@yourbusiness.co.uk" :disabled="!isAdmin"></div>
                 </div>
                 <div class="field">
                     <label for="ba">Address</label>
-                    <textarea id="ba" v-model="business.address" class="inp" rows="4" maxlength="300" placeholder="Unit 5, Bewsey Business Centre&#10;Bewsey Road&#10;Warrington&#10;WA5 0JU" :disabled="!isAdmin" />
+                    <textarea id="ba" v-model="business.address" class="inp" rows="4" maxlength="300" placeholder="123 Example Street&#10;Your Town&#10;AB1 2CD" :disabled="!isAdmin" />
                     <span class="help">One line per row. Leave empty if customers don’t visit you.</span>
                 </div>
                 <fieldset class="hours" :disabled="!isAdmin">
@@ -192,7 +192,7 @@ async function deleteSite() {
                     </div>
                     <div class="field">
                         <label for="bn">Note under the hours <span class="muted">(optional)</span></label>
-                        <input id="bn" v-model="business.hoursNote" class="inp" maxlength="200" placeholder="e.g. Workshop hours may vary, so please call ahead">
+                        <input id="bn" v-model="business.hoursNote" class="inp" maxlength="200" placeholder="e.g. Hours may vary over bank holidays">
                     </div>
                     <p v-if="businessPreview.length" class="help">Shows as: {{ businessPreview.join(' · ') }}</p>
                 </fieldset>

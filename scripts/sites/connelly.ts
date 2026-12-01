@@ -5,6 +5,7 @@
 //   node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/sites/connelly.ts <photo folder> --prod     (live)
 //
 // Refuses to run if the site already exists; add --replace to delete it and build it again (dev only).
+// Then put it on its own account for handing over: scripts/sites/give-site.ts
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -77,7 +78,8 @@ for (const p of PHOTOS) {
     const width = Number(/pixelWidth: (\d+)/.exec(dims)?.[1]) || null
     const height = Number(/pixelHeight: (\d+)/.exec(dims)?.[1]) || null
     if (prod) {
-        execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `slate-media/${key}`, '--file', path, '--content-type', ext === 'png' ? 'image/png' : 'image/jpeg', '--remote'], { stdio: 'ignore', env: { ...process.env, CI: 'true' } })
+        // Nitro's storage keeps "a/b" as "a:b" in R2, so files put there directly must use the same name
+        execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `slate-media/${key.replace(/\//g, ':')}`, '--file', path, '--content-type', ext === 'png' ? 'image/png' : 'image/jpeg', '--remote'], { stdio: 'ignore', env: { ...process.env, CI: 'true' } })
     } else {
         mkdirSync(join('.data/media', siteId), { recursive: true })
         writeFileSync(join('.data/media', key), data)
