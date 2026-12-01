@@ -42,7 +42,7 @@ const cards = computed(() => PLANS.map((p) => {
                 <h3>{{ c.name }}</h3>
                 <p class="tag">{{ c.tagline }}</p>
                 <p class="price"><s v-if="c.was" class="was"><span class="visually-hidden">Usually </span>{{ c.was }}</s> {{ c.price }} <span>{{ c.per }}</span></p>
-                <p v-if="c.founding" class="note founding"><b>Founding offer:</b> this price for as long as you stay. {{ founding?.left }} of {{ founding?.total }} places left.</p>
+                <p v-if="c.founding" class="note founding"><b>Founding offer:</b> this price for as long as you stay. Limited places available.</p>
                 <p v-else-if="c.was" class="note">Two months free: {{ c.was }} if you paid monthly</p>
                 <p v-else class="note">Or <s><span class="visually-hidden">usually </span>{{ c.twelveMonths }}</s> {{ c.yearlyPrice }} a year, two months free</p>
                 <NuxtLink class="btn btn-xl" :class="c.highlight ? 'btn-lichen' : 'btn-dark'" to="/get-started">Get started</NuxtLink>

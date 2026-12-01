@@ -238,7 +238,7 @@ const hasSubscription = computed(() => b.value?.status === 'active' || b.value?.
                             <b class="plan-card-name">{{ p.name }}</b>
                             <span class="muted">{{ p.tagline }}</span>
                             <span class="price"><s v-if="isFounding(p)" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(interval === 'year' ? p.yearly : p.monthly) }}</s><s v-else-if="interval === 'year'" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(p.monthly * 12) }}</s> {{ formatPence(isFounding(p) ? foundingPrice(interval) : interval === 'year' ? p.yearly : p.monthly) }}<small> a {{ interval === 'year' ? 'year' : 'month' }}</small></span>
-                            <span v-if="isFounding(p)" class="founding-note">Founding offer: this price for as long as you stay. {{ founding?.left }} of {{ founding?.total }} places left.</span>
+                            <span v-if="isFounding(p)" class="founding-note">Founding offer: this price for as long as you stay. Limited places available.</span>
                             <span v-if="interval === 'year' && (p.key === 'business' || p.key === 'studio')" class="muted small">Includes a free .co.uk domain for the first year</span>
                             <ul class="feats">
                                 <li v-for="f in features(p)" :key="f">{{ f }}</li>
