@@ -14,9 +14,6 @@ describe('plans', () => {
         expect(limitsFor('trial', null)).toEqual(findPlan('business')!.limits)
         expect(limitsFor('expired', null)).toEqual(findPlan('starter')!.limits)
     })
-    it('puts no Slate branding on any plan', () => {
-        for (const p of PLANS) expect(p.limits.slateBadge, p.key).toBe(false)
-    })
     it('puts food and drink menus on Business and Studio', () => {
         expect(PLANS.map(p => p.limits.foodMenus)).toEqual([false, true, true])
         expect(limitsFor('trial', null).foodMenus).toBe(true)

@@ -40,3 +40,17 @@ describe('business details', () => {
         expect(page.site.business.hours.mon).toEqual({ open: '09:00', close: '17:00' })
     })
 })
+
+describe('footer', () => {
+    it('says “Powered by Slate CMS” on every site, linking to Slate', async () => {
+        const ana = await newAccount('powered-by')
+        const site = (await ana.client.get(`/api/sites/${ana.siteId}`)).json
+        const host = new URL(process.env.TEST_BASE_URL ?? 'http://localhost:3001').host
+        const { Client } = await import('./helpers')
+        const pages = (await ana.client.get(`/api/sites/${ana.siteId}/pages`)).json
+        await ana.client.post(`/api/sites/${ana.siteId}/pages/${pages.find((p: { path: string }) => p.path === '/').id}/publish`)
+        const html = (await new Client(`${site.slug}.${host}`).get('/')).text
+        expect(html).toContain('Powered by Slate CMS')
+        expect(html).toContain('https://slatecms.co.uk/?ref=footer')
+    })
+})

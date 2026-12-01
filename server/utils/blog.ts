@@ -59,9 +59,9 @@ export type PublicPostSummary = Awaited<ReturnType<typeof livePosts>>[number]
 
 /** The header, footer and look every public page needs. */
 export async function publicShell(site: typeof schema.sites.$inferSelect) {
-    const [menus, address, plan] = await Promise.all([loadMenus(site.id), liveAddress(site), payerLimits(site)])
+    const [menus, address] = await Promise.all([loadMenus(site.id), liveAddress(site)])
     return {
-        site: { name: site.name, theme: site.theme ?? {}, seo: site.seo ?? {}, integrations: site.integrations ?? {}, socials: site.socials ?? {}, address, badge: plan.limits.slateBadge, business: cleanBusinessDetails(site.business ?? {}) },
+        site: { name: site.name, theme: site.theme ?? {}, seo: site.seo ?? {}, integrations: site.integrations ?? {}, socials: site.socials ?? {}, address, business: cleanBusinessDetails(site.business ?? {}) },
         menus: { header: menus.header, footer: menus.footer, legal: menus.legal }
     }
 }

@@ -21,7 +21,7 @@ const planIndex = computed(() => PLANS.findIndex(p => p.key === shown.value))
 const tick = (v: string) => /^(Yes|All)\b/.test(v)
 const tickRest = (v: string) => v.replace(/^Yes,?\s*/, '').replace(/^All$/, 'All of them')
 const domains = Object.entries(DOMAIN_PRICES).map(([tld, pence]) => ({ tld: `.${tld}`, price: formatPence(pence) }))
-const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address', 'A free slatecms.co.uk address', 'Your own domain', 'The full editor', 'No Slate branding on your site', 'Page history', 'Visitor stats without cookies', 'Site health and SEO tools', 'Spam protection on forms', 'Updates, forever']
+const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address', 'A free slatecms.co.uk address', 'Your own domain', 'The full editor', 'Page history', 'Visitor stats without cookies', 'Site health and SEO tools', 'Spam protection on forms', 'Updates, forever']
 </script>
 
 <template>

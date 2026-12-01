@@ -103,6 +103,7 @@ for (const key of ['headingFont', 'bodyFont'] as const) {
     if (f) Object.assign(theme, { [`${key}Css`]: fontCss(f), [`${key}Kind`]: f.kind })
 }
 const business = cleanBusinessDetails({
+    email: 'enquiries@connellyupholstery.co.uk',
     address: 'Unit 5, Bewsey Business Centre\nBewsey Road\nWarrington\nWA5 0JU',
     hoursNote: 'Workshop hours may vary, so please get in touch before visiting.'
 })

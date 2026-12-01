@@ -15,8 +15,6 @@ export interface PlanLimits {
     foodMenus: boolean
     /** Integrations allowed; 'all' or a list of keys */
     integrations: 'all' | (keyof SiteIntegrations)[]
-    /** Shows a small "Made with Slate" link in the site's footer */
-    slateBadge: boolean
     /** Extra sites beyond `sites` can be added for this much a month (pence); null = not available */
     extraSiteMonthly: number | null
     /** Can buy PAGE_PACKs of extra pages for a site */
@@ -39,15 +37,15 @@ const GB = 1024 ** 3
 export const PLANS: PlanInfo[] = [
     {
         key: 'starter', name: 'Starter', tagline: 'A simple site to get you online', monthly: 1500, yearly: 15000,
-        limits: { sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageBytes: 5 * GB, blog: false, foodMenus: false, integrations: ['ga4', 'plausible', 'whatsapp', 'googleVerify', 'bingVerify', 'stats'], slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Email' }
+        limits: { sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageBytes: 5 * GB, blog: false, foodMenus: false, integrations: ['ga4', 'plausible', 'whatsapp', 'googleVerify', 'bingVerify', 'stats'], extraSiteMonthly: null, pagePacks: false, support: 'Email' }
     },
     {
         key: 'business', name: 'Business', tagline: 'Everything to win more customers', monthly: 2900, yearly: 29000,
-        limits: { sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageBytes: 25 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: true, support: 'Priority' }
+        limits: { sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageBytes: 25 * GB, blog: true, foodMenus: true, integrations: 'all', extraSiteMonthly: null, pagePacks: true, support: 'Priority' }
     },
     {
         key: 'studio', name: 'Studio', tagline: 'For designers and agencies', monthly: 4900, yearly: 49000,
-        limits: { sites: 5, pagesPerSite: 100, formsPerSite: 20, peoplePerSite: 10, storageBytes: 50 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: 600, pagePacks: false, support: 'Priority' }
+        limits: { sites: 5, pagesPerSite: 100, formsPerSite: 20, peoplePerSite: 10, storageBytes: 50 * GB, blog: true, foodMenus: true, integrations: 'all', extraSiteMonthly: 600, pagePacks: false, support: 'Priority' }
     }
 ]
 
@@ -65,7 +63,7 @@ export const pageLimit = (limits: PlanLimits, packs: number) => limits.pagesPerS
 export const PAGE_PACK = { pages: 10, monthly: 500, yearly: 5000 }
 
 /** Slate's own sites and platform admins: no bill, generous limits, no badge */
-const COMPED: PlanLimits = { sites: 1000, pagesPerSite: 1000, formsPerSite: 100, peoplePerSite: 100, storageBytes: 100 * GB, blog: true, foodMenus: true, integrations: 'all', slateBadge: false, extraSiteMonthly: null, pagePacks: false, support: 'Priority' }
+const COMPED: PlanLimits = { sites: 1000, pagesPerSite: 1000, formsPerSite: 100, peoplePerSite: 100, storageBytes: 100 * GB, blog: true, foodMenus: true, integrations: 'all', extraSiteMonthly: null, pagePacks: false, support: 'Priority' }
 
 export const TRIAL_DAYS = 14
 /** What a free trial can do: everything in Business */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame around every public page of a client site: theme, fonts, header and footer.
 const props = defineProps<{
-    site: { name: string, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, badge?: boolean, business?: BusinessDetails, address?: string }
+    site: { name: string, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, business?: BusinessDetails, address?: string }
     menus: { header: MenuItem[], footer: MenuItem[], legal: MenuItem[] }
 }>()
 useHead(() => ({ link: [{ rel: 'stylesheet', href: themeFontsHref(props.site.theme) }] }))
@@ -53,7 +53,7 @@ useHead(() => {
         <main>
             <slot />
         </main>
-        <SiteFooter :name="site.name" :items="menus.footer" :legal="menus.legal" :theme="site.theme" :socials="site.socials" :badge="site.badge" :business="business" :cookie-settings="hasCookies" @cookie-settings="tracking?.reopen()" />
+        <SiteFooter :name="site.name" :items="menus.footer" :legal="menus.legal" :theme="site.theme" :socials="site.socials" :business="business" :cookie-settings="hasCookies" @cookie-settings="tracking?.reopen()" />
         <SiteTracking ref="tracking" :integrations="integrations" />
         <SiteWhatsApp v-if="integrations.whatsapp" :number="integrations.whatsapp" :name="site.name" />
     </div>
