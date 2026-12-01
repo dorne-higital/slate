@@ -156,14 +156,21 @@ function isActive(item: NavItem) {
 </template>
 
 <style scoped>
+/* Desktop: exactly the height of the window and held in place while the page scrolls, so the account sits at
+   the bottom of the screen just below Help. If the window is too short for the menu, the menu scrolls on its own. */
 .sidebar {
+    align-self: start;
     background: var(--mist);
     display: flex;
     flex-direction: column;
     gap: 2px;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 16px 12px;
     position: sticky;
+    scrollbar-width: thin;
     top: 0;
 }
 
@@ -256,11 +263,21 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .me-links { font-size: 13px; }
 .me-links .link { color: inherit; }
 
+/* Shorter windows: a tighter menu, so everything down to the account fits without the menu scrolling */
+@media (min-width: 861px) and (max-height: 1000px) {
+    .sidebar { padding-bottom: 8px; padding-top: 10px; }
+    .logo { padding-bottom: 10px; }
+    .site-switch { margin-bottom: 4px; padding: 8px 10px; }
+    .grp { padding-bottom: 4px; padding-top: 10px; }
+    .nv { min-height: 34px; }
+    .me { padding-bottom: 6px; padding-top: 10px; }
+}
+
 /* Desktop: the drawer is just the sidebar's contents */
 .drawer { display: contents; }
 .mbar, .sheet-top { display: none; }
 @media (max-width: 860px) {
-    .sidebar { background: var(--white); border-bottom: 1px solid var(--line-soft); min-height: 0; padding: 0; position: sticky; top: 0; z-index: 50; }
+    .sidebar { background: var(--white); border-bottom: 1px solid var(--line-soft); height: auto; min-height: 0; overflow: visible; padding: 0; position: sticky; top: 0; z-index: 50; }
     .mbar { align-items: center; display: flex; gap: 12px; min-height: 60px; padding: 0 8px 0 16px; }
     .mlogo { display: flex; text-decoration: none; }
     .mname { flex: 1; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
