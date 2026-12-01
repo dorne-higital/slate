@@ -19,6 +19,8 @@ export default defineNuxtConfig({
     ignore: ['.nuxt-*/**', '.output/**'],
     watchers: { chokidar: { ignored: [/[\\/]\.nuxt-[^\\/]+[\\/]/, /[\\/]\.output[\\/]/] } },
     vite: { server: { watch: { ignored: ['**/.nuxt-*/**', '**/.output/**'] } } },
+    // Moving to another page after a deploy: reload straight away to the latest version (see plugins/chunk-reload)
+    experimental: { emitRouteChunkError: 'automatic-immediate' },
     compatibilityDate: '2026-11-01',
     devtools: { enabled: false },
 

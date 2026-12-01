@@ -67,7 +67,8 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh.overlay { left: 0; position: absolute; right: 0; top: 0; transition: background-color .2s, box-shadow .2s; }
 .sh.overlay.sticky { position: fixed; }
 .sh.clear { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; border-bottom-color: transparent; box-shadow: none; color: var(--site-heading); }
-.sh.clear-light { background: linear-gradient(rgb(0 0 0 / 42%), rgb(0 0 0 / 0%)); color: #fff; }
+/* border-box: otherwise the fade repeats into the see-through bottom border as a thin dark line */
+.sh.clear-light { background: linear-gradient(rgb(0 0 0 / 42%), rgb(0 0 0 / 0%)) border-box; color: #fff; }
 .sh.clear-light .sh-link:not(.btn) { text-shadow: 0 1px 12px rgb(0 0 0 / 25%); }
 .sh.clear .sh-sub .sh-sublink { color: var(--site-heading); }
 .sh.is-hidden { opacity: .45; }
