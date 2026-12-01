@@ -5,11 +5,15 @@
  */
 const props = defineProps<{ eyebrow?: string, heading?: string, address?: string, zoom?: string, height?: string }>()
 const preview = inject<boolean>('blockPreview', false)
-const place = computed(() => (props.address ?? '').split('\n').map(l => l.trim()).filter(Boolean).join(', '))
+// Left empty, the block uses the address from Settings › Business details
+const business = inject<Ref<BusinessDetails | null>>('siteBusiness', ref(null))
+const siteName = inject<Ref<string>>('siteName', ref(''))
+const where = computed(() => mapPlace(props.address, business.value?.address, siteName.value))
+const place = computed(() => where.value.place)
 const z = computed(() => ({ street: 16, area: 14, town: 12 } as Record<string, number>)[choice('map', 'zoom', props.zoom)] ?? 16)
 const h = computed(() => choice('map', 'height', props.height))
-const src = computed(() => `https://www.google.com/maps?q=${encodeURIComponent(place.value)}&z=${z.value}&output=embed`)
-const directions = computed(() => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place.value)}`)
+const src = computed(() => `https://www.google.com/maps?q=${encodeURIComponent(where.value.query)}&z=${z.value}&output=embed`)
+const directions = computed(() => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where.value.query)}`)
 
 const KEY = 'slate-maps-ok'
 const show = ref(false)
@@ -42,7 +46,7 @@ function load() {
                         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
                     </span>
                     <b v-if="place">{{ place }}</b>
-                    <b v-else>Add an address to show a map</b>
+                    <b v-else>Add an address here or in Settings › Business details to show a map</b>
                     <div v-if="place" class="actions">
                         <button v-if="!preview" type="button" class="blk-btn" @click="load">Show map</button>
                         <span v-else class="blk-btn" aria-hidden="true">Show map</span>

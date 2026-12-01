@@ -419,7 +419,7 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'Google Maps showing where to find you',
         fields: [
             eyebrow, heading,
-            { key: 'address', label: 'Address or place', kind: 'textarea', help: 'As you’d type it into Google Maps. A business name and town works too.', max: 300 },
+            { key: 'address', label: 'Address or place', kind: 'textarea', help: 'Leave empty to use the address in Settings › Business details. Or type it as you would into Google Maps: a business name and town works too.', max: 300 },
             { key: 'zoom', label: 'Zoom', kind: 'select', options: opts(['street', 'Streets around it'], ['area', 'The local area'], ['town', 'The whole town']) },
             { key: 'height', label: 'Height', kind: 'select', options: opts(['medium', 'Medium'], ['short', 'Short'], ['tall', 'Tall']) }
         ],

@@ -123,3 +123,17 @@ export function hoursRows(hours: BusinessDetails['hours']): { days: string, time
     flush()
     return rows
 }
+
+const oneLine = (text: string | undefined) => (text ?? '').split('\n').map(l => l.trim()).filter(Boolean).join(', ')
+
+/**
+ * Where a map points: the address typed into the block, exactly as typed, or else the address in Settings.
+ * The Settings one is searched with the business name, so Google pins the business rather than every matching street address.
+ * `place` is shown to visitors; `query` goes to Google.
+ */
+export function mapPlace(own: string | undefined, settingsAddress: string | undefined, businessName: string): { place: string, query: string } {
+    const typed = oneLine(own)
+    if (typed) return { place: typed, query: typed }
+    const place = oneLine(settingsAddress)
+    return { place, query: place ? [businessName.trim(), place].filter(Boolean).join(', ') : '' }
+}

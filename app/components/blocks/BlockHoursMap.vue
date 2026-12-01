@@ -5,10 +5,10 @@ const business = inject<Ref<BusinessDetails | null>>('siteBusiness', ref(null))
 const preview = inject<boolean>('blockPreview', false)
 const siteName = inject<Ref<string>>('siteName', ref(''))
 const rows = computed(() => hoursRows(business.value?.hours ?? {}))
-const address = computed(() => (business.value?.address ?? '').split('\n').map(l => l.trim()).filter(Boolean).join(', '))
-const mapSrc = computed(() => (choice('hoursMap', 'map', props.map) === 'embed' && address.value
-    // The business name as well, so the map finds the business rather than every matching street address
-    ? `https://maps.google.com/maps?q=${encodeURIComponent([siteName.value, address.value].filter(Boolean).join(', '))}&z=15&output=embed`
+const where = computed(() => mapPlace('', business.value?.address, siteName.value))
+const address = computed(() => where.value.place)
+const mapSrc = computed(() => (choice('hoursMap', 'map', props.map) === 'embed' && where.value.query
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(where.value.query)}&z=15&output=embed`
     : ''))
 </script>
 

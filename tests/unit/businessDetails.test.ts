@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBusinessDetails, hoursLines, hoursRows, openingHoursSpec } from '../../shared/utils/businessDetails'
+import { cleanBusinessDetails, hoursLines, hoursRows, mapPlace, openingHoursSpec } from '../../shared/utils/businessDetails'
 
 const week = (o: Record<string, [string, string] | null>) => Object.fromEntries(Object.entries(o).map(([d, v]) => [d, v ? { open: v[0], close: v[1] } : { closed: true }]))
 
@@ -56,5 +56,18 @@ describe('opening hours as a table', () => {
     })
     it('names a longer run of closed days by its ends', () => {
         expect(hoursRows(week({ mon: ['09:00', '17:00'], fri: null, sat: null, sun: null }))).toEqual([{ days: 'Monday', time: '09:00 - 17:00' }, { days: 'Fri to Sun', time: 'Closed' }])
+    })
+})
+
+describe('mapPlace', () => {
+    it('uses the address typed into the block, exactly as typed', () => {
+        expect(mapPlace('Bewsey Business Centre\nWarrington', 'Unit 5\nBewsey Rd', 'Connelly Upholstery')).toEqual({ place: 'Bewsey Business Centre, Warrington', query: 'Bewsey Business Centre, Warrington' })
+    })
+    it('falls back to the address in Settings, searched with the business name so the right place is pinned', () => {
+        expect(mapPlace('  ', 'Unit 5\nBewsey Rd\n\nWA5 0JU', 'Connelly Upholstery')).toEqual({ place: 'Unit 5, Bewsey Rd, WA5 0JU', query: 'Connelly Upholstery, Unit 5, Bewsey Rd, WA5 0JU' })
+        expect(mapPlace(undefined, 'Unit 5', '')).toEqual({ place: 'Unit 5', query: 'Unit 5' })
+    })
+    it('is empty when there is no address anywhere', () => {
+        expect(mapPlace('', '', 'Connelly Upholstery')).toEqual({ place: '', query: '' })
     })
 })
