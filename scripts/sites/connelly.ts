@@ -154,7 +154,7 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
             b('hero', {
                 layout: 'photo', eyebrow: 'Connelly Upholstery', heading: 'Your favourite local Upholstery expert', text: '',
                 buttonLabel: 'Get in touch', buttonUrl: '/contact', button2Label: '', button2Url: '',
-                imageUrl: img('floral-chairr.jpg').url, imageAlt: img('floral-chairr.jpg').alt, shade: 'medium', height: 'screen', shape: 'point'
+                imageUrl: img('floral-chairr.jpg').url, imageAlt: img('floral-chairr.jpg').alt, shade: 'dark', overlay: 'black', overlayStyle: 'even', height: 'screen', shape: 'point'
             }),
             b('text', { align: 'centre', size: 'large', eyebrow: '', heading: '', body: 'Whatever your Domestic or Business Upholstery projects, large or small, we can offer a solution. With many fabrics and trimmings to choose from, we can cater your unique style and taste.' }),
             b('imageText', {

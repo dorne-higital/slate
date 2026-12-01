@@ -1,16 +1,22 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, height?: string, shape?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, overlay?: string, overlayStyle?: string, height?: string, shape?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
 const photo = computed(() => layout.value === 'photo')
 const height = computed(() => choice('hero', 'height', props.height))
 // The bottom edge cut into a point or a slant: coloured bands and photos only
 const shape = computed(() => (layout.value === 'banner' || photo.value ? choice('hero', 'shape', props.shape) : ''))
-const SHADE = { light: 0.25, medium: 0.45, dark: 0.62 } as const
-const shade = computed(() => SHADE[choice('hero', 'shade', props.shade) as keyof typeof SHADE] ?? 0.45)
+// The overlay over the photo: how strong, what colour, and where it sits
+const SHADE = { none: 0, light: 0.25, medium: 0.45, dark: 0.62, heavy: 0.8 } as const
+const COLOUR = { black: '#000', dark: 'var(--site-dark)', primary: 'var(--site-primary)', accent: 'var(--site-accent)' } as const
+const overlayVars = computed(() => ({
+    '--shade': SHADE[choice('hero', 'shade', props.shade) as keyof typeof SHADE] ?? 0.45,
+    '--ov': COLOUR[choice('hero', 'overlay', props.overlay) as keyof typeof COLOUR] ?? '#000'
+}))
+const overlayStyle = computed(() => choice('hero', 'overlayStyle', props.overlayStyle))
 </script>
 
 <template>
-    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, { 'h-screen': height === 'screen' }]" :style="photo ? { '--shade': shade } : undefined">
+    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, { 'h-screen': height === 'screen' }]" :style="photo ? overlayVars : undefined">
         <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div class="blk-inner" :class="{ split: layout === 'split' }">
             <div class="words">
@@ -48,9 +54,12 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 
 /* Words over a photo: the photo fills the section, darkened so white words read well */
 .l-photo { background: var(--site-dark); color: #fff; overflow: hidden; text-align: center; }
-.l-photo .bg { height: 100%; inset: 0; object-fit: cover; position: absolute; width: 100%; }
-.l-photo::before { background: rgb(0 0 0 / var(--shade, .45)); content: ''; inset: 0; position: absolute; }
-.l-photo .blk-inner { position: relative; }
+.l-photo .bg { height: 100%; inset: 0; object-fit: cover; position: absolute; width: 100%; z-index: 0; }
+/* The overlay: a colour at the chosen strength, all over or gathered where the words are */
+.l-photo::before { background: var(--ov, #000); content: ''; inset: 0; opacity: var(--shade, .45); position: absolute; z-index: 1; }
+.ov-middle::before { background: radial-gradient(ellipse 75% 70% at 50% 50%, var(--ov, #000) 35%, color-mix(in srgb, var(--ov, #000) 30%, transparent) 100%); opacity: min(1, calc(var(--shade, .45) * 1.35)); }
+.ov-bottom::before { background: linear-gradient(to top, var(--ov, #000) 20%, color-mix(in srgb, var(--ov, #000) 15%, transparent) 95%); opacity: min(1, calc(var(--shade, .45) * 1.35)); }
+.l-photo .blk-inner { position: relative; z-index: 2; }
 .l-photo h1, .l-photo .lead, .l-photo .blk-eyebrow { color: #fff; margin-left: auto; margin-right: auto; }
 .l-photo h1 { max-width: 20em; }
 .l-photo .blk-btn { background: #fff; color: var(--site-primary); }

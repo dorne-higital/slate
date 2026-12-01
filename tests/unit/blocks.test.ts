@@ -20,6 +20,12 @@ describe('safeUrl', () => {
 })
 
 describe('cleanBlocks', () => {
+    it('keeps the hero photo overlay choices: colour, strength and where it sits', () => {
+        const [h] = cleanBlocks([{ id: 'h', type: 'hero', props: { layout: 'photo', overlay: 'primary', shade: 'heavy', overlayStyle: 'bottom' } }])
+        expect(h!.props).toMatchObject({ overlay: 'primary', shade: 'heavy', overlayStyle: 'bottom' })
+        const [n] = cleanBlocks([{ id: 'n', type: 'hero', props: { shade: 'none', overlay: 'pink' } }])
+        expect(n!.props).toMatchObject({ shade: 'none', overlay: 'black', overlayStyle: 'even' })
+    })
     it('drops unknown block types, unknown fields and non-objects', () => {
         const out = cleanBlocks([{ type: 'nope', props: {} }, 'junk', null, { id: 'a', type: 'text', props: { heading: 'Hi', evil: '<script>' } }])
         expect(out).toHaveLength(1)
