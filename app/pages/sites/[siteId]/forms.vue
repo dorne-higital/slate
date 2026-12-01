@@ -99,6 +99,14 @@ async function onDeleted() {
     editing.value = false
 }
 
+// Answers in the form's question order (the database doesn't keep the order they were saved in); answers to
+// questions since removed from the form come last
+const orderedAnswers = (r: Reply) => {
+    const labels = (current.value?.fields ?? []).map(f => f.label)
+    const entries = Object.entries(r.data)
+    const at = (k: string) => (labels.indexOf(k) === -1 ? labels.length : labels.indexOf(k))
+    return entries.sort((a, b) => at(a[0]) - at(b[0]))
+}
 const emailOf = (r: Reply) => Object.values(r.data).find(v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
 const nameOf = (r: Reply) => {
     const entry = Object.entries(r.data).find(([k]) => /name/i.test(k))
@@ -199,7 +207,7 @@ const sentAt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nu
                         </div>
                     </div>
                     <dl class="answers">
-                        <template v-for="(v, k) in selected.data" :key="k">
+                        <template v-for="[k, v] in orderedAnswers(selected)" :key="k">
                             <dt>{{ k }}</dt>
                             <dd>
                                 <a v-if="v === emailOf(selected)" :href="`mailto:${v}`">{{ v }}</a>

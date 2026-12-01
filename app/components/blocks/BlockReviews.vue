@@ -39,7 +39,7 @@ const current = computed(() => list.value[Math.min(at.value, list.value.length -
 </template>
 
 <style scoped>
-.grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .grid.stack { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
 .card { background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 28px; }
 blockquote { margin: 0; }

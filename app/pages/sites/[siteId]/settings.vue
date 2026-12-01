@@ -311,6 +311,7 @@ async function deleteSite() {
 </template>
 
 <style scoped>
+textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: vertical; }
 .hours { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .hours legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
 .day { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
