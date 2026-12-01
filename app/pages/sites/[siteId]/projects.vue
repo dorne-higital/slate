@@ -12,7 +12,38 @@ const [{ data: projects, refresh }, { data: site }] = await Promise.all([
     useAsyncData(`projects-${siteId}`, () => fetcher<ProjectRow[]>(`/api/sites/${siteId}/projects`)),
     useAsyncData(`site-${siteId}`, () => fetcher(`/api/sites/${siteId}`))
 ])
+const refreshSite = () => refreshNuxtData(`site-${siteId}`)
 const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canAdmin = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.admin)
+
+// ── Where projects live: /work unless changed ──
+const base = computed(() => projectsBaseOf((site.value as { projectsPath?: string } | null)?.projectsPath))
+const baseOpen = ref(false)
+const baseDraft = ref('')
+const baseBusy = ref(false)
+const baseError = ref('')
+const baseDone = ref('')
+const BASE_IDEAS = ['work', 'projects', 'portfolio', 'case-studies', 'our-work']
+function openBase() {
+    baseDraft.value = base.value.slice(1)
+    baseError.value = ''
+    baseDone.value = ''
+    baseOpen.value = true
+}
+async function saveBase() {
+    baseBusy.value = true
+    baseError.value = ''
+    try {
+        const r = await $fetch<{ projectsPath: string, moved?: number, redirected?: number }>(`/api/sites/${siteId}/projects/base`, { method: 'POST', body: { base: baseDraft.value } })
+        await Promise.all([refreshSite(), refresh()])
+        baseOpen.value = false
+        baseDone.value = r.moved ? `Moved ${r.moved} ${r.moved === 1 ? 'project' : 'projects'} to /${r.projectsPath}/…${r.redirected ? '. Their old addresses send visitors to the new ones.' : '.'}` : `New projects will live at /${r.projectsPath}/….`
+    } catch (err) {
+        baseError.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t change it. Please try again.'
+    } finally {
+        baseBusy.value = false
+    }
+}
 
 // ── New ──
 const newTitle = ref('')
@@ -99,7 +130,10 @@ const status = (p: ProjectRow) => p.status === 'draft' ? 'Draft' : p.hasUnpublis
         <div class="head">
             <div>
                 <h1>Projects</h1>
-                <p class="muted">Your portfolio. Each project gets its own page at {{ site?.liveAddress }}/work/…, and a Projects block shows them as cards.</p>
+                <p class="muted">
+                    Your portfolio. Each project gets its own page at {{ site?.liveAddress }}{{ base }}/…, and a Projects block shows them as cards.
+                    <button v-if="canAdmin && !baseOpen" type="button" class="link-btn" @click="openBase">Change {{ base }}</button>
+                </p>
             </div>
             <form v-if="canEdit" class="new" @submit.prevent="create">
                 <label class="visually-hidden" for="np">New project name</label>
@@ -108,6 +142,19 @@ const status = (p: ProjectRow) => p.status === 'draft' ? 'Draft' : p.hasUnpublis
             </form>
         </div>
         <p v-if="error" class="error-box" role="alert">{{ error }}</p>
+        <p v-if="baseDone" class="ok-box" role="status">{{ baseDone }}</p>
+
+        <form v-if="baseOpen" class="panel base" @submit.prevent="saveBase">
+            <label for="pb">Project addresses start with</label>
+            <span class="addr"><span class="muted">/</span><input id="pb" v-model="baseDraft" class="inp" maxlength="40" list="pb-ideas"><span class="muted">/project-name</span></span>
+            <datalist id="pb-ideas"><option v-for="b in BASE_IDEAS" :key="b" :value="b" /></datalist>
+            <span class="help">Every project moves to the new address. Their old addresses keep working: visitors and Google are sent to the new ones.</span>
+            <p v-if="baseError" class="error-box" role="alert">{{ baseError }}</p>
+            <div class="base-actions">
+                <button class="btn btn-dark btn-sm" type="submit" :disabled="baseBusy || !baseDraft.trim()">{{ baseBusy ? 'Moving…' : 'Change' }}</button>
+                <button class="btn btn-plain btn-sm" type="button" @click="baseOpen = false">Cancel</button>
+            </div>
+        </form>
 
         <div class="two">
             <section class="panel" aria-label="Projects">
@@ -141,7 +188,7 @@ const status = (p: ProjectRow) => p.status === 'draft' ? 'Draft' : p.hasUnpublis
                     <div class="field"><label for="p-title">Name</label><input id="p-title" v-model="form.title" class="inp" maxlength="120" :disabled="!canEdit"></div>
                     <div class="field">
                         <label for="p-slug">Address</label>
-                        <span class="addr"><span class="muted">/work/</span><input id="p-slug" v-model="form.slug" class="inp" maxlength="80" :disabled="!canEdit"></span>
+                        <span class="addr"><span class="muted">{{ base }}/</span><input id="p-slug" v-model="form.slug" class="inp" maxlength="80" :disabled="!canEdit"></span>
                     </div>
                     <div class="pair">
                         <div class="field">
@@ -207,6 +254,12 @@ const status = (p: ProjectRow) => p.status === 'draft' ? 'Draft' : p.hasUnpublis
 </template>
 
 <style scoped>
+.link-btn { background: none; border: 0; color: var(--text); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; }
+.base { display: flex; flex-direction: column; gap: 8px; max-width: 560px; padding: 18px; }
+.base label { font-size: 14px; font-weight: 600; }
+.base .addr .inp { max-width: 220px; }
+.base-actions { display: flex; gap: 8px; }
+.ok-box { background: color-mix(in srgb, var(--ok) 12%, white); border-radius: var(--radius); color: var(--ok-text); margin: 0; padding: 10px 14px; }
 .page { display: flex; flex-direction: column; gap: 24px; }
 .head { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
 .head p { margin: 6px 0 0; max-width: 60ch; }

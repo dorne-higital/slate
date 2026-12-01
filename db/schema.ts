@@ -80,6 +80,8 @@ export const sites = pgTable('sites', {
     // Visitors see a holding page; everything stays saved
     offline: boolean('offline').notNull().default(false),
     // Optional CMS sections tucked away for this site (SectionKey: blog, projects, forms, food). The owner can show them again
+    // Where project pages live: /{projects_path}/{slug}. Changed from the Projects screen, which moves them and adds redirects
+    projectsPath: text('projects_path').notNull().default('work'),
     hiddenSections: text('hidden_sections').array().notNull().default(sql`'{}'::text[]`),
     // Business: packs of 10 extra pages bought for this site (billed as one line across the payer's sites)
     extraPagePacks: integer('extra_page_packs').notNull().default(0),

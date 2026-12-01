@@ -11,6 +11,8 @@ popular: false
 3. Add the details, pictures and words, the same way as any page.
 4. Press **Publish**. It appears at /work/your-project, and in the **Projects** block on any page.
 
+To use something other than /work, like /case-studies, press **Change /work** at the top of the Projects screen. Your projects move, and their old addresses send visitors to the new ones.
+
 ![The Projects screen](shot:projects)
 
 ## Tips

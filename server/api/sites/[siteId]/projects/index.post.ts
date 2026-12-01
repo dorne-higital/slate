@@ -1,6 +1,6 @@
 import { and, eq, max } from 'drizzle-orm'
 
-/** A new draft project at /work/{slug}, with a starter case-study layout. */
+/** A new draft project at /work/{slug} (or the site's own start), with a starter case-study layout. */
 export default defineEventHandler(async (event) => {
     const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'editor')
     const { title: rawTitle } = await readBody<{ title?: string }>(event)
@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     await requirePageRoom(site)
 
     const db = useDb()
-    const base = `${PROJECTS_PATH}/${slugify(title) || 'project'}`
+    const base = `${projectsBaseOf(site.projectsPath)}/${slugify(title) || 'project'}`
     let path = base
     for (let n = 2; await db.query.pages.findFirst({ where: and(eq(schema.pages.siteId, site.id), eq(schema.pages.path, path)), columns: { id: true } }); n++) path = `${base}-${n}`
 

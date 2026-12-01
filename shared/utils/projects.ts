@@ -1,5 +1,23 @@
-/** Where project pages live: /work/{slug} */
+import { slugify } from './slugify'
+
+/** Where project pages live by default: /work/{slug}. Each site can change it (sites.projects_path) */
 export const PROJECTS_PATH = '/work'
+
+/** Addresses a site's projects can't live under: Slate's own, and the blog's */
+const TAKEN_BASES = ['blog', 'api', 'app', 'media', 'get-app', 'well-known', 'sitemap-xml', 'robots-txt', 'favicon-ico']
+
+/** The start of a site's project addresses, like "/work" */
+export const projectsBaseOf = (stored: string | null | undefined) => `/${stored || PROJECTS_PATH.slice(1)}`
+
+/** What someone typed for the start of project addresses ("Case studies") as "case-studies", or null if it can't be one */
+export function cleanProjectsBase(raw: unknown): string | null {
+    const v = slugify(typeof raw === 'string' ? raw : '')
+    if (!v || v.length > 40 || TAKEN_BASES.includes(v)) return null
+    return v
+}
+
+/** A project's own part of its address: /work/oak-kitchen → oak-kitchen */
+export const projectSlugOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
 /** Keeps only valid project details (used on every save). */
 export function cleanProjectMeta(input: unknown): ProjectMeta {

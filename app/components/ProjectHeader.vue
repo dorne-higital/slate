@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Top of every project page: back link, name, intro, cover, details and links. Content blocks follow.
-defineProps<{ title: string, project: ProjectMeta }>()
+// `path`: the project's address; the back link goes to the page above it (/work unless the site changed it)
+const props = defineProps<{ title: string, project: ProjectMeta, path?: string }>()
+const back = computed(() => (props.path ? props.path.slice(0, props.path.lastIndexOf('/')) : '') || PROJECTS_PATH)
 </script>
 
 <template>
     <section class="blk ph">
         <div class="blk-inner">
-            <a href="/work" class="back">← All work</a>
+            <a :href="back" class="back">← All work</a>
             <p v-if="project.category" class="blk-eyebrow">{{ project.category }}</p>
             <h1>{{ title }}</h1>
             <p v-if="project.summary" class="blk-muted lead">{{ project.summary }}</p>

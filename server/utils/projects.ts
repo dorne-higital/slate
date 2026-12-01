@@ -24,7 +24,7 @@ export function toEditorProject(r: typeof schema.pages.$inferSelect) {
     return {
         id: r.id,
         title: r.title,
-        slug: r.path.slice(PROJECTS_PATH.length + 1),
+        slug: projectSlugOf(r.path),
         path: r.path,
         status: r.status,
         hasUnpublishedChanges: r.status === 'published' && JSON.stringify(r.blocks) !== JSON.stringify(r.publishedBlocks),

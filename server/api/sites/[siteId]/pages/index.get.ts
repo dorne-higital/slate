@@ -25,8 +25,8 @@ export default defineEventHandler(async (event): Promise<PageListItem[]> => {
         .where(and(eq(schema.pages.siteId, site.id), inArray(schema.pages.kind, withProjects ? ['page', 'project', 'system'] : ['page'])))
         .orderBy(asc(schema.pages.position), asc(schema.pages.path))
 
-    // Projects hang off the Work page (or whichever page sits at /work)
-    const work = rows.find(r => r.kind === 'page' && r.path === '/work')?.id ?? null
+    // Projects hang off the Work page (or whichever page sits where projects live, /work unless changed)
+    const work = rows.find(r => r.kind === 'page' && r.path === projectsBaseOf(site.projectsPath))?.id ?? null
     return rows.map(r => ({
         id: r.id,
         parentId: r.kind === 'project' ? (r.parentId ?? work) : r.parentId,

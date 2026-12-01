@@ -1,0 +1,1 @@
+ALTER TABLE "sites" ADD COLUMN "projects_path" text DEFAULT 'work' NOT NULL;

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     if (b.slug !== undefined) {
         const slug = slugify(String(b.slug))
         if (!slug) throw createError({ statusCode: 400, statusMessage: 'The address needs some letters or numbers' })
-        const path = `${PROJECTS_PATH}/${slug}`
+        const path = `${projectsBaseOf(site.projectsPath)}/${slug}`
         const taken = await useDb().query.pages.findFirst({ where: and(eq(schema.pages.siteId, site.id), eq(schema.pages.path, path), ne(schema.pages.id, row.id)), columns: { id: true } })
         if (taken) throw createError({ statusCode: 409, statusMessage: 'Another page already uses that address' })
         set.path = path
