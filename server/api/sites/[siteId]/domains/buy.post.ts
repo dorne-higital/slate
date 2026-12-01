@@ -23,7 +23,10 @@ export default defineEventHandler(async (event) => {
     }
 
     const price = checked!.option.price!
-    const [order] = await db.insert(schema.domainOrders).values({ siteId: site.id, userId: user.id, domainName: name, price, simulated: !domainRegistrationLive() }).returning()
+    // Yearly Business/Studio customers get their first UK domain's first year free: marked here, recorded once it's bought
+    const payer = site.billingUserId ? (await loadPayer(site.billingUserId)).account : null
+    const freeFirstYear = freeDomainEligible(payer) && freeDomainCovers(name)
+    const [order] = await db.insert(schema.domainOrders).values({ siteId: site.id, userId: user.id, domainName: name, price, simulated: !domainRegistrationLive(), freeFirstYear }).returning()
     const session = await stripe('POST', 'checkout/sessions', {
         mode: 'subscription',
         customer: customerId,

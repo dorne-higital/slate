@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
 export function toOrderItem(o: typeof schema.domainOrders.$inferSelect) {
-    return { id: o.id, domain: o.domainName, price: o.price, status: o.status, simulated: o.simulated, expiresAt: o.expiresAt?.toISOString() ?? null, createdAt: o.createdAt.toISOString(), canForward: o.status === 'active' && !o.simulated && !!o.cloudflareZoneId }
+    return { id: o.id, domain: o.domainName, price: o.price, freeFirstYear: o.freeFirstYear, status: o.status, simulated: o.simulated, expiresAt: o.expiresAt?.toISOString() ?? null, createdAt: o.createdAt.toISOString(), canForward: o.status === 'active' && !o.simulated && !!o.cloudflareZoneId }
 }
 
 /**
@@ -16,7 +16,17 @@ export async function fulfilDomainOrder(orderId: string, session: Record<string,
         .where(and(eq(schema.domainOrders.id, orderId), eq(schema.domainOrders.status, 'pending_payment')))
         .returning()
     if (!order) return
+    if (order.freeFirstYear) await useFreeDomain(order)
     await setUpDomainOrder(order, session)
+}
+
+/** The site's payer has now had their free first-year domain (yearly Business/Studio offer). */
+async function useFreeDomain(order: typeof schema.domainOrders.$inferSelect) {
+    const db = useDb()
+    const [site] = order.siteId ? await db.select({ billingUserId: schema.sites.billingUserId }).from(schema.sites).where(eq(schema.sites.id, order.siteId)) : []
+    if (!site?.billingUserId) return
+    await db.update(schema.billingAccounts).set({ freeDomainUsedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(schema.billingAccounts.userId, site.billingUserId), isNull(schema.billingAccounts.freeDomainUsedAt)))
 }
 
 /**

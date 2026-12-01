@@ -34,7 +34,8 @@ const sample = computed<BillingPage | null>(() => {
             limits: business.limits,
             payerName: 'Sample customer',
             youPay: true,
-            specialPrice: null
+            specialPrice: null,
+            freeDomain: false
         },
         sitesUsed: 1,
         pages: { used: 14, packs: 0, limit: business.limits.pagesPerSite },
@@ -91,6 +92,9 @@ const choose = (plan: PlanKey) => go('checkout', { plan, interval: interval.valu
 const special = computed(() => b.value?.specialPrice ?? null)
 const chooseSpecial = () => special.value && go('checkout', { plan: special.value.plan, interval: special.value.interval })
 const manage = () => go('portal')
+// Founding customers: Business at the founding price, applied at checkout while places last
+const { data: founding } = useFetch('/api/public/founding', { key: 'founding', default: () => ({ total: FOUNDING.places, left: 0 }), server: false })
+const isFounding = (p: PlanInfo) => p.key === FOUNDING.plan && (founding.value?.left ?? 0) > 0 && !special.value
 // Business: packs of extra pages, confirmed before anything is charged
 const packAsk = ref<1 | -1 | null>(null)
 const packPrice = computed(() => `${formatPence(pagePackPrice(b.value?.interval ?? 'month'))} a ${b.value?.interval === 'year' ? 'year' : 'month'}`)
@@ -233,7 +237,9 @@ const hasSubscription = computed(() => b.value?.status === 'active' || b.value?.
                         <div v-for="p in PLANS" :key="p.key" class="panel plan" :class="{ hi: p.key === 'business' }">
                             <b class="plan-card-name">{{ p.name }}</b>
                             <span class="muted">{{ p.tagline }}</span>
-                            <span class="price"><s v-if="interval === 'year'" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(p.monthly * 12) }}</s> {{ formatPence(interval === 'year' ? p.yearly : p.monthly) }}<small> a {{ interval === 'year' ? 'year' : 'month' }}</small></span>
+                            <span class="price"><s v-if="isFounding(p)" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(interval === 'year' ? p.yearly : p.monthly) }}</s><s v-else-if="interval === 'year'" class="was"><span class="visually-hidden">Usually </span>{{ formatPence(p.monthly * 12) }}</s> {{ formatPence(isFounding(p) ? foundingPrice(interval) : interval === 'year' ? p.yearly : p.monthly) }}<small> a {{ interval === 'year' ? 'year' : 'month' }}</small></span>
+                            <span v-if="isFounding(p)" class="founding-note">Founding offer: this price for as long as you stay. {{ founding?.left }} of {{ founding?.total }} places left.</span>
+                            <span v-if="interval === 'year' && (p.key === 'business' || p.key === 'studio')" class="muted small">Includes a free .co.uk domain for the first year</span>
                             <ul class="feats">
                                 <li v-for="f in features(p)" :key="f">{{ f }}</li>
                             </ul>
@@ -318,4 +324,5 @@ h2 { font-size: 18px; margin: 0; }
 .pack-ask { background: var(--paper, #f7f8fa); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .pack-ask p { margin: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.founding-note { background: #fdf1dc; border-radius: 6px; color: var(--warn-text); font-size: 13px; padding: 6px 10px; }
 </style>

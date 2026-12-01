@@ -47,7 +47,8 @@ function summary(status: BillingStatus, account: Account | null, payerName: stri
         youPay,
         specialPrice: account?.customPriceId && findPlan(account.customPlan) && account.customAmount
             ? { plan: account.customPlan as PlanKey, interval: account.customInterval as BillingInterval, amount: account.customAmount }
-            : null
+            : null,
+        freeDomain: freeDomainEligible(account)
     }
 }
 

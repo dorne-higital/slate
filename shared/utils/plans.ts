@@ -95,6 +95,8 @@ export interface BillingSummary {
     youPay: boolean
     /** A price agreed with Slate for this customer, used instead of the list price */
     specialPrice: { plan: PlanKey, interval: BillingInterval, amount: number } | null
+    /** On yearly Business/Studio and not had their free first-year domain yet */
+    freeDomain: boolean
 }
 
 export function limitsFor(status: BillingStatus, plan: PlanKey | null): PlanLimits {

@@ -8,6 +8,7 @@
  * Output is one JSON line: { portalConfig, webhookSecret? }. Progress goes to stderr.
  */
 import { EXTRA_SITE_LOOKUP, extraSitePrice, PAGE_PACK, PAGE_PACK_LOOKUP, pagePackPrice, PLANS, priceLookupKey } from '../shared/utils/plans.ts'
+import { FOUNDING, FOUNDING_COUPON } from '../shared/utils/offers.ts'
 
 const KEY = process.env.STRIPE_SECRET_KEY ?? process.env.NUXT_STRIPE_SECRET_KEY
 if (!KEY) throw new Error('STRIPE_SECRET_KEY is not set')
@@ -104,6 +105,19 @@ for (const plan of PLANS) {
         if (existing) await api('POST', `prices/${existing.id}`, { active: false })
         log(`  ${existing ? 'changed' : 'made'} price ${lookup}: £${amount / 100}`)
     }
+}
+
+// Founding customers: Business at £19 a month (£190 a year) for life, first FOUNDING.places to subscribe.
+// The app applies these at checkout while places last. Coupons can't be edited, so they're only made once.
+for (const interval of ['month', 'year'] as const) {
+    const id = FOUNDING_COUPON(interval)
+    if (await api('GET', `coupons/${id}`, {}, true)) continue
+    await api('POST', 'coupons', {
+        id, name: 'Founding customer', currency: 'gbp', duration: 'forever', max_redemptions: FOUNDING.places,
+        amount_off: interval === 'month' ? FOUNDING.monthlyOff : FOUNDING.yearlyOff,
+        applies_to: { products: [`slate_${FOUNDING.plan}`] }
+    })
+    log(`  made coupon ${id}: £${(interval === 'month' ? FOUNDING.monthlyOff : FOUNDING.yearlyOff) / 100} off forever`)
 }
 
 // Customer portal: change plan, card, details, cancel at period end, invoices

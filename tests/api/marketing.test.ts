@@ -225,4 +225,12 @@ describe('old addresses', () => {
         expect(b.status).toBe(301)
         expect((await c.get('/websites-for')).status).toBe(200)
     })
+
+    it('says how many founding customer places are left', async () => {
+        const r = await new Client().get('/api/public/founding')
+        expect(r.status).toBe(200)
+        expect(r.json.total).toBe(10)
+        expect(r.json.left).toBeGreaterThanOrEqual(0)
+        expect(r.json.left).toBeLessThanOrEqual(10)
+    })
 })

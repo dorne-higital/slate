@@ -29,6 +29,8 @@ const plans = PLANS
             <li>If a payment fails, we’ll email you and try again. If it still isn’t paid, your website may be paused until it is.</li>
             <li>Each plan has limits (pages, forms, people, storage) shown on our pricing table. If you reach one, you’ll be asked to change plan (or, for pages on Business, add extra pages) to go further.</li>
             <li>Special prices or discounts we agree with you apply as described when they’re given.</li>
+            <li>Founding customer offer: the first {{ FOUNDING.places }} customers to subscribe to Business pay {{ formatPence(foundingPrice('month')) }} a month or {{ formatPence(foundingPrice('year')) }} a year for as long as their Business subscription continues. It ends if you cancel or move to another plan.</li>
+            <li>Free domain: on a yearly Business or Studio plan, the first year of one .co.uk, .uk or .org.uk domain we register for you is free. It renews at the normal price after that, which we confirm with you first.</li>
         </ul>
 
         <h2>5. Cancelling and refunds</h2>

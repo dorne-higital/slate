@@ -2,19 +2,32 @@
 // Plan cards, straight from shared/utils/plans.ts. Shows monthly prices until someone picks yearly.
 defineProps<{ compact?: boolean }>()
 const yearly = ref(false)
-const cards = computed(() => PLANS.map(p => ({
-    key: p.key,
-    name: p.name,
-    tagline: p.tagline,
-    price: formatPence(yearly.value ? p.yearly : p.monthly),
-    per: yearly.value ? 'a year' : 'a month',
-    // A genuine comparison: what twelve monthly payments would cost
-    was: yearly.value ? formatPence(p.monthly * 12) : '',
-    yearlyPrice: formatPence(p.yearly),
-    twelveMonths: formatPence(p.monthly * 12),
-    features: planFeatures(p),
-    highlight: p.key === TRIAL_PLAN
-})))
+// Founding customers: Business at £19 a month while places last (counted from Stripe)
+const { data: founding } = useFetch('/api/public/founding', { key: 'founding', default: () => ({ total: FOUNDING.places, left: 0 }) })
+const freeDomainLine = 'Free .co.uk domain for the first year'
+const cards = computed(() => PLANS.map((p) => {
+    const interval: BillingInterval = yearly.value ? 'year' : 'month'
+    const list = yearly.value ? p.yearly : p.monthly
+    const isFounding = p.key === FOUNDING.plan && (founding.value?.left ?? 0) > 0
+    const freeDomain = p.key === 'business' || p.key === 'studio'
+    return {
+        key: p.key,
+        name: p.name,
+        tagline: p.tagline,
+        price: formatPence(isFounding ? foundingPrice(interval) : list),
+        per: yearly.value ? 'a year' : 'a month',
+        // Genuine comparisons only: the usual price (founding), or twelve monthly payments (yearly)
+        was: isFounding ? formatPence(list) : yearly.value ? formatPence(p.monthly * 12) : '',
+        founding: isFounding,
+        yearlyPrice: formatPence(isFounding ? foundingPrice('year') : p.yearly),
+        twelveMonths: formatPence(p.monthly * 12),
+        features: [
+            ...(freeDomain ? [yearly.value ? freeDomainLine : `${freeDomainLine} on yearly billing`] : []),
+            ...planFeatures(p)
+        ],
+        highlight: p.key === TRIAL_PLAN
+    }
+}))
 </script>
 
 <template>
@@ -29,7 +42,8 @@ const cards = computed(() => PLANS.map(p => ({
                 <h3>{{ c.name }}</h3>
                 <p class="tag">{{ c.tagline }}</p>
                 <p class="price"><s v-if="c.was" class="was"><span class="visually-hidden">Usually </span>{{ c.was }}</s> {{ c.price }} <span>{{ c.per }}</span></p>
-                <p v-if="c.was" class="note">Two months free: {{ c.was }} if you paid monthly</p>
+                <p v-if="c.founding" class="note founding"><b>Founding offer:</b> this price for as long as you stay. {{ founding?.left }} of {{ founding?.total }} places left.</p>
+                <p v-else-if="c.was" class="note">Two months free: {{ c.was }} if you paid monthly</p>
                 <p v-else class="note">Or <s><span class="visually-hidden">usually </span>{{ c.twelveMonths }}</s> {{ c.yearlyPrice }} a year, two months free</p>
                 <NuxtLink class="btn btn-xl" :class="c.highlight ? 'btn-lichen' : 'btn-dark'" to="/get-started">Get started</NuxtLink>
                 <ul v-if="!compact" class="feat">
@@ -48,6 +62,7 @@ const cards = computed(() => PLANS.map(p => ({
 .save { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 11.5px; font-weight: 800; margin-left: 6px; padding: 2px 8px; vertical-align: 1px; }
 .was { color: var(--text-muted); font-size: .55em; font-weight: 600; letter-spacing: 0; margin-right: 2px; text-decoration-thickness: 2px; }
 .note s { color: var(--text-muted); }
+.note.founding { background: #fdf1dc; border-radius: 6px; color: var(--warn-text); padding: 6px 10px; }
 .toggle button[aria-pressed='true'] { background: var(--white); box-shadow: 0 1px 3px rgb(46 52 69 / 18%); }
 .cards { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
 .cards > li { background: var(--white); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; padding: 28px; position: relative; }

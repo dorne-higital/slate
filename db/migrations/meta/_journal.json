@@ -218,6 +218,13 @@
       "when": 1796076266871,
       "tag": "0030_fine_the_liberteens",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796078218719,
+      "tag": "0031_clammy_liz_osborn",
+      "breakpoints": true
     }
   ]
 }

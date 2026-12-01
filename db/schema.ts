@@ -295,6 +295,8 @@ export const billingAccounts = pgTable('billing_accounts', {
     customPlan: text('custom_plan'),
     customInterval: text('custom_interval'),
     customAmount: integer('custom_amount'),
+    // Yearly Business/Studio: the free first-year domain has been given (one per account)
+    freeDomainUsedAt: timestamp('free_domain_used_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
@@ -328,6 +330,8 @@ export const domainOrders = pgTable('domain_orders', {
     status: text('status').$type<DomainOrderStatus>().notNull().default('pending_payment'),
     // True when Stripe was in test mode: nothing was bought from name.com
     simulated: boolean('simulated').notNull().default(true),
+    // The customer's free first year (yearly plan offer): Slate doesn't invoice them until the first renewal
+    freeFirstYear: boolean('free_first_year').notNull().default(false),
     // The domain's own Cloudflare zone, once its DNS has moved there from name.com
     cloudflareZoneId: text('cloudflare_zone_id'),
     // When Slate set up the owner's default email forwarding (everything @domain → their login email); null = not yet

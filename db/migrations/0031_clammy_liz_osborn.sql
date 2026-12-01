@@ -1,0 +1,2 @@
+ALTER TABLE "billing_accounts" ADD COLUMN "free_domain_used_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "domain_orders" ADD COLUMN "free_first_year" boolean DEFAULT false NOT NULL;

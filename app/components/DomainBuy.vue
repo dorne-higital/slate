@@ -4,8 +4,12 @@
 const props = defineProps<{ siteId: string, canBuy: boolean, canSearch?: boolean, suggestion?: string, autoSearch?: boolean }>()
 const route = useRoute()
 
-interface Order { id: string, domain: string, price: number, status: DomainOrderStatus, simulated: boolean, expiresAt: string | null, createdAt: string, canForward?: boolean }
+interface Order { id: string, domain: string, price: number, freeFirstYear?: boolean, status: DomainOrderStatus, simulated: boolean, expiresAt: string | null, createdAt: string, canForward?: boolean }
 
+// Yearly Business/Studio: the site's payer gets their first UK domain free for a year
+const { data: siteInfo } = useAsyncData(`site-billing-${props.siteId}`, () => $fetch<{ billing: BillingSummary }>(`/api/sites/${props.siteId}`), { server: false, lazy: true })
+const freeDomain = computed(() => !!siteInfo.value?.billing.freeDomain)
+const freeEndings = FREE_DOMAIN_ENDINGS.map(e => `.${e}`).join(', ').replace(/, ([^,]*)$/, ' or $1')
 const query = ref(props.suggestion ?? '')
 const results = ref<DomainOption[] | null>(null)
 const simulated = ref(false)
@@ -117,7 +121,9 @@ const statusText: Record<DomainOrderStatus, string> = {
     <section class="panel buy" aria-labelledby="buy-h">
         <h2 id="buy-h">{{ canSearch ? 'Buy a domain' : 'Need a new domain?' }}</h2>
         <p v-if="!canSearch" class="muted big">We get domains for you. A new domain costs extra, from {{ formatPence(Math.min(...Object.values(DOMAIN_PRICES))) }} a year on top of your plan, and we confirm the price with you before buying. Tell us the name you’d like in <NuxtLink :to="`/sites/${siteId}/support`">Support</NuxtLink> and we’ll register it, connect it to this site with HTTPS, and switch on email forwarding.</p>
+        <p v-if="freeDomain && !canSearch" class="free-note"><b>Your first domain is free for a year.</b> Your yearly plan includes a {{ freeEndings }} domain, free for the first year. Tell us the name you’d like in Support.</p>
         <template v-if="canSearch">
+        <p v-if="freeDomain" class="free-note"><b>Free first year:</b> this site’s owner is on a yearly plan, so their first {{ freeEndings }} domain is free for a year. Don’t invoice them for it until it renews. It’s marked on the order.</p>
         <p class="muted big">Slate admins only. Registered and paid for by you on Slate’s behalf, connected to this site with HTTPS, and email for the domain forwards to the site’s owner. Renews every year until cancelled.</p>
         <form class="row" @submit.prevent="search">
             <label class="visually-hidden" for="buy-q">Domain you’d like</label>
@@ -145,6 +151,7 @@ const statusText: Record<DomainOrderStatus, string> = {
                 <li v-for="o in orders" :key="o.id">
                     <span class="dn">{{ o.domain }}</span>
                     <span class="tag" :class="o.status">{{ statusText[o.status] }}<template v-if="o.simulated"> (test)</template></span>
+                    <span v-if="o.freeFirstYear" class="tag free">Free first year</span>
                     <span v-if="o.status === 'active' && o.expiresAt" class="muted small">Renews {{ new Date(o.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }} · {{ formatPence(o.price) }}</span>
                     <span v-else-if="o.status === 'failed'" class="muted small">You’ve paid and we’re on it. We’ll finish setting it up and let you know.</span>
                     <button v-if="canBuy && o.canForward" class="btn btn-ghost btn-sm" type="button" :aria-expanded="!!fwd[o.id]?.open" @click="toggleForwarding(o.id)">Email forwarding</button>
@@ -223,4 +230,6 @@ h2 { font-size: 18px; margin: 0; }
 .danger { color: var(--danger); }
 .sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; width: 1px; }
 .code-row code { background: var(--white); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line); font-size: 15px; overflow-wrap: anywhere; padding: 6px 10px; user-select: all; }
+.free-note { background: #e7f3ec; border-radius: 8px; color: var(--ok-text); margin: 0; padding: 12px 14px; }
+.tag.free { background: #e7f3ec; color: var(--ok-text); }
 </style>

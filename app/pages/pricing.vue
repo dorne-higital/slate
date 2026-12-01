@@ -7,6 +7,8 @@ const faqs: FaqItem[] = [
     { q: 'Can I change plans later?', a: 'Yes. Move up or down from the Billing page whenever you like.' },
     { q: 'Is there a contract or a cancellation fee?', a: 'No. Cancel from your dashboard at any time. Your site stays online until the end of the period you’ve paid for, and you can download everything first.' },
     { q: 'Do your prices include VAT?', a: 'Slate isn’t registered for VAT, so no VAT is added. The price you see is the price you pay.' },
+    { q: 'What is the founding customer offer?', a: `Our first ${FOUNDING.places} customers get the Business plan for ${formatPence(foundingPrice('month'))} a month instead of ${formatPence(findPlan('business')!.monthly)} (or ${formatPence(foundingPrice('year'))} a year instead of ${formatPence(findPlan('business')!.yearly)}), for as long as they stay on Business. It’s applied automatically when you choose Business, while places last.` },
+    { q: 'Do I get a free domain?', a: 'Yes, on yearly Business and Studio plans: we register a .co.uk, .uk or .org.uk for you and the first year is free. After that it renews at the normal yearly price, which we confirm with you first. One free domain per account.' },
     { q: 'How much does a domain cost?', a: `A new domain costs extra, on top of your plan: from around ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, depending on the ending. Prices are set by the domain registries and can change, so we confirm the exact price before buying. Connecting a domain you already own is free.` },
     { q: 'How do I pay?', a: 'By card, through Stripe. Your receipts and invoices are in the Billing page.' }
 ]
@@ -83,6 +85,7 @@ const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address',
                         <thead><tr><th scope="col">Ending</th><th scope="col">Estimated per year</th></tr></thead>
                         <tbody><tr v-for="d in domains" :key="d.tld"><td>{{ d.tld }}</td><td>around {{ d.price }}</td></tr></tbody>
                     </table>
+                    <p class="note"><b>Free for the first year</b> on yearly Business and Studio plans (.co.uk, .uk or .org.uk).</p>
                     <p class="note">These are estimates. Domain prices are set by the registries and can change, so we always confirm the exact price with you before buying.</p>
                 </div>
             </div>

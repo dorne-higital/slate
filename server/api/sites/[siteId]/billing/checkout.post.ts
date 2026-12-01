@@ -28,6 +28,8 @@ export default defineEventHandler(async (event) => {
     const prices = special ? { data: [{ id: special }] } : await stripe<{ data: { id: string }[] }>('GET', 'prices', { lookup_keys: [priceLookupKey(plan!, interval)], active: true })
     if (!prices.data[0]) throw createError({ statusCode: 503, statusMessage: 'That plan isn’t available right now. Please try again later.' })
 
+    // Founding customers: Business at £19 a month while places last, applied for them (Stripe allows a coupon or a code box, not both)
+    const founding = !special && plan === FOUNDING.plan && await foundingPlacesLeft() > 0
     const session = await stripe('POST', 'checkout/sessions', {
         mode: 'subscription',
         customer: customerId,
@@ -37,7 +39,7 @@ export default defineEventHandler(async (event) => {
         customer_update: { name: 'auto', address: 'auto' },
         billing_address_collection: 'auto',
         tax_id_collection: { enabled: true },
-        allow_promotion_codes: true,
+        ...(founding ? { discounts: [{ coupon: FOUNDING_COUPON(interval!) }] } : { allow_promotion_codes: true }),
         // A 100%-off code needs no card
         payment_method_collection: 'if_required',
         success_url: appUrl(`/sites/${siteId}/billing?done=1`),

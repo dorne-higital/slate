@@ -5,7 +5,7 @@ const { me } = useMe()
 if (me.value && !me.value.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
 useHead({ title: 'Domains · Slate admin' })
 
-interface AdminOrder { id: string, domain: string, price: number, status: DomainOrderStatus, simulated: boolean, error: string | null, expiresAt: string | null, createdAt: string, updatedAt: string, siteId: string | null, site: string | null, owner: string | null, email: string | null, onCloudflare: boolean }
+interface AdminOrder { id: string, domain: string, price: number, freeFirstYear?: boolean, status: DomainOrderStatus, simulated: boolean, error: string | null, expiresAt: string | null, createdAt: string, updatedAt: string, siteId: string | null, site: string | null, owner: string | null, email: string | null, onCloudflare: boolean }
 const { data: orders, refresh } = await useAsyncData('admin-domains', () => useRequestFetch()<AdminOrder[]>('/api/admin/domains'), { default: () => [] })
 const failed = computed(() => orders.value.filter(o => o.status === 'failed'))
 const others = computed(() => orders.value.filter(o => o.status !== 'failed'))
@@ -74,7 +74,7 @@ async function act(o: AdminOrder, action: 'retry' | 'done' | 'move-dns') {
                     <li v-for="o in others" :key="o.id">
                         <div class="what">
                             <b>{{ o.domain }}</b>
-                            <span class="muted small">{{ o.site ?? 'No site' }} · {{ o.owner ?? 'Unknown' }} · bought {{ day(o.createdAt) }}<template v-if="o.expiresAt"> · renews {{ day(o.expiresAt) }}</template> · {{ formatPence(o.price) }} a year</span>
+                            <span class="muted small">{{ o.site ?? 'No site' }} · {{ o.owner ?? 'Unknown' }} · bought {{ day(o.createdAt) }}<template v-if="o.expiresAt"> · renews {{ day(o.expiresAt) }}</template> · {{ formatPence(o.price) }} a year<template v-if="o.freeFirstYear"> · <b class="free">free first year, don’t invoice until renewal</b></template></span>
                         </div>
                         <span class="tag-row">
                             <button v-if="!o.simulated && !o.onCloudflare && (o.status === 'active' || o.status === 'cancelled')" class="btn btn-ghost btn-sm" type="button" :disabled="!!busy" title="So the bare domain redirects to www with HTTPS" @click="act(o, 'move-dns')">{{ busy === o.id ? 'Moving…' : 'Move DNS to Cloudflare' }}</button>
@@ -110,4 +110,5 @@ h2 { align-items: center; display: flex; font-size: 17px; gap: 8px; margin: 0; p
 .tag.active { background: #e8f3ec; color: var(--ok-text); }
 .empty { padding: 16px 20px; }
 .ok-box { background: #e8f3ec; border-radius: var(--radius); color: var(--ok-text); margin: 0; padding: 10px 14px; }
+.free { color: var(--ok-text); }
 </style>
