@@ -1,11 +1,13 @@
 <script setup lang="ts">
+// Resolved here, not in the template: there it renders a dead <nuxtlink> tag
+const nuxtLink = resolveComponent('NuxtLink')
 defineProps<{ post: { title: string, slug: string, summary: string, coverImage: string | null, publishedAt: string, category: { name: string } | null }, preview?: boolean }>()
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
 <template>
     <article class="card">
-        <component :is="preview ? 'span' : resolveComponent('NuxtLink')" :to="`/blog/${post.slug}`" class="link">
+        <component :is="preview ? 'span' : nuxtLink" :to="`/blog/${post.slug}`" class="link">
             <img v-if="post.coverImage" :src="post.coverImage" alt="" class="cover" loading="lazy">
             <span v-else class="cover blank" aria-hidden="true" />
             <span class="meta">{{ date(post.publishedAt) }}<template v-if="post.category"> · {{ post.category.name }}</template></span>

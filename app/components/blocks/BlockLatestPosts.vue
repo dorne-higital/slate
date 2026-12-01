@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Resolved here, not in the template: there it renders a dead <nuxtlink> tag
+const nuxtLink = resolveComponent('NuxtLink')
 const props = defineProps<{ eyebrow?: string, heading?: string, count?: string }>()
 const posts = inject<Ref<PostCardData[]>>('sitePosts', ref([]))
 const preview = inject<boolean>('blockPreview', false)
@@ -12,7 +14,7 @@ interface PostCardData { title: string, slug: string, summary: string, coverImag
         <div class="blk-inner">
             <div class="top">
                 <BlockHeading :eyebrow="eyebrow" :heading="heading" />
-                <component :is="preview ? 'span' : resolveComponent('NuxtLink')" to="/blog" class="all">All posts</component>
+                <component :is="preview ? 'span' : nuxtLink" to="/blog" class="all">All posts</component>
             </div>
             <div v-if="shown.length" class="grid">
                 <PostCard v-for="p in shown" :key="p.slug" :post="p" :preview="preview" />

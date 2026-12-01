@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // A client site's header. `preview` turns links inert (used inside the editor, theme and layout previews).
 // Style comes from the theme: standard (name left, links right), centred, or mega (wide dropdown panels).
+// Resolved here, not in the template: there it renders a dead <nuxtlink> tag
+const nuxtLink = resolveComponent('NuxtLink')
 const props = defineProps<{ name: string, items: MenuItem[], preview?: boolean, compact?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null }>()
 const tree = computed(() => menuTree(props.items))
 const open = ref(false)
@@ -28,7 +30,7 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 <template>
     <header class="sh" :class="[`style-${t.headerStyle}`, { sticky: t.headerSticky && !preview, glass: t.headerGlass, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
         <div class="sh-bar">
-            <component :is="preview ? 'span' : resolveComponent('NuxtLink')" to="/" class="sh-name" :aria-label="logo ? name : undefined">
+            <component :is="preview ? 'span' : nuxtLink" to="/" class="sh-name" :aria-label="logo ? name : undefined">
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
                 <template v-else>{{ name }}</template>
             </component>

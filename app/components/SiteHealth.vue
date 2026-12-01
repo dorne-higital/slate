@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Site health on Overview: a score, then the things to fix (most important first), each with a link to fix it.
+// Resolved here, not in the template: there it renders a dead <nuxtlink> tag
+const nuxtLink = resolveComponent('NuxtLink')
 const props = defineProps<{ siteId: string }>()
 interface Item { label: string, sub?: string, to?: string, image?: string }
 interface Check { key: string, ok: boolean, level: 'high' | 'medium' | 'low', title: string, okTitle: string, detail: string, to: string, fixLabel: string, items?: Item[], count?: number }
@@ -70,7 +72,7 @@ const C = 2 * Math.PI * 26
                     <ul v-if="c.items?.length" class="items">
                         <li v-for="(i, n) in shown(c)" :key="n">
                             <img v-if="i.image" :src="i.image" alt="" class="thumb" loading="lazy" @error="($event.target as HTMLImageElement).style.visibility = 'hidden'">
-                            <component :is="i.to ? resolveComponent('NuxtLink') : 'span'" class="item" :to="i.to ? `/sites/${siteId}${i.to}` : undefined">
+                            <component :is="i.to ? nuxtLink : 'span'" class="item" :to="i.to ? `/sites/${siteId}${i.to}` : undefined">
                                 <span class="i-label">{{ i.label }}</span>
                                 <span v-if="i.sub" class="i-sub">{{ i.sub }}</span>
                             </component>
