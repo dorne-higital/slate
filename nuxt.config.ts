@@ -1,5 +1,6 @@
 // Slate: one Nuxt app, deployed as a single Cloudflare Worker.
 // Runtime config is filled from NUXT_* env vars (.env locally, Worker secrets in production).
+import { fileURLToPath } from 'node:url'
 import { buildHelpIndex } from './scripts/help-index.mjs'
 
 export default defineNuxtConfig({
@@ -21,6 +22,9 @@ export default defineNuxtConfig({
     components: [{ path: '~/components', pathPrefix: false }],
 
     app: {
+        // Build files live in /_app/ (was /_nuxt/). Moved on 1 Dec 2026 so browsers that had cached a "not found" for a
+        // /_nuxt/ file for a year (during a deploy, before server/entry/cloudflare.ts) ask for fresh paths.
+        buildAssetsDir: '/_app/',
         head: {
             htmlAttrs: { lang: 'en-GB' },
             // Slate's own font is served from slatecms.co.uk (@fontsource-variable, in css below), not Google Fonts:
@@ -86,6 +90,8 @@ export default defineNuxtConfig({
     $production: {
         nitro: {
             preset: 'cloudflare_module',
+            // Nitro's entry, plus: a build file missing mid-deploy isn't cached by browsers (see the file)
+            entry: fileURLToPath(new URL('./server/entry/cloudflare.ts', import.meta.url)),
             cloudflare: { nodeCompat: true },
             storage: { media: { driver: 'cloudflare-r2-binding', binding: 'MEDIA' }, backups: { driver: 'cloudflare-r2-binding', binding: 'MEDIA', base: '_backups' } }
         }

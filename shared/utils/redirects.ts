@@ -2,7 +2,7 @@
  * Redirects: an old address on the site sends visitors to a new one. Old addresses are matched
  * ignoring case, a trailing slash and anything after "?" or "#". A page that exists always wins.
  */
-const RESERVED = /^\/(api|_nuxt|media|\.well-known|_404|_offline)(\/|$)|^\/(sitemap\.xml|robots\.txt|indexnow-key\.txt|favicon\.ico|get-app)$/i
+const RESERVED = /^\/(api|_app|_nuxt|media|\.well-known|_404|_offline)(\/|$)|^\/(sitemap\.xml|robots\.txt|indexnow-key\.txt|favicon\.ico|get-app)$/i
 
 /** The form an old address is stored and looked up in. */
 export function redirectKey(path: string) {

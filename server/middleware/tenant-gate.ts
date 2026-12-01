@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     const host = getRequestHost(event, { xForwardedHost: true }) || ''
     if (!host || isAppHost(host, useRuntimeConfig().public.appHost)) return
     if (!useRuntimeConfig().databaseUrl) return
-    if (event.path.startsWith('/_nuxt/')) return
+    if (event.path.startsWith(useRuntimeConfig().app.buildAssetsDir)) return
 
     const site = await resolveTenant(event)
     if (!site) return
