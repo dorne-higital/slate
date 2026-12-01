@@ -42,7 +42,7 @@ function update() {
                 <div class="blk-head">
                     <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
                     <h2 v-if="heading">{{ heading }}</h2>
-                    <p v-if="intro" class="blk-muted">{{ intro }}</p>
+                    <RichText :text="intro" :full="false" class="blk-muted" />
                 </div>
                 <div v-if="list.length > 1" class="arrows">
                     <button type="button" class="arrow" :aria-controls="uid" aria-label="Previous picture" :disabled="current === 0" @click="go(current - 1)">

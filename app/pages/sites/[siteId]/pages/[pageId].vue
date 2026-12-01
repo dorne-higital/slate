@@ -302,7 +302,7 @@ async function createPage() {
 
 function onKey(e: KeyboardEvent) {
     const target = e.target as HTMLElement
-    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable
     if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey && !typing) {
         e.preventDefault()
         undo()

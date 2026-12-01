@@ -10,7 +10,7 @@ const look = computed(() => choice('cta', 'style', props.style))
                 <div class="words">
                     <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
                     <h2>{{ heading }}</h2>
-                    <p v-if="text" class="text">{{ text }}</p>
+                    <RichText :text="text" :full="false" class="text" />
                 </div>
                 <a v-if="buttonLabel" class="blk-btn" :class="{ outline: look === 'row' }" :href="buttonUrl || '#'">{{ buttonLabel }}</a>
             </div>
@@ -21,7 +21,7 @@ const look = computed(() => choice('cta', 'style', props.style))
 <style scoped>
 .box { align-items: center; display: flex; flex-direction: column; gap: 18px; text-align: center; }
 .words { align-items: center; display: flex; flex-direction: column; gap: 18px; }
-.text { max-width: 36em; opacity: .9; }
+:deep(.text) { max-width: 36em; opacity: .9; }
 .box .blk-btn { align-self: center; }
 .c-band { background: var(--site-dark); color: var(--site-on-dark); }
 .c-band h2, .c-band .blk-eyebrow { color: var(--site-on-dark); }

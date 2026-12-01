@@ -46,6 +46,15 @@
 
 /* A small heading inside some text ("## Repairs") */
 .blk .blk-h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4vw, 28px); font-weight: var(--site-heading-weight, 700); line-height: 1.2; margin: 6px 0 -6px; }
+/* Formatted text (RichText): a smaller heading, lists and links typed into a text box */
+.blk .blk-h4 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(18px, 1.9vw, 21px); font-weight: var(--site-heading-weight, 700); line-height: 1.25; margin: 4px 0 -8px; }
+.blk .rich-list { display: flex; flex-direction: column; font-size: 17px; gap: 6px; line-height: 1.65; margin: 0; max-width: 40em; padding-left: 1.3em; }
+.blk .centre .rich-list { list-style-position: inside; padding-left: 0; }
+.blk span.rich-p { display: block; }
+.blk span.rich-p + span.rich-p { margin-top: .6em; }
+.blk .rich-a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.blk .rich-a:hover { opacity: .75; }
+.blk strong { color: inherit; font-weight: 700; }
 /* A button shown as an underlined link ("Learn more") */
 .blk-link { align-self: flex-start; border-bottom: 1.5px solid currentcolor; color: var(--site-heading); font-weight: 500; padding-bottom: 3px; text-decoration: none; text-transform: var(--site-button-case, none); }
 .blk-link:hover { opacity: .75; }

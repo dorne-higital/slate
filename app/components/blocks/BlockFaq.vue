@@ -9,7 +9,7 @@ defineProps<{ eyebrow?: string, heading?: string, items?: { question?: string, a
             <div class="list">
                 <details v-for="(item, i) in items" :key="i">
                     <summary>{{ item.question }}</summary>
-                    <p v-for="(p, j) in paragraphs(item.answer)" :key="j" class="blk-muted">{{ p }}</p>
+                    <RichText :text="item.answer" class="blk-muted" />
                 </details>
             </div>
         </div>
@@ -22,5 +22,5 @@ defineProps<{ eyebrow?: string, heading?: string, items?: { question?: string, a
 details { border-bottom: 1px solid color-mix(in srgb, currentcolor 15%, transparent); }
 /* The padding sits on the summary so the whole row is tappable */
 summary { cursor: pointer; font-size: 18px; font-weight: 700; padding: 18px 0; }
-details p { margin: -6px 0 18px; }
+details :deep(.rich-p), details :deep(.rich-list) { margin: -6px 0 18px; }
 </style>

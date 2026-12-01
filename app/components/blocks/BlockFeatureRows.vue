@@ -5,7 +5,6 @@ const frame = computed(() => choice('featureRows', 'frame', props.frame))
 const leftFirst = computed(() => choice('featureRows', 'firstSide', props.firstSide) === 'left')
 const rows = computed(() => (props.items ?? []).map((r, i) => ({
     ...r,
-    paras: (r.text ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean),
     tickList: (r.ticks ?? '').split('\n').map(t => t.trim()).filter(Boolean),
     flip: (i % 2 === 1) === leftFirst.value
 })))
@@ -21,7 +20,7 @@ const rows = computed(() => (props.items ?? []).map((r, i) => ({
                 <div class="words">
                     <p v-if="r.label" class="blk-eyebrow">{{ r.label }}</p>
                     <h2 v-if="r.title">{{ r.title }}</h2>
-                    <p v-for="(p, j) in r.paras" :key="j" class="blk-muted">{{ p }}</p>
+                    <RichText :text="r.text" :full="false" class="blk-muted" />
                     <ul v-if="r.tickList.length" class="ticks">
                         <li v-for="(t, j) in r.tickList" :key="j"><span class="tick" aria-hidden="true">✓</span>{{ t }}</li>
                     </ul>

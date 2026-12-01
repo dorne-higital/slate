@@ -10,7 +10,7 @@ defineProps<{ eyebrow?: string, heading?: string, intro?: string, items?: { titl
                 <li v-for="(s, i) in items" :key="i">
                     <span class="n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
                     <b>{{ s.title }}</b>
-                    <span class="blk-muted">{{ s.text }}</span>
+                    <RichText :text="s.text" :full="false" as="span" class="blk-muted" />
                 </li>
             </ol>
         </div>

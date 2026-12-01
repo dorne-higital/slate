@@ -14,7 +14,7 @@ const frame = computed(() => choice('showcaseCta', 'frame', props.frame))
                 <div class="words">
                     <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
                     <h2>{{ heading }}</h2>
-                    <p v-if="text" class="lead">{{ text }}</p>
+                    <RichText :text="text" :full="false" class="lead" />
                     <ShowcaseButtons
                         :kind="buttonStyle" :button-label="buttonLabel" :button-url="buttonUrl" :button2-label="button2Label" :button2-url="button2Url"
                         :qr="qr" inverse
@@ -31,8 +31,8 @@ const frame = computed(() => choice('showcaseCta', 'frame', props.frame))
 .cta-panel.has-pic { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); padding-bottom: 0; }
 .words { display: flex; flex-direction: column; gap: 18px; padding-bottom: 0; }
 .has-pic .words { padding-bottom: 56px; }
-.cta-panel h2, .cta-panel .lead, .cta-panel .blk-eyebrow { color: var(--site-primary-text); }
-.lead { font-size: 18px; }
+.cta-panel h2, .cta-panel :deep(.lead), .cta-panel .blk-eyebrow { color: var(--site-primary-text); }
+:deep(.lead) { font-size: 18px; }
 .pic { align-self: end; display: flex; justify-content: center; margin-bottom: -70px; }
 .f-phone .pic :deep(.sf) { max-width: 230px; }
 .f-browser .pic, .f-photo .pic, .f-plain .pic { margin-bottom: -30px; }

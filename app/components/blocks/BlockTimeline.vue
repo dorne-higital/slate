@@ -11,7 +11,7 @@ defineProps<{ eyebrow?: string, heading?: string, items?: { when?: string, title
                     <span class="when">{{ e.when }}</span>
                     <div class="what">
                         <b>{{ e.title }}</b>
-                        <p v-if="e.text" class="blk-muted">{{ e.text }}</p>
+                        <RichText :text="e.text" :full="false" class="blk-muted" />
                     </div>
                 </li>
             </ol>

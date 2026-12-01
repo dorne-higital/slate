@@ -11,7 +11,7 @@ const cols = computed(() => Number(choice('services', 'columns', props.columns))
                 <li v-for="(item, i) in items" :key="i" class="card">
                     <img v-if="item.icon" :src="item.icon" alt="" class="icon" loading="lazy">
                     <b>{{ item.title }}</b>
-                    <span>{{ item.text }}</span>
+                    <RichText :text="item.text" :full="false" as="span" class="desc" />
                 </li>
             </ul>
         </div>
@@ -23,7 +23,7 @@ const cols = computed(() => Number(choice('services', 'columns', props.columns))
 .card { background: var(--site-bg); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 8px; padding: 24px; }
 .icon { height: 48px; margin-bottom: 6px; object-fit: contain; width: 48px; }
 .card b { font-size: 19px; }
-.card span { color: var(--site-muted); line-height: 1.55; }
+.card :deep(.desc) { color: var(--site-muted); line-height: 1.55; }
 @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

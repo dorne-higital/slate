@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One editable field of a block (or of one item in a block's list): text, long text, link,
+// One editable field of a block (or of one item in a block's list): text, long text, formatted text, link,
 // image (with the media picker), choice, or form.
 import type { BlockField } from '#shared/utils/blockTypes'
 
@@ -25,8 +25,9 @@ const categories = computed(() => {
 
 <template>
     <div class="field">
-        <label :for="id">{{ field.label }}</label>
-        <textarea v-if="field.kind === 'textarea'" :id="id" class="inp" rows="4" :value="val" @input="emit('input', read($event))" />
+        <label :id="`${id}-label`" :for="field.kind === 'rich' ? undefined : id">{{ field.label }}</label>
+        <RichEditor v-if="field.kind === 'rich'" :id="id" :model-value="val" :full="!!field.full" :label="field.label" :min-height="field.full ? 160 : 72" @update:model-value="emit('input', $event)" />
+        <textarea v-else-if="field.kind === 'textarea'" :id="id" class="inp" rows="4" :value="val" @input="emit('input', read($event))" />
         <select v-else-if="field.kind === 'select'" :id="id" class="inp" :value="val" @change="emit('input', read($event))">
             <option v-for="o in field.options" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>

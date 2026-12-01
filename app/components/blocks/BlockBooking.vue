@@ -9,7 +9,7 @@ const src = computed(() => integrations.value.calendly ? `${integrations.value.c
     <section class="blk">
         <div class="blk-inner">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
-            <p v-if="intro" class="blk-muted">{{ intro }}</p>
+            <RichText :text="intro" :full="false" class="blk-muted" />
             <div v-if="preview" class="placeholder">
                 {{ integrations.calendly ? `Your Calendly calendar (${integrations.calendly.replace('https://', '')}) shows here.` : 'Connect Calendly in Integrations to show your booking calendar here.' }}
             </div>

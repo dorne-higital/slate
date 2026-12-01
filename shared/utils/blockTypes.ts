@@ -10,7 +10,7 @@ import { cleanMediaCategory } from './portfolio'
  * New fields on an existing block must keep old pages working: components treat missing props as defaults.
  */
 /** 'foodMenu' picks one of the site's food menus (empty = all); 'mediaCategory' one of its picture categories */
-export type FieldKind = 'text' | 'textarea' | 'url' | 'image' | 'form' | 'select' | 'foodMenu' | 'mediaCategory'
+export type FieldKind = 'text' | 'textarea' | 'rich' | 'url' | 'image' | 'form' | 'select' | 'foodMenu' | 'mediaCategory'
 
 export interface BlockField {
     key: string
@@ -18,6 +18,8 @@ export interface BlockField {
     kind: FieldKind
     help?: string
     max?: number
+    /** For kind 'rich': headings and lists as well as bold, italics and links (else just those three) */
+    full?: boolean
     /** For kind 'select': the choices; the first is the default */
     options?: { value: string, label: string }[]
 }
@@ -40,8 +42,8 @@ export interface BlockType {
 const opts = (...pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }))
 const eyebrow: BlockField = { key: 'eyebrow', label: 'Label above the heading', kind: 'text', help: 'Optional. A short word or two, like “Recent work”.', max: 60 }
 const heading: BlockField = { key: 'heading', label: 'Heading', kind: 'text', max: 160 }
-const intro: BlockField = { key: 'intro', label: 'Intro', kind: 'textarea', max: 600 }
-const body: BlockField = { key: 'body', label: 'Text', kind: 'textarea', help: 'Leave a blank line between paragraphs. Start one with ## for a small heading, like “## Repairs”.', max: 8000 }
+const intro: BlockField = { key: 'intro', label: 'Intro', kind: 'rich', max: 900 }
+const body: BlockField = { key: 'body', label: 'Text', kind: 'rich', full: true, max: 10000 }
 const buttonLabel: BlockField = { key: 'buttonLabel', label: 'Button text', kind: 'text', help: 'Leave empty for no button.', max: 60 }
 const buttonUrl: BlockField = { key: 'buttonUrl', label: 'Button goes to', kind: 'url', help: 'A page like /get-a-quote, or a full web address.', max: 500 }
 const button2Label: BlockField = { key: 'button2Label', label: 'Second button text', kind: 'text', help: 'Optional, shown as an outline button.', max: 60 }
@@ -72,7 +74,7 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'Big heading at the top of a page, with buttons and an optional picture',
         fields: [
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo']) },
-            eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 600 }, buttonLabel, buttonUrl, button2Label, button2Url,
+            eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 }, buttonLabel, buttonUrl, button2Label, button2Url,
             image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
             { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'For words over a photo: a stronger overlay makes the words easier to read.' },
             { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour']) },
@@ -87,7 +89,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Headers and banners',
         name: 'Call to action',
         desc: 'A band that asks people to get in touch',
-        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 400 }, buttonLabel, buttonUrl],
+        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl],
         defaults: { style: 'band', eyebrow: '', heading: 'Ready to start?', text: '', buttonLabel: 'Get in touch', buttonUrl: '' }
     },
     {
@@ -109,7 +111,7 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['split', 'Words and picture side by side'], ['centred', 'Centred, pictures below'], ['band', 'Coloured band, tilted pictures']) },
             { key: 'height', label: 'Height', kind: 'select', options: opts(['auto', 'Fit the content'], ['screen', 'Fill the screen']), help: 'Fill the screen makes it at least as tall as the visitor’s screen.' },
-            frame, image('logoUrl', 'Small logo or app icon (optional)'), eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 600 },
+            frame, image('logoUrl', 'Small logo or app icon (optional)'), eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 },
             ...showcaseButtons,
             { key: 'rating', label: 'Star rating (optional)', kind: 'text', help: 'e.g. 4.8. Only use a real figure.', max: 4 },
             { key: 'ratingText', label: 'Next to the stars', kind: 'text', help: 'e.g. from 1,200 App Store reviews', max: 80 },
@@ -123,7 +125,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Showcase',
         name: 'Buttons',
         desc: 'A short heading with buttons or store badges, and an optional QR code',
-        fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['centre', 'Centre'], ['left', 'Left']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 400 }, ...showcaseButtons],
+        fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['centre', 'Centre'], ['left', 'Left']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, ...showcaseButtons],
         defaults: { align: 'centre', eyebrow: '', heading: 'Get the app', text: '', buttonStyle: 'stores', buttonLabel: '', buttonUrl: '', button2Label: '', button2Url: '', qr: 'yes' }
     },
     {
@@ -141,7 +143,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Feature rows',
         desc: 'A picture and words for each feature, swapping sides as you scroll',
         fields: [frame, { key: 'firstSide', label: 'First picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) }],
-        items: { label: 'Feature', max: 8, fields: [{ key: 'label', label: 'Label above the heading', kind: 'text', max: 60 }, { key: 'title', label: 'Heading', kind: 'text', max: 120 }, { key: 'text', label: 'Text', kind: 'textarea', max: 800 }, { key: 'ticks', label: 'Tick list', kind: 'textarea', help: 'Optional. One point per line.', max: 1000 }, image('imageUrl', 'Picture'), alt(), { key: 'buttonLabel', label: 'Button text (optional)', kind: 'text', max: 60 }, { key: 'buttonUrl', label: 'Button goes to', kind: 'url', max: 500 }] },
+        items: { label: 'Feature', max: 8, fields: [{ key: 'label', label: 'Label above the heading', kind: 'text', max: 60 }, { key: 'title', label: 'Heading', kind: 'text', max: 120 }, { key: 'text', label: 'Text', kind: 'rich', max: 1200 }, { key: 'ticks', label: 'Tick list', kind: 'textarea', help: 'Optional. One point per line.', max: 1000 }, image('imageUrl', 'Picture'), alt(), { key: 'buttonLabel', label: 'Button text (optional)', kind: 'text', max: 60 }, { key: 'buttonUrl', label: 'Button goes to', kind: 'url', max: 500 }] },
         defaults: { frame: 'phone', firstSide: 'left', items: [{ label: '', title: 'What the first feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }, { label: '', title: 'What the second feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }] }
     },
     {
@@ -150,7 +152,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Feature grid',
         desc: 'Features as cards with an icon each',
         fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards']) }],
-        items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'textarea', max: 300 }] },
+        items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'rich', max: 450 }] },
         defaults: { eyebrow: '', heading: 'Everything you need', intro: '', columns: '3', style: 'cards', items: [{ icon: 'bolt', title: 'Fast', text: 'A line about it.' }, { icon: 'heart', title: 'Friendly', text: 'A line about it.' }, { icon: 'shield', title: 'Safe', text: 'A line about it.' }] }
     },
     {
@@ -158,7 +160,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Showcase',
         name: 'Call to action with picture',
         desc: 'A coloured panel with buttons or store badges and a picture peeking up',
-        fields: [eyebrow, heading, { key: 'text', label: 'Text', kind: 'textarea', max: 400 }, ...showcaseButtons, frame, image('imageUrl', 'Picture'), alt()],
+        fields: [eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, ...showcaseButtons, frame, image('imageUrl', 'Picture'), alt()],
         defaults: { eyebrow: '', heading: 'Ready to get started?', text: 'One line that gives one last reason to act now.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', frame: 'phone', imageUrl: '', imageAlt: '' }
     },
 
@@ -281,7 +283,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Services',
         desc: 'A grid of things you offer',
         fields: [eyebrow, heading, intro, columns],
-        items: { label: 'Service', max: 12, fields: [{ key: 'title', label: 'Name', kind: 'text', max: 100 }, { key: 'text', label: 'Description', kind: 'textarea', max: 400 }, image('icon', 'Icon or picture (optional)')] },
+        items: { label: 'Service', max: 12, fields: [{ key: 'title', label: 'Name', kind: 'text', max: 100 }, { key: 'text', label: 'Description', kind: 'rich', max: 600 }, image('icon', 'Icon or picture (optional)')] },
         defaults: {
             eyebrow: '', heading: 'What we do', intro: '', columns: '3',
             items: [
@@ -297,7 +299,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Steps',
         desc: 'How you work, as numbered steps',
         fields: [eyebrow, heading, intro],
-        items: { label: 'Step', max: 8, fields: [{ key: 'title', label: 'Step', kind: 'text', max: 100 }, { key: 'text', label: 'What happens', kind: 'textarea', max: 400 }] },
+        items: { label: 'Step', max: 8, fields: [{ key: 'title', label: 'Step', kind: 'text', max: 100 }, { key: 'text', label: 'What happens', kind: 'rich', max: 600 }] },
         defaults: { eyebrow: 'How it works', heading: 'From first chat to launch', intro: '', items: [{ title: 'Chat', text: 'We talk about what you need.' }, { title: 'Build', text: 'I design and build it, showing you as I go.' }, { title: 'Launch', text: 'It goes live, and I’m here if you need a hand.' }] }
     },
     {
@@ -324,7 +326,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Timeline',
         desc: 'Experience or history, year by year',
         fields: [eyebrow, heading],
-        items: { label: 'Entry', max: 20, fields: [{ key: 'when', label: 'When', kind: 'text', help: 'e.g. 2021 – now', max: 40 }, { key: 'title', label: 'Title', kind: 'text', max: 100 }, { key: 'text', label: 'Details', kind: 'textarea', max: 500 }] },
+        items: { label: 'Entry', max: 20, fields: [{ key: 'when', label: 'When', kind: 'text', help: 'e.g. 2021 – now', max: 40 }, { key: 'title', label: 'Title', kind: 'text', max: 100 }, { key: 'text', label: 'Details', kind: 'rich', max: 750 }] },
         defaults: { eyebrow: '', heading: 'Experience', items: [{ when: '2021 – now', title: 'Freelance web developer', text: 'Building sites for small businesses.' }] }
     },
 
@@ -344,7 +346,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Team',
         desc: 'Photos and roles of the people behind the business',
         fields: [eyebrow, heading, intro],
-        items: { label: 'Person', max: 24, fields: [image('photo', 'Photo'), { key: 'name', label: 'Name', kind: 'text', max: 80 }, { key: 'role', label: 'Role', kind: 'text', max: 80 }, { key: 'bio', label: 'Short bio', kind: 'textarea', max: 400 }] },
+        items: { label: 'Person', max: 24, fields: [image('photo', 'Photo'), { key: 'name', label: 'Name', kind: 'text', max: 80 }, { key: 'role', label: 'Role', kind: 'text', max: 80 }, { key: 'bio', label: 'Short bio', kind: 'rich', max: 600 }] },
         defaults: { eyebrow: '', heading: 'Meet the team', intro: '', items: [{ photo: '', name: 'Name', role: 'Role', bio: '' }] }
     },
     {
@@ -353,7 +355,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Questions and answers',
         desc: 'Expandable list of questions',
         fields: [eyebrow, heading],
-        items: { label: 'Question', max: 30, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'textarea', max: 2000 }] },
+        items: { label: 'Question', max: 30, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'rich', full: true, max: 3000 }] },
         defaults: { eyebrow: '', heading: 'Questions people ask', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
     },
 

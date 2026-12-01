@@ -9,7 +9,7 @@ const centre = computed(() => choice('buttonRow', 'align', props.align) === 'cen
             <div class="blk-head" :class="{ centre }">
                 <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
                 <h2 v-if="heading">{{ heading }}</h2>
-                <p v-if="text" class="blk-muted">{{ text }}</p>
+                <RichText :text="text" :full="false" class="blk-muted" />
                 <ShowcaseButtons
                     :kind="buttonStyle" :button-label="buttonLabel" :button-url="buttonUrl" :button2-label="button2Label" :button2-url="button2Url"
                     :qr="qr" :align="centre ? 'center' : 'start'"

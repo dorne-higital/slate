@@ -107,7 +107,7 @@ async function submit() {
     <section class="blk">
         <div class="blk-inner" :class="{ narrow: !twoCols }">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
-            <p v-if="intro" class="blk-muted">{{ intro }}</p>
+            <RichText :text="intro" :full="false" class="blk-muted" />
 
             <div v-if="!form" class="missing">
                 {{ preview ? 'Pick a form for this block in the settings on the right.' : '' }}

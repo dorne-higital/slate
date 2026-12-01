@@ -12,7 +12,7 @@ defineProps<{ eyebrow?: string, heading?: string, intro?: string, items?: { phot
                     <span v-else class="ph empty" aria-hidden="true">{{ t.name?.[0] }}</span>
                     <b>{{ t.name }}</b>
                     <span class="role">{{ t.role }}</span>
-                    <p v-if="t.bio" class="blk-muted">{{ t.bio }}</p>
+                    <RichText :text="t.bio" :full="false" class="blk-muted" />
                 </li>
             </ul>
         </div>
@@ -26,5 +26,5 @@ li { display: flex; flex-direction: column; gap: 6px; }
 .empty { align-items: center; background: var(--site-surface); color: var(--site-muted); display: flex; font-size: 48px; font-weight: 800; justify-content: center; }
 b { color: var(--site-heading); font-size: 19px; }
 .role { color: var(--site-primary); font-weight: 600; }
-p { font-size: 15px; }
+:deep(p) { font-size: 15px; }
 </style>

@@ -23,7 +23,7 @@ const stars = computed(() => {
                     <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
                 </div>
                 <h1>{{ heading }}</h1>
-                <p v-if="text" class="blk-muted lead">{{ text }}</p>
+                <RichText :text="text" :full="false" class="blk-muted lead" />
                 <ShowcaseButtons
                     :kind="buttonStyle" :button-label="buttonLabel" :button-url="buttonUrl" :button2-label="button2Label" :button2-url="button2Url"
                     :qr="qr" :align="layout === 'centred' ? 'center' : 'start'" :inverse="layout === 'band'"
@@ -62,7 +62,7 @@ const stars = computed(() => {
 .top .blk-eyebrow { margin: 0; }
 .logo { border-radius: 22%; height: 52px; object-fit: cover; width: 52px; }
 h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(38px, 5.6vw, 62px)); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.03em); line-height: 1.03; margin: 0; max-width: 15em; text-transform: var(--site-heading-case, none); }
-.lead { font-size: 19px; max-width: 34em; }
+:deep(.lead) { font-size: 19px; max-width: 34em; }
 .rating { align-items: center; display: flex; flex-wrap: wrap; font-size: 15px; gap: 8px; }
 .stars { color: #b7791f; letter-spacing: 2px; }
 
@@ -76,7 +76,7 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 /* Centred: words on top, pictures below */
 .l-centred .grid { grid-template-columns: minmax(0, 1fr); }
 .l-centred .words { align-items: center; text-align: center; }
-.l-centred h1, .l-centred .lead { margin-left: auto; margin-right: auto; }
+.l-centred h1, .l-centred :deep(.lead) { margin-left: auto; margin-right: auto; }
 .l-centred .rating { justify-content: center; }
 .l-centred.is-wide .main { max-width: 900px; }
 .l-centred.is-phone .art { align-items: flex-start; gap: 28px; }
@@ -85,7 +85,7 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 
 /* Band: the theme's main colour, tilted pictures */
 .l-band { background: var(--site-primary); color: var(--site-primary-text); }
-.l-band h1, .l-band .lead, .l-band .blk-eyebrow, .l-band .rating { color: var(--site-primary-text); }
+.l-band h1, .l-band :deep(.lead), .l-band .blk-eyebrow, .l-band .rating { color: var(--site-primary-text); }
 .l-band .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .l-band .art { order: -1; min-height: 420px; }
 .l-band .front { max-width: 270px; position: relative; transform: rotate(4deg) translateX(40px); width: 100%; z-index: 1; }

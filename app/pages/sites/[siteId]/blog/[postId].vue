@@ -106,9 +106,7 @@ onBeforeRouteLeave(async () => {
             <section class="panel write" aria-label="Post">
                 <label class="visually-hidden" for="p-title">Title</label>
                 <input id="p-title" v-model="post.title" class="title-inp" type="text" placeholder="Post title" maxlength="160" @input="queueSave">
-                <label class="visually-hidden" for="p-body">Post</label>
-                <textarea id="p-body" v-model="post.body" class="body-inp" placeholder="Start writing…" @input="queueSave" />
-                <p class="muted tips">Leave a blank line between paragraphs. Start a line with ## for a heading, or - for a list.</p>
+                <RichEditor id="p-body" v-model="post.body" class="body-inp" label="Post" full :min-height="440" @update:model-value="queueSave" />
             </section>
 
             <aside class="side">
@@ -163,8 +161,9 @@ onBeforeRouteLeave(async () => {
 .two { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 320px; }
 .write { display: flex; flex-direction: column; gap: 12px; padding: 28px 32px; }
 .title-inp { border: 0; color: var(--quarry); font-family: inherit; font-size: 34px; font-weight: 800; letter-spacing: -.03em; outline: none; padding: 0; width: 100%; }
-.body-inp { border: 0; color: var(--text-body); font-family: inherit; font-size: 17px; line-height: 1.7; min-height: 480px; outline: none; padding: 0; resize: vertical; width: 100%; }
-.tips { border-top: 1px solid var(--line-soft); margin: 0; padding-top: 12px; }
+.body-inp :deep(.rte-body) { color: var(--text-body); font-size: 17px; line-height: 1.7; max-height: none; padding: 14px 16px; }
+.body-inp :deep(.rte-body h2) { font-size: 22px; }
+.body-inp :deep(.rte-body h3) { font-size: 18px; }
 .side { display: flex; flex-direction: column; gap: 16px; }
 .box { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
 h2 { font-size: 17px; margin: 0; }
