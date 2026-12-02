@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     const stack = typeof b?.stack === 'string' ? b.stack.slice(0, 3000) : ''
     const path = typeof b?.path === 'string' && b.path.startsWith('/') ? b.path.split('?')[0]!.slice(0, 300) : null
     // Noise we can't act on
-    if (/chrome-extension:|moz-extension:|safari-extension:/.test(stack) || /^Script error\.?$/.test(message) || /ResizeObserver loop/.test(message)) return { ok: true }
+    if (isForeignError(message, stack) || /^Script error\.?$/.test(message) || /ResizeObserver loop/.test(message)) return { ok: true }
 
     const db = useDb()
     const hourAgo = new Date(Date.now() - 3600 * 1000)
