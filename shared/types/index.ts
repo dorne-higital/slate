@@ -60,6 +60,8 @@ export interface SiteTheme {
     headerSticky?: boolean
     /** Frosted glass: the header colour turns see-through and blurs the page behind it */
     headerGlass?: boolean
+    /** A thin line along the bottom of the header (on unless switched off) */
+    headerLine?: boolean
     headerSocials?: boolean
     /** normal: above the page · overlay: see-through on top of the first section · hidden: no header at all */
     headerMode?: 'normal' | 'overlay' | 'hidden'

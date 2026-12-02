@@ -48,6 +48,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headerColour: 'page',
     headerSticky: false,
     headerGlass: false,
+    headerLine: true,
     headerSocials: false,
     headerMode: 'normal',
     headerOverlayText: 'light',
@@ -97,7 +98,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('footerStyle', ['simple', 'columns', 'details'])
     pick('headerColour', COLOUR_CHOICES)
     pick('footerColour', COLOUR_CHOICES)
-    for (const key of ['headerSticky', 'headerGlass', 'headerSocials', 'footerDetails'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
+    for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
     // Images: our own media addresses or https only (safeUrl also refuses javascript: etc.)
     for (const key of ['logo', 'logoOnDark', 'footerLogo', 'favicon'] as const) {
         if (typeof t[key] === 'string') {

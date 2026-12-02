@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerColour', 'headerSticky', 'headerGlass', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -114,6 +114,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         </div>
                     </div>
                     <label class="check"><input v-model="layout.headerSticky" type="checkbox" :disabled="!canEdit"> Keep the header at the top while scrolling</label>
+                    <label class="check"><input v-model="layout.headerLine" type="checkbox" :disabled="!canEdit"> A thin line along the bottom of the header</label>
                     <label class="check"><input v-model="layout.headerGlass" type="checkbox" :disabled="!canEdit"> Frosted glass: see the page blurred through the header as it scrolls underneath</label>
                     <p v-if="layout.headerGlass && !layout.headerSticky" class="help">Glass shows best with the header kept at the top while scrolling.</p>
                     <label class="check"><input v-model="layout.headerSocials" type="checkbox" :disabled="!canEdit"> Show social media icons in the header</label>

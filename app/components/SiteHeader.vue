@@ -28,7 +28,7 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 </script>
 
 <template>
-    <header class="sh" :class="[`style-${t.headerStyle}`, { sticky: t.headerSticky && !preview, glass: t.headerGlass, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
+    <header class="sh" :class="[`style-${t.headerStyle}`, { sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
         <div class="sh-bar">
             <component :is="preview ? 'span' : nuxtLink" to="/" class="sh-name" :aria-label="logo ? name : undefined">
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
@@ -66,6 +66,7 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 }
 @media (prefers-reduced-transparency: reduce) { .sh.glass { background: var(--site-header-bg, var(--site-bg)); } }
 /* Over the first section: no background until scrolled. Not sticky: it scrolls away with the page. */
+.sh.no-line { border-bottom-color: transparent; box-shadow: none; }
 .sh.overlay { left: 0; position: absolute; right: 0; top: 0; transition: background-color .2s, box-shadow .2s; }
 .sh.overlay.sticky { position: fixed; }
 .sh.clear { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; border-bottom-color: transparent; box-shadow: none; color: var(--site-heading); }

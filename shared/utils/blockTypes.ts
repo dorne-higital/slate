@@ -444,6 +444,19 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: 'Find us', address: '', zoom: 'street', height: 'medium' }
     },
     {
+        type: 'socials',
+        group: 'Get in touch',
+        name: 'Social links',
+        desc: 'Your social media, with each network’s icon',
+        fields: [
+            eyebrow, heading, intro,
+            { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards with your account names'], ['buttons', 'Buttons'], ['icons', 'Big round icons']), help: 'Uses the links in Settings › Social links.' },
+            { key: 'colours', label: 'Colours', kind: 'select', options: opts(['brand', 'Each network’s own colours'], ['site', 'Your main colour']) },
+            { key: 'align', label: 'Align', kind: 'select', options: opts(['centre', 'Centre'], ['left', 'Left']) }
+        ],
+        defaults: { eyebrow: 'Social', heading: 'Follow us', intro: 'See our latest work and news.', style: 'cards', colours: 'brand', align: 'centre' }
+    },
+    {
         type: 'booking',
         group: 'Get in touch',
         name: 'Booking',

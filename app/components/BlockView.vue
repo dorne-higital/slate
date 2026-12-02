@@ -16,6 +16,7 @@ import BlockFaq from './blocks/BlockFaq.vue'
 import BlockForm from './blocks/BlockForm.vue'
 import BlockGallery from './blocks/BlockGallery.vue'
 import BlockPictureLinks from './blocks/BlockPictureLinks.vue'
+import BlockSocials from './blocks/BlockSocials.vue'
 import BlockHero from './blocks/BlockHero.vue'
 import BlockImage from './blocks/BlockImage.vue'
 import BlockImageText from './blocks/BlockImageText.vue'
@@ -59,6 +60,7 @@ const registry: Record<string, Component> = {
     foodMenu: BlockFoodMenu,
     gallery: BlockGallery,
     pictureLinks: BlockPictureLinks,
+    socials: BlockSocials,
     beforeAfter: BlockBeforeAfter,
     services: BlockServices,
     steps: BlockSteps,

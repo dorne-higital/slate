@@ -115,7 +115,7 @@ const theme = cleanTheme({
     primary: '#DDCEC9', dark: '#252323', background: '#FEFCFB', soft: '#F6F0EE', text: '#252323', accent: '#F79D84',
     headingFont: 'Playfair Display', bodyFont: 'Inter', corners: 'square', headingWeight: 'regular', labelStyle: 'plain', titleSize: 'medium',
     logo: img('fbs-logo.png').url, logoHeight: 56, favicon: img('favicon.png').url,
-    headerMode: 'normal', headerColour: 'page', headerSticky: true,
+    headerMode: 'normal', headerColour: 'page', headerSticky: true, headerLine: false,
     footerColour: 'dark', footerStyle: 'details'
 })
 for (const key of ['headingFont', 'bodyFont'] as const) {
@@ -188,6 +188,7 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
                     { quote: 'I’ve used Amy for a few years now, I wouldn’t trust anyone else with my brows! Recently started having lash lifts and facials too my skins never felt better. Coven itself is a very welcoming place!', name: 'Rachel Etherington', role: '', photo: '' }
                 ]
             }),
+            b('socials', { eyebrow: 'Stay in touch', heading: 'Follow us', intro: 'See our latest treatments and results.', style: 'cards', colours: 'brand', align: 'centre', sectionSpace: 'compact' }),
             b('cta', { style: 'plain', eyebrow: '', heading: 'Ready for your next treatment?', text: 'Click the book button!', buttonLabel: 'Book here', buttonUrl: '/booking', sectionBg: 'primary' })
         ]
     },

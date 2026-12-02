@@ -10,6 +10,11 @@ describe('cleanTheme', () => {
         expect(t).not.toHaveProperty('text')
         expect(t).not.toHaveProperty('background')
     })
+    it('keeps the header line switch only as true or false', () => {
+        expect(cleanTheme({ headerLine: false }).headerLine).toBe(false)
+        expect(cleanTheme({ headerLine: 'no' }).headerLine).toBeUndefined()
+    })
+
     it('only keeps font names and stylesheet values that can’t break out of a URL or CSS', () => {
         const t = cleanTheme({ headingFont: "Inter'; }", headingFontCss: 'x&family=Evil', bodyFont: 'DM Sans', bodyFontCss: 'DM+Sans:wght@400;700', bodyFontKind: 's' })
         expect(t).not.toHaveProperty('headingFont')
