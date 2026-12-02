@@ -36,6 +36,14 @@ describe('cleanIntegrationValue', () => {
         expect(cleanIntegrationValue('androidAppLinks', 'com.dobiedash.app AB:CD')).toBeNull()
     })
 
+    it('takes a Timely booking page as a full link or just the account name', () => {
+        expect(cleanIntegrationValue('timely', 'https://bookings.gettimely.com/forbeautyssake/bb/book')).toBe('forbeautyssake')
+        expect(cleanIntegrationValue('timely', 'bookings.gettimely.com/forbeautyssake/book')).toBe('forbeautyssake')
+        expect(cleanIntegrationValue('timely', 'ForBeautysSake')).toBe('forbeautyssake')
+        expect(cleanIntegrationValue('timely', 'https://evil.example/forbeautyssake')).toBeNull()
+        expect(cleanIntegrationValue('timely', 'a b')).toBeNull()
+    })
+
     it('only lets stats be switched off', () => {
         expect(cleanIntegrationValue('stats', 'off')).toBe('off')
         expect(cleanIntegrationValue('stats', 'on')).toBeNull()

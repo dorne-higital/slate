@@ -38,7 +38,7 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
             <nav v-if="!compact" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
                 <div v-for="item in tree" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
-                    <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button }" @click="open = false">{{ item.label }}</NuxtLink>
+                    <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button }" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
                     <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined">{{ item.label }}</a>
                     <div v-if="item.children.length" class="sh-sub">
                         <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>

@@ -431,9 +431,9 @@ export const BLOCK_TYPES: BlockType[] = [
         type: 'booking',
         group: 'Get in touch',
         name: 'Booking',
-        desc: 'Your Calendly booking calendar',
-        fields: [eyebrow, heading, intro],
-        defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.' }
+        desc: 'Your Calendly or Timely booking calendar',
+        fields: [eyebrow, heading, intro, { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ['calendly', 'Calendly'], ['timely', 'Timely']), help: 'Connect Calendly or Timely in Integrations first.' }],
+        defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.', calendar: 'auto' }
     },
 
     // ── Blog ──

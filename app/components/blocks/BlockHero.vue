@@ -62,7 +62,7 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .l-photo .blk-inner { position: relative; z-index: 2; }
 .l-photo h1, .l-photo :deep(.lead), .l-photo .blk-eyebrow { color: #fff; margin-left: auto; margin-right: auto; }
 .l-photo h1 { max-width: 20em; }
-.l-photo .blk-btn { background: #fff; color: var(--site-primary); }
+.l-photo .blk-btn { background: #fff; color: var(--site-primary-on-white, var(--site-primary)); }
 .l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px #fff; color: #fff; }
 .h-tall { min-height: min(78vh, 760px); }
 .h-tall, .l-photo.h-screen { display: flex; flex-direction: column; justify-content: center; }

@@ -36,7 +36,7 @@ useMarketingSeo('/privacy')
         <ul>
             <li><b>Form replies</b> that visitors send through a website’s forms, plus the page they were sent from. To stop spam we keep a one-way scrambled code made from the sender’s IP address, never the address itself.</li>
             <li><b>Basic request information</b> (IP address, browser) that every web server sees, used to deliver the page and protect against attacks.</li>
-            <li>Website owners can add their own tools, such as Google Analytics, the Meta Pixel or Calendly. Those that set tracking cookies only load after the visitor agrees in the cookie banner. Those tools are run by their providers under their own privacy policies.</li>
+            <li>Website owners can add their own tools, such as Google Analytics, the Meta Pixel, Calendly or Timely. Those that set tracking cookies only load after the visitor agrees in the cookie banner. Those tools are run by their providers under their own privacy policies.</li>
         </ul>
 
         <h2>Cookies</h2>

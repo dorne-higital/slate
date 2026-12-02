@@ -103,6 +103,8 @@ export interface SiteIntegrations {
     metaPixel?: string
     /** Calendly scheduling link, e.g. https://calendly.com/bramble/visit */
     calendly?: string
+    /** Timely account name, from bookings.gettimely.com/{name}/book, e.g. forbeautyssake */
+    timely?: string
     /** WhatsApp number in international form, digits only, e.g. 447700900123 */
     whatsapp?: string
     /** Google Search Console verification code (the content of its meta tag) */

@@ -90,6 +90,8 @@ export const CATALOGUE: CatalogueItem[] = [
     // Bookings
     { id: 'calendly', key: 'calendly', name: 'Calendly', category: 'bookings', kind: 'id', desc: 'Let customers book a visit or call', mark: 'C', tile: '#006bff',
         fields: [{ label: 'Calendly link', placeholder: 'https://calendly.com/yourname/visit', help: 'Then add a Booking block to any page.' }] },
+    { id: 'timely', key: 'timely', name: 'Timely', category: 'bookings', kind: 'id', desc: 'Show your Timely booking page for salons and clinics', mark: 'T', tile: '#1c1c3c',
+        fields: [{ label: 'Timely booking link', placeholder: 'https://bookings.gettimely.com/yourbusiness/book', help: 'Your online booking link from Timely (Setup › Online bookings). Then add a Booking block to any page.' }] },
     { id: 'stripe', name: 'Stripe deposits', category: 'bookings', kind: 'soon', desc: 'Take deposits through your forms', mark: 'S', tile: '#635bff' },
 
     // Contact
@@ -149,6 +151,10 @@ export function cleanIntegrationValue(key: keyof SiteIntegrations, raw: unknown)
         case 'calendly':
             if (/^calendly\.com\//i.test(v)) v = `https://${v}`
             return /^https:\/\/calendly\.com\/[\w-]+(\/[\w-]+)?\/?$/.test(v) ? v : null
+        case 'timely':
+            v = v.toLowerCase().replace(/^https?:\/\//, '')
+            if (v.startsWith('bookings.gettimely.com/')) v = v.split('/')[1] ?? ''
+            return /^[a-z0-9][a-z0-9-]{1,60}$/.test(v) ? v : null
         case 'whatsapp':
             v = whatsappNumber(v)
             return /^[1-9]\d{7,14}$/.test(v) ? v : null

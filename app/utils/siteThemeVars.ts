@@ -22,6 +22,8 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-muted': text,
         '--site-primary': t.primary,
         '--site-primary-text': readableOn(t.primary),
+        // The main colour as text on white (photo hero buttons): a light main colour would vanish, so it falls back to near-black
+        '--site-primary-on-white': readableOn(t.primary) === '#FFFFFF' ? t.primary : '#1D2230',
         '--site-accent': t.accent,
         '--site-accent-text': readableOn(t.accent),
         // Untouched copies, so a coloured section can swap primary and its text colour without a loop

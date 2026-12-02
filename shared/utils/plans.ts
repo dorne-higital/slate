@@ -122,7 +122,7 @@ export function planRowsFor(): { label: string, values: string[] }[] {
         { label: 'Your own domain', values: PLANS.map(p => p.limits.sites > 1 ? 'Yes, on every site' : 'Yes') },
         { label: 'Blog', values: PLANS.map(p => p.limits.blog ? 'Yes' : '–') },
         { label: 'Food and drink menus', values: PLANS.map(p => p.limits.foodMenus ? 'Yes' : '–') },
-        { label: 'Online booking (Calendly)', values: PLANS.map(p => integrationAllowed(p.limits, 'calendly') ? 'Yes' : '–') },
+        { label: 'Online booking (Calendly or Timely)', values: PLANS.map(p => integrationAllowed(p.limits, 'calendly') ? 'Yes' : '–') },
         { label: 'Integrations', values: PLANS.map(p => p.limits.integrations === 'all' ? 'All' : 'Analytics, search and WhatsApp') },
         { label: 'Support', values: PLANS.map(p => p.limits.support) }
     ]
