@@ -71,12 +71,12 @@ const run = (fn: (c: ReturnType<NonNullable<typeof editor.value>['chain']>) => {
         <!-- mousedown.prevent: clicking a button keeps the cursor in the text, so typing carries on there -->
         <div class="rte-bar" role="toolbar" :aria-label="`Formatting for ${label}`" @mousedown.prevent>
             <template v-if="full">
-                <button type="button" class="rb" :class="{ on: is('heading', { level: 2 }) }" :aria-pressed="is('heading', { level: 2 })" title="Heading" @click="run(c => c.toggleHeading({ level: 2 }))">H</button>
-                <button type="button" class="rb small" :class="{ on: is('heading', { level: 3 }) }" :aria-pressed="is('heading', { level: 3 })" title="Small heading" @click="run(c => c.toggleHeading({ level: 3 }))">H</button>
+                <button type="button" class="rb" :class="{ on: is('heading', { level: 2 }) }" :aria-pressed="is('heading', { level: 2 })" title="Heading" aria-label="Heading" @click="run(c => c.toggleHeading({ level: 2 }))">H</button>
+                <button type="button" class="rb small" :class="{ on: is('heading', { level: 3 }) }" :aria-pressed="is('heading', { level: 3 })" title="Small heading" aria-label="Small heading" @click="run(c => c.toggleHeading({ level: 3 }))">H</button>
                 <span class="sep" aria-hidden="true" />
             </template>
-            <button type="button" class="rb" :class="{ on: is('bold') }" :aria-pressed="is('bold')" title="Bold" @click="run(c => c.toggleBold())"><b>B</b></button>
-            <button type="button" class="rb" :class="{ on: is('italic') }" :aria-pressed="is('italic')" title="Italics" @click="run(c => c.toggleItalic())"><i>I</i></button>
+            <button type="button" class="rb" :class="{ on: is('bold') }" :aria-pressed="is('bold')" title="Bold" aria-label="Bold" @click="run(c => c.toggleBold())"><b>B</b></button>
+            <button type="button" class="rb" :class="{ on: is('italic') }" :aria-pressed="is('italic')" title="Italics" aria-label="Italics" @click="run(c => c.toggleItalic())"><i>I</i></button>
             <button type="button" class="rb" :class="{ on: is('link') }" :aria-pressed="is('link')" title="Link" @click="startLink">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
                 <span class="sr-only">Link</span>

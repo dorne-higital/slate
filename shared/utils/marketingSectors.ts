@@ -1,8 +1,12 @@
+import { findPlan } from './plans'
+
+const people = (plan: 'business' | 'studio') => findPlan(plan)!.limits.peoplePerSite
+
 /**
  * The "Who it's for" pages. Each one is written for its own kind of business (Google ignores
  * near-copies), and starts people from the matching layout in shared/utils/starterLayouts.ts.
  */
-export type SectorSlug = 'trades' | 'salons-and-clinics' | 'shops-and-cafes' | 'clubs-and-charities' | 'freelancers-and-studios'
+export type SectorSlug = 'trades' | 'salons-and-clinics' | 'shops-and-cafes' | 'restaurants-and-pubs' | 'clubs-and-charities' | 'freelancers-and-studios'
 
 export interface Sector {
     slug: SectorSlug
@@ -43,13 +47,13 @@ export const SECTORS: Sector[] = [
         ],
         features: [
             { icon: 'camera', title: 'Before and after', text: 'Drag-to-compare photos that show the difference your work makes.' },
-            { icon: 'chat', title: 'Quote requests to your inbox', text: 'Every request by email and in one list, marked done when it’s booked in.' },
+            { icon: 'chat', title: 'Quote requests with photos', text: 'People attach pictures of the job. Every request arrives by email and in one list, marked done when it’s booked in.' },
             { icon: 'pin', title: 'Areas you cover', text: 'A map and a list of towns, so people know you’ll come out to them.' },
             { icon: 'phone', title: 'WhatsApp button', text: 'A “Message us” button on every page, for people who’d rather text.' },
             { icon: 'star', title: 'Reviews block', text: 'Show what customers have said, with their name and town.' }
         ],
         faq: [
-            { q: 'Can customers send photos of the job?', a: 'Forms collect the details you ask for, like the job, postcode and phone number. For photos, the WhatsApp button lets people send them straight to your phone.' },
+            { q: 'Can customers send photos of the job?', a: 'Yes. Add a photos question to your quote form and people can attach up to five pictures of the job, which arrive with their details. The WhatsApp button works too, for people who’d rather send them from their phone.' },
             { q: 'Will my site show up when people search for a plumber in my town?', a: 'Slate handles the technical side and helps you write titles and descriptions that mention your town and trade. For local searches, also claim your free Google Business Profile, and link it to your Slate site.' },
             { q: 'I already have a Checkatrade or Rated People profile. Do I need a website too?', a: 'Those profiles help people find you, but they also show your competitors next to you. Your own site is somewhere you can send people that’s only about you, and you can link your reviews there.' },
             { q: 'Do I need someone to update it for me?', a: 'No. Click the block you want to change, type or add pictures, and publish. Nothing to install and no code.' }
@@ -106,16 +110,50 @@ export const SECTORS: Sector[] = [
         ],
         features: [
             { icon: 'pin', title: 'Map and directions', text: 'A map of where you are and clear directions, right on the page.' },
-            { icon: 'clock', title: 'Opening hours', text: 'Easy to find, and easy to change when they do.' },
+            { icon: 'clock', title: 'Opening hours', text: 'Set once in Settings and shown in your footer, on the page and to Google. Change them in a minute.' },
+            { icon: 'gift', title: 'Food and drink menus', text: 'Menus with prices, allergens and dietary labels, on the Business plan.' },
             { icon: 'calendar', title: 'News and events', text: 'Use the blog for new products, events and seasonal menus.' },
             { icon: 'phone', title: 'WhatsApp and phone', text: 'Let people message or ring you in one tap from their phone.' },
             { icon: 'camera', title: 'Galleries', text: 'Show the shop, the food or the makes with photos that look good on any screen.' }
         ],
         faq: [
             { q: 'Can I sell products online with Slate?', a: 'Slate is built for showing what you sell and bringing people in, not for running an online shop with baskets and stock. Many shops link to a separate shop for online orders.' },
-            { q: 'How do I change my opening hours?', a: 'Open the page, click the block with your hours, change them and press publish. It takes about a minute.' },
+            { q: 'How do I change my opening hours?', a: 'Change them once in Settings, under Business details. Your footer, the opening hours block and what Google reads all update together, in about a minute.' },
+            { q: 'Can I put our menu on the site?', a: 'Yes, on the Business plan. Build your menus in Food & drink with sections, prices, allergens and dietary labels, then add a menu block to any page. Change a price and it’s right everywhere.' },
             { q: 'Can people order or reserve a table?', a: 'Use a form for orders, collections or table requests. Replies arrive by email and in your Slate inbox.' },
             { q: 'Will my café show up on Google Maps?', a: 'Google Maps listings come from your free Google Business Profile. Add your Slate website to that profile, and add a map to your site so people can find you either way.' }
+        ]
+    },
+    {
+        slug: 'restaurants-and-pubs',
+        icon: 'calendar',
+        layoutId: 'shop',
+        eyebrow: 'For restaurants, pubs, takeaways and tearooms',
+        lead: 'People look at your menu before they choose where to eat. Put it on your site with prices and allergens, keep your opening times right, and let people book a table or ask a question in a tap.',
+        problems: [
+            { title: 'The menu online is a blurry photo or an old PDF', text: 'A menu people can read on a phone, with prices and allergens, is what gets them through the door. One that’s a year out of date sends them elsewhere.' },
+            { title: 'Allergen questions take up the phone', text: 'Show the 14 allergens and dietary labels against each dish, so people can check before they come, and your staff can point to it.' },
+            { title: 'Hours change with the seasons', text: 'Summer hours, bank holidays, the kitchen closing early. Change your hours once and the footer, the opening hours block and Google all follow.' }
+        ],
+        sections: [
+            { page: 'Home', text: 'A big photo of the food or the room, what you’re about and when you’re open.' },
+            { page: 'Menu', text: 'Your food and drink menus, with tabs for lunch, dinner and drinks.' },
+            { page: 'Visit us', text: 'Opening hours, a map and how to find you, with parking and access.' },
+            { page: 'Contact', text: 'A form for table bookings, functions and questions.' }
+        ],
+        features: [
+            { icon: 'gift', title: 'Food and drink menus', text: 'Sections, prices, allergens and dietary labels, with tabs for each menu. On the Business plan.' },
+            { icon: 'clock', title: 'Opening hours and map', text: 'Your hours as a neat table beside a map, from one place in Settings.' },
+            { icon: 'camera', title: 'Full-width photo heroes', text: 'Open with your best photo, with words over it that stay easy to read.' },
+            { icon: 'chat', title: 'Bookings and functions', text: 'A form for table requests and private hire, or link to the booking system you use.' },
+            { icon: 'phone', title: 'WhatsApp and phone', text: 'Let people message or ring you in one tap from their phone.' },
+            { icon: 'calendar', title: 'News and events', text: 'Quiz nights, live music and seasonal menus on the blog.' }
+        ],
+        faq: [
+            { q: 'Can I show allergens on my menu?', a: 'Yes. Each dish can show any of the 14 allergens UK law lists, and dietary labels like vegetarian or vegan. Keep your full allergen information available in the venue too, as the law expects.' },
+            { q: 'Can people book a table online?', a: 'Use a form for table and function requests, which arrive by email and in your Slate inbox. If you already use a booking system like OpenTable or ResDiary, add a button that links to it.' },
+            { q: 'Can I have separate lunch, dinner and drinks menus?', a: 'Yes. Make as many menus as you like and show them together with tabs, or each on its own page. Change a price once and it’s right everywhere it appears.' },
+            { q: 'Can we take orders for delivery?', a: 'Slate doesn’t take payments or run online ordering. Many places link to Deliveroo, Just Eat or their own ordering page from a button on the site.' }
         ]
     },
     {
@@ -144,7 +182,7 @@ export const SECTORS: Sector[] = [
             { icon: 'clock', title: 'Nothing breaks when people leave', text: 'Remove someone and their access goes; the site carries on.' }
         ],
         faq: [
-            { q: 'Can several people on the committee edit the site?', a: 'Yes. Business includes up to three people per site and Studio up to ten. Each has their own login and a role, so editors can post news without seeing billing.' },
+            { q: 'Can several people on the committee edit the site?', a: `Yes. Business includes up to ${people('business')} people per site and Studio up to ${people('studio')}. Each has their own login and a role, so editors can post news without seeing billing.` },
             { q: 'Can we take donations?', a: 'Add a button that links to your donation page, such as JustGiving, Enthuse or your bank’s payment link. Slate doesn’t take card payments itself.' },
             { q: 'How do we hand the website over when someone steps down?', a: 'An owner invites the new person and removes the old one. Nobody needs to share passwords, and nothing is lost.' },
             { q: 'Can we post match results and fixtures?', a: 'Yes. Use the blog for results and news, and a page with a details list or timeline for fixtures and events.' }

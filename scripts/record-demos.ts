@@ -11,7 +11,6 @@ import { join, resolve } from 'node:path'
 import { neon } from '@neondatabase/serverless'
 import ffmpeg from 'ffmpeg-static'
 import { chromium, type Locator, type Page } from 'playwright-core'
-import { DOMAIN_PRICES } from '../shared/utils/domainPrices'
 
 const BASE = process.env.DEMO_BASE_URL ?? 'http://localhost:3002'
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -110,10 +109,13 @@ function director(page: Page) {
             await page.evaluate(t => (window as unknown as { __caption: (t: string) => void }).__caption(t), text)
             await wait(300)
         },
+        /** When the scene's first page finished loading (seconds, like the screencast's times) */
+        firstShown: 0,
         async go(path: string) {
             await page.goto(path.startsWith('http') ? path : `${BASE}${path}`)
             // Some pages keep a request open (polling), so "network idle" can't be relied on
             await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
+            if (!this.firstShown) this.firstShown = Date.now() / 1000
             await wait(600)
         },
         async scroll(by: number) {
@@ -139,6 +141,11 @@ const SCENES: Record<string, (d: Director) => Promise<void>> = {
         await d.click(page.getByRole('button', { name: 'Select Hero block' }))
         await d.type(page.getByLabel('Heading', { exact: true }), 'Reupholstered by hand in Chester')
         await d.wait(800)
+        await d.caption('Headings, bold and lists, typed straight in')
+        await d.click(page.getByRole('button', { name: 'Select Call to action block' }), 700)
+        await d.click(page.getByRole('complementary', { name: 'Block settings' }).locator('.rte-body').first(), 300)
+        await page.keyboard.press('Meta+A')
+        await d.click(page.getByRole('button', { name: 'Bold', exact: true }), 1400)
         await d.caption('Add blocks from the library')
         await d.click(page.locator('summary', { hasText: 'Show what you do' }), 600)
         await d.click(page.getByRole('button', { name: 'Steps', exact: true }), 1400)
@@ -174,6 +181,41 @@ const SCENES: Record<string, (d: Director) => Promise<void>> = {
         await d.scroll(700)
         await d.scroll(700)
         await d.wait(800)
+    },
+
+    async design(d) {
+        const { page } = d
+        await d.go(`/sites/${SITE}/theme`)
+        await d.caption('Pick your colours and fonts')
+        await d.wait(600)
+        await d.click(page.getByRole('button', { name: 'Harbour blue', exact: true }), 1300)
+        // Back to the demo's own colours (Workshop green), so there's nothing to save
+        await d.click(page.getByRole('button', { name: 'Workshop green', exact: true }), 1200)
+        await d.caption('Choose a header and a footer')
+        await d.go(`/sites/${SITE}/layout`)
+        await d.click(page.locator('button', { hasText: 'Logo in the middle' }), 1300)
+        await d.click(page.locator('button', { hasText: 'Name or logo on the left' }), 900)
+        await d.click(page.locator('button', { hasText: 'Your links in a single row' }), 1300)
+        // Ends on the demo's own header and footer, so there's nothing to save
+        await d.click(page.locator('button', { hasText: 'Find us, links and hours' }), 1500)
+        await d.caption('Words over your best photo, easy to read')
+        const home = (await sql`select id from pages where site_id = ${SITE} and path = '/'`)[0]!.id
+        await d.go(`/sites/${SITE}/pages/${home}`)
+        await d.click(page.getByRole('button', { name: 'Select Hero block' }), 600)
+        for (const [label, value] of [['Overlay strength', 'heavy'], ['Overlay colour', 'primary'], ['Overlay strength', 'dark']] as const) {
+            const select = page.getByLabel(label, { exact: true })
+            await d.moveTo(select)
+            await select.selectOption(value)
+            await d.wait(1200)
+        }
+        await d.click(page.getByRole('button', { name: /^Publish/ }), 1000)
+        await d.caption('Every page follows')
+        await d.go(LIVE)
+        await d.wait(1400)
+        await d.scroll(900)
+        await d.scroll(900)
+        await d.scroll(900)
+        await d.wait(1200)
     },
 
     async seo(d) {
@@ -238,18 +280,15 @@ const SCENES: Record<string, (d: Director) => Promise<void>> = {
 
     async domains(d) {
         const { page } = d
-        // The registrar can't be reached from a local machine, so answer the search with Slate's real prices
-        // (the business is made up, so "available" is illustrative)
-        await page.route('**/domains/search', route => route.fulfill({
-            json: { simulated: false, options: Object.entries(DOMAIN_PRICES).map(([tld, price], i) => ({ domain: `brambleandoak.${tld}`, tld, available: i !== 3, price: i !== 3 ? price : null, reason: i === 3 ? 'Already taken' : undefined })) }
-        }))
         await d.go(`/sites/${SITE}/domains`)
-        await d.caption('Find and buy a domain without leaving Slate')
-        await d.type(page.getByLabel('Domain you’d like'), 'brambleandoak')
-        await d.click(page.getByRole('button', { name: 'Search', exact: true }), 3500)
+        await d.caption('Need a domain? We register it and set it up for you')
+        await d.moveTo(page.getByRole('heading', { name: 'Need a new domain?' }))
+        await d.wait(2600)
         await d.caption('Or connect one you already own')
-        await d.click(page.getByRole('button', { name: 'Connect a domain' }), 1800)
-        await d.caption('Free email forwarding for domains bought here')
+        await d.click(page.getByRole('button', { name: 'Connect a domain' }), 600)
+        await d.type(page.getByLabel('Your domain'), 'brambleandoak.co.uk')
+        await d.wait(1400)
+        await d.caption('Free email forwarding for domains we register')
         await d.go(`/sites/${SITE}/integrations`)
         await d.click(page.getByRole('button', { name: /Email forwarding/ }).first(), 2200)
     }
@@ -259,6 +298,22 @@ async function newContext(record = false) {
     const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--hide-scrollbars'] })
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, colorScheme: 'light', reducedMotion: 'no-preference' })
     await context.addInitScript(OVERLAY)
+    // The demo runs locally, but the videos should show the real address: swap it in any text on the page.
+    // A string, not a function: tsx adds helpers to functions that don't exist inside the page.
+    await context.addInitScript(`(() => {
+        const fix = n => { if (n.nodeValue && n.nodeValue.includes('localhost:3002')) n.nodeValue = n.nodeValue.replace(/localhost:3002/g, 'slatecms.co.uk') }
+        const swap = root => {
+            if (root.nodeType === 3) return fix(root)
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) fix(n)
+        }
+        const start = () => {
+            swap(document.body)
+            new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? fix(m.target) : m.addedNodes.forEach(swap))).observe(document.body, { childList: true, subtree: true, characterData: true })
+        }
+        if (document.body) start()
+        else document.addEventListener('DOMContentLoaded', start)
+    })()`)
     const login = await context.request.post(`${BASE}/api/auth/sign-in/email`, {
         data: { email: process.env.DEMO_EMAIL, password: process.env.DEMO_PASSWORD },
         headers: { 'origin': BASE, 'x-turnstile-token': 'XXXX.DUMMY.TOKEN.XXXX' }
@@ -281,9 +336,12 @@ async function screencast(page: Page, dir: string) {
         await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
     })
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 })
-    return async () => {
+    /** from: leave out what showed before this time (the screen the browser opened on, before the scene's first page) */
+    return async (from = 0) => {
         await cdp.send('Page.stopScreencast').catch(() => {})
         const end = Date.now() / 1000
+        const firstKept = Math.max(0, frames.findLastIndex(f => f.t <= from))
+        frames.splice(0, firstKept)
         const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1]?.t ?? end) - f.t)).toFixed(3)}`).join('\n')
         const listFile = join(dir, 'frames.txt')
         writeFileSync(listFile, `${list}\nfile '${frames.at(-1)!.file}'\n`)
@@ -359,6 +417,19 @@ const SHOTS: Record<string, (d: Director) => Promise<void>> = {
         await d.go(`/sites/${SITE}/pages/${await homeId()}`)
         await d.page.getByRole('button', { name: 'History', exact: true }).click()
     },
+    'editor-formatting': async (d) => {
+        const services = (await sql`select id from pages where site_id = ${SITE} and path = '/services'`)[0]!.id as string
+        await d.go(`/sites/${SITE}/pages/${services}`)
+        await d.page.getByRole('button', { name: 'Select Image and text block' }).click()
+        const box = d.page.getByRole('complementary', { name: 'Block settings' }).locator('.rte-body').first()
+        await box.scrollIntoViewIfNeeded()
+        await box.click()
+    },
+    'editor-hero': async (d) => {
+        await d.go(`/sites/${SITE}/pages/${await homeId()}`)
+        await d.page.getByRole('button', { name: 'Select Hero block' }).click()
+        await d.page.getByLabel('Overlay strength', { exact: true }).scrollIntoViewIfNeeded()
+    },
     'editor-phone': async (d) => {
         await d.go(`/sites/${SITE}/pages/${await homeId()}`)
         await d.page.getByRole('button', { name: 'Phone', exact: true }).click()
@@ -377,14 +448,6 @@ const SHOTS: Record<string, (d: Director) => Promise<void>> = {
         await d.page.getByRole('button', { name: 'Edit form' }).click()
     },
     'media': async d => d.go(`/sites/${SITE}/media`),
-    'domains-search': async (d) => {
-        await d.page.route('**/domains/search', route => route.fulfill({
-            json: { simulated: false, options: Object.entries(DOMAIN_PRICES).map(([tld, price], i) => ({ domain: `brambleandoak.${tld}`, tld, available: i !== 3, price: i !== 3 ? price : null, reason: i === 3 ? 'Already taken' : undefined })) }
-        }))
-        await d.go(`/sites/${SITE}/domains`)
-        await d.page.getByLabel('Domain you’d like').fill('brambleandoak')
-        await d.page.getByRole('button', { name: 'Search', exact: true }).click()
-    },
     'domains-connect': async (d) => {
         await d.go(`/sites/${SITE}/domains`)
         await d.page.getByRole('button', { name: 'Connect a domain' }).click()
@@ -406,7 +469,16 @@ const SHOTS: Record<string, (d: Director) => Promise<void>> = {
     },
     'people': async d => d.go(`/sites/${SITE}/people`),
     'settings': async d => d.go(`/sites/${SITE}/settings`),
-    'billing': async d => d.go(`/sites/${SITE}/billing`)
+    'settings-business': async (d) => {
+        await d.go(`/sites/${SITE}/settings`)
+        await d.page.getByRole('heading', { name: 'Business details' }).evaluate(el => el.scrollIntoView({ block: 'start' }))
+    },
+    'billing': async d => d.go(`/sites/${SITE}/billing`),
+    // For slatecms.co.uk/features/design: a live site's "Find us, links and hours" footer
+    'site-footer': async (d) => {
+        await d.go(`${LIVE}/get-a-quote`)
+        await d.page.locator('footer').evaluate(el => el.scrollIntoView({ block: 'end' }))
+    }
 }
 async function homeId() {
     return (await sql`select id from pages where site_id = ${SITE} and path = '/'`)[0]!.id as string
@@ -477,7 +549,7 @@ for (const name of names) {
             throw err
         }
         await d.wait(1200)
-        list = await stop()
+        list = await stop(d.firstShown)
     } finally {
         await context.close()
         await browser.close()

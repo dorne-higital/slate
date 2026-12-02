@@ -10,7 +10,8 @@ const faqs: FaqItem[] = [
     { q: 'What is the founding customer offer?', a: `Our first ${FOUNDING.places} customers get the Business plan for ${formatPence(foundingPrice('month'))} a month instead of ${formatPence(findPlan('business')!.monthly)} (or ${formatPence(foundingPrice('year'))} a year instead of ${formatPence(findPlan('business')!.yearly)}), for as long as they stay on Business. It’s applied automatically when you choose Business, while places last.` },
     { q: 'Do I get a free domain?', a: 'Yes, on yearly Business and Studio plans: we register a .co.uk, .uk or .org.uk for you and the first year is free. After that it renews at the normal yearly price, which we confirm with you first. One free domain per account.' },
     { q: 'How much does a domain cost?', a: `A new domain costs extra, on top of your plan: from around ${formatPence(Math.min(...Object.values(DOMAIN_PRICES)))} a year, depending on the ending. Prices are set by the domain registries and can change, so we confirm the exact price before buying. Connecting a domain you already own is free.` },
-    { q: 'How do I pay?', a: 'By card, through Stripe. Your receipts and invoices are in the Billing page.' }
+    { q: 'How do I pay?', a: 'By card, through Stripe. Your receipts and invoices are in the Billing page.' },
+    { q: 'Will my website mention Slate?', a: 'Only a small “Powered by Slate CMS” link at the bottom of the footer, on every plan. Everything else, from your domain and logo to your colours and words, is yours.' }
 ]
 const page = useMarketingSeo('/pricing', { jsonLd: [pricingJsonLd(), faqJsonLd(faqs)] })
 const rows = planRowsFor()

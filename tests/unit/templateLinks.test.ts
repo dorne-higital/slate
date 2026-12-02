@@ -19,3 +19,21 @@ describe('component templates', () => {
         expect(bad).toEqual([])
     })
 })
+
+function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((f) => {
+        const p = join(dir, f)
+        if (statSync(p).isDirectory()) return f === 'node_modules' || f.startsWith('.') ? [] : sourceFiles(p)
+        return /\.(vue|ts)$/.test(p) && !p.endsWith('.generated.ts') ? [p] : []
+    })
+}
+
+describe('strings', () => {
+    it('never put ${…} inside plain quotes, where it shows as typed instead of the value', () => {
+        const bad = ['app', 'shared', 'server'].flatMap(sourceFiles).flatMap(f => readFileSync(f, 'utf8').split('\n').map((l, i) => ({ f, i: i + 1, l })))
+            // A plain-quoted string that starts after [ ( , : or = and contains ${ (and isn't itself inside `…`)
+            .filter(({ l }) => [...l.matchAll(/[[(,:=]\s*'[^'`\n]*\$\{[^'`\n]*'/g)].some(m => l.slice(0, m.index).split('`').length % 2 === 1))
+            .map(({ f, i }) => `${f}:${i}`)
+        expect(bad).toEqual([])
+    })
+})

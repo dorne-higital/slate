@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One feature page: hero with its video, alternating sections, an optional grid, FAQ and a call to action.
-export interface FeatureSection { eyebrow?: string, title: string, text: string, points?: string[], video?: string, videoCaption?: string }
+export interface FeatureSection { eyebrow?: string, title: string, text: string, points?: string[], video?: string, videoCaption?: string, image?: string, imageAlt?: string }
 const props = defineProps<{
     path: string
     eyebrow: string

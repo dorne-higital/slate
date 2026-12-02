@@ -3,6 +3,7 @@
 // Menus are <details>, so they open before (or without) JavaScript; script just tidies up closing them.
 const MENU: Record<string, { icon: string, blurb: string }> = {
     '/features/editor': { icon: 'star', blurb: 'Build pages from ready-made blocks, and go back to any version' },
+    '/features/design': { icon: 'heart', blurb: 'Colours, fonts, photo heroes, headers and footers' },
     '/features/domains-and-email': { icon: 'globe', blurb: 'Buy or connect a domain, with free email forwarding' },
     '/features/forms': { icon: 'chat', blurb: 'Quote and contact forms with an inbox and spam protection' },
     '/features/seo': { icon: 'chart', blurb: 'A health check that shows what to fix to get found' },
@@ -10,6 +11,7 @@ const MENU: Record<string, { icon: string, blurb: string }> = {
     '/websites-for/trades': { icon: 'shield', blurb: 'Plumbers, electricians, builders and decorators' },
     '/websites-for/salons-and-clinics': { icon: 'heart', blurb: 'Hair, beauty, therapists and clinics' },
     '/websites-for/shops-and-cafes': { icon: 'gift', blurb: 'Local shops, cafés, bakeries and makers' },
+    '/websites-for/restaurants-and-pubs': { icon: 'calendar', blurb: 'Restaurants, pubs, takeaways and tearooms' },
     '/websites-for/clubs-and-charities': { icon: 'people', blurb: 'Sports clubs, charities and community groups' },
     '/websites-for/freelancers-and-studios': { icon: 'camera', blurb: 'Designers and agencies building client sites' }
 }
@@ -107,7 +109,7 @@ onBeforeUnmount(() => {
                                     <span class="ft-play"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5l9 5.5-9 5.5z" fill="currentColor" /></svg></span>
                                 </span>
                                 <b>See everything Slate does</b>
-                                <span>A one-minute tour, from sign-up to a live website.</span>
+                                <span>A one-minute tour, from your first login to a live website.</span>
                                 <span class="arrow">All features →</span>
                             </NuxtLink>
                         </div>

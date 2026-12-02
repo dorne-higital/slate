@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MARKETING_PAGES, faqJsonLd, marketingPage } from '../../shared/utils/marketing'
 
 const SPEC_PATHS = [
-    '/', '/features', '/features/editor', '/features/domains-and-email', '/features/forms', '/features/seo', '/features/integrations',
-    '/websites-for', '/websites-for/trades', '/websites-for/salons-and-clinics', '/websites-for/shops-and-cafes', '/websites-for/clubs-and-charities', '/websites-for/freelancers-and-studios',
+    '/', '/features', '/features/editor', '/features/design', '/features/domains-and-email', '/features/forms', '/features/seo', '/features/integrations',
+    '/websites-for', '/websites-for/trades', '/websites-for/salons-and-clinics', '/websites-for/shops-and-cafes', '/websites-for/restaurants-and-pubs', '/websites-for/clubs-and-charities', '/websites-for/freelancers-and-studios',
     '/pricing', '/compare/wix', '/compare/squarespace', '/compare/wordpress', '/guides', '/get-started', '/help', '/about', '/contact', '/privacy', '/terms'
 ]
 

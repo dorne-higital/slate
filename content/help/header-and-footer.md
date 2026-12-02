@@ -9,12 +9,13 @@ popular: false
 1. Open **Layout** in the sidebar.
 2. Under **Header style**, choose **Standard**, **Centred** or **Mega menu**.
 3. Under **Header**, choose where it sits: **Above the page**, **See-through, on top of the first section**, or **Hidden**.
-4. Pick the header and footer colours.
-5. Press **Save layout**.
+4. Under **Footer**, choose **Simple** (one row of links), **Columns**, or **Find us, links and hours**, which shows your address, footer links and opening hours from [your business details](help:business-details).
+5. Pick the header and footer colours.
+6. Press **Save layout**.
 
 ![The Layout screen](shot:layout)
 
 ## Tips
 
-- See-through headers look great over a hero with a picture.
+- See-through headers look great over a [hero with a photo](help:photo-hero).
 - To change the links themselves, see [Edit your menus](help:edit-your-menus).

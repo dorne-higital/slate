@@ -95,6 +95,7 @@ const worn = '<div style="position:absolute;inset:0;background:radial-gradient(c
 
 const PICTURES = [
     ['hero', 'A sage green armchair, reupholstered by hand', scene('#F1EDE4', chair(FABRICS.sage))],
+    ['room', 'An ochre sofa against a dark green wall', scene('#34443D', sofa(FABRICS.ochre), '<div style="position:absolute;left:120px;top:120px;width:220px;height:300px;border:14px solid #C9B48A;background:#2B3833"></div><div style="position:absolute;right:150px;top:90px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#F5D9A0 0 30%,transparent 70%)"></div>')],
     ['sofa-ochre', 'A two-seater sofa in ochre wool', scene('#EFE6D8', sofa(FABRICS.ochre))],
     ['chair-rust', 'A wingback chair in rust velvet', scene('#F4ECE6', chair(FABRICS.rust))],
     ['chair-navy', 'A navy armchair with oak legs', scene('#E8EBEF', chair(FABRICS.navy, '#8A6A45'))],
@@ -126,7 +127,18 @@ for (const [name, alt, html] of PICTURES) {
 console.log(`Pictures ready (${PICTURES.length - existing.length > 0 ? 'uploaded new ones' : 'reused'})`)
 
 // ── Look ──
-await api('PUT', `/api/sites/${siteId}/theme`, { primary: '#2F5D50', dark: '#23302C', soft: '#F1EDE4', text: '#4A544F', background: '#FFFFFF', headingFont: 'Fraunces', bodyFont: 'Schibsted Grotesk', corners: 'soft', footerColour: 'dark' })
+await api('PUT', `/api/sites/${siteId}/theme`, { primary: '#2F5D50', dark: '#23302C', soft: '#F1EDE4', text: '#4A544F', background: '#FFFFFF', headingFont: 'Fraunces', bodyFont: 'Schibsted Grotesk', corners: 'soft', footerColour: 'dark', footerStyle: 'details', headerMode: 'overlay', headerOverlayText: 'light' })
+
+// ── Business details (Settings): the footer, the opening hours and map block and Google read these ──
+// 01632 960xxx numbers are set aside by Ofcom for drama, so this one rings nobody
+await api('PATCH', `/api/sites/${siteId}`, { business: {
+    phone: '01632 960482',
+    email: 'hello@brambleandoak.co.uk',
+    // A real street rather than a made-up unit, so the map pins the street and not some other business
+    address: 'Northgate Street\nChester',
+    hours: { mon: { open: '08:30', close: '17:00' }, tue: { open: '08:30', close: '17:00' }, wed: { open: '08:30', close: '17:00' }, thu: { open: '08:30', close: '17:00' }, fri: { open: '08:30', close: '16:00' }, sat: { open: '09:00', close: '13:00' }, sun: { closed: true } },
+    hoursNote: 'Closed on bank holidays. Visits to see your piece by appointment.'
+} })
 
 // ── Start every recording from the same place ──
 await sql`delete from redirects where site_id = ${siteId}`
@@ -143,7 +155,7 @@ const form = (await sql`select id from forms where site_id = ${siteId} order by 
 
 const content = {
     '/': [
-        { type: 'hero', props: { layout: 'split', eyebrow: 'Upholstery in Chester', heading: 'Chairs and sofas, reupholstered by hand', text: 'Bring a favourite piece back to life. Traditional methods, hundreds of fabrics, and a free quote within two days.', buttonLabel: 'Get a free quote', buttonUrl: '/get-a-quote', button2Label: 'See our work', button2Url: '/our-work', imageUrl: pic('hero').url, imageAlt: pic('hero').alt } },
+        { type: 'hero', props: { layout: 'photo', eyebrow: 'Upholstery in Chester', heading: 'Chairs and sofas, reupholstered by hand', text: 'Bring a favourite piece back to life. Traditional methods, **hundreds of fabrics**, and a free quote within two days.', buttonLabel: 'Get a free quote', buttonUrl: '/get-a-quote', button2Label: 'See our work', button2Url: '/our-work', imageUrl: pic('room').url, imageAlt: pic('room').alt, shade: 'medium', overlay: 'black', overlayStyle: 'even', height: 'tall', shape: 'slant' } },
         { type: 'services', props: { eyebrow: 'What we do', heading: 'From one chair to a whole room', intro: 'Every job starts with a visit to see the piece and talk fabrics.', columns: '3', items: [
             { title: 'Full reupholstery', text: 'Stripped back to the frame, rebuilt and recovered in the fabric you choose.' },
             { title: 'Re-covering', text: 'New fabric over sound padding, for pieces that just need a fresh look.' },
@@ -158,18 +170,30 @@ const content = {
         { type: 'cta', props: { eyebrow: 'Free quotes', heading: 'Got a piece that needs some love?', text: 'Send us a photo and we’ll come back with a price within two working days.', buttonLabel: 'Get a free quote', buttonUrl: '/get-a-quote', sectionBg: 'primary' } }
     ],
     '/services': [
-        { type: 'hero', props: { layout: 'centred', eyebrow: 'Services', heading: 'Upholstery, done properly', text: 'Traditional and modern upholstery for homes and businesses across Chester.' } },
-        { type: 'imageText', props: { imageSide: 'right', eyebrow: 'Fabrics', heading: 'Hundreds of fabrics to choose from', body: 'Bring your own, or choose from our sample books of wool, linen, velvet and hard-wearing weaves.', imageUrl: pic('swatches').url, imageAlt: pic('swatches').alt } }
+        { type: 'hero', props: { layout: 'banner', eyebrow: 'Services', heading: 'Upholstery, done properly', text: 'Traditional and modern upholstery for homes and businesses across Chester.', buttonLabel: '', shape: 'point' } },
+        { type: 'imageText', props: { imageSide: 'right', eyebrow: 'Fabrics', heading: 'Hundreds of fabrics to choose from', body: 'Bring your own, or choose from our sample books of **wool, linen, velvet** and hard-wearing weaves.\n\n## What’s included\n\n- A visit to see the piece and talk fabrics\n- Samples to keep for a week\n- Collection and delivery across Chester', imageUrl: pic('swatches').url, imageAlt: pic('swatches').alt } }
     ],
     '/our-work': [
-        { type: 'hero', props: { layout: 'centred', eyebrow: 'Our work', heading: 'Recent pieces', text: 'A few of the chairs and sofas that have left the workshop lately.' } },
+        { type: 'hero', props: { layout: 'banner', eyebrow: 'Our work', heading: 'Recent pieces', text: 'A few of the chairs and sofas that have left the workshop lately.', buttonLabel: '', shape: 'point' } },
         { type: 'gallery', props: { columns: '3', shape: 'square', items: ['sofa-ochre', 'chair-rust', 'chair-navy', 'sofa-plum', 'after', 'hero'].map(n => ({ url: pic(n).url, alt: pic(n).alt })) } }
+    ],
+    '/reviews': [
+        { type: 'hero', props: { layout: 'banner', eyebrow: 'Reviews', heading: 'What customers say', text: 'In their own words.', buttonLabel: '', shape: 'point' } },
+        { type: 'reviews', props: { layout: 'slider', eyebrow: '', heading: '', items: [
+            { quote: 'My gran’s armchair looks better than new. Clear quote, done when they said.', name: 'Priya', role: 'Hoole' },
+            { quote: 'Brilliant help choosing a fabric that will survive two dogs.', name: 'Tom', role: 'Upton' },
+            { quote: 'Collected, recovered and delivered back within three weeks.', name: 'Sarah', role: 'Saltney' }
+        ] } }
+    ],
+    '/get-a-quote': [
+        { type: 'hero', props: { layout: 'banner', eyebrow: 'Free quotes', heading: 'Get a free quote', text: 'Send us a photo of your piece and we’ll come back with a price within two working days.', buttonLabel: '', shape: 'point' } },
+        { type: 'hoursMap', props: { eyebrow: 'Visit the workshop', heading: 'Opening hours', map: 'embed', sectionSpace: 'compact' } }
     ]
 }
 for (const [path, blocks] of Object.entries(content)) {
     const page = byPath[path]
     if (!page) continue
-    const withForm = path === '/get-a-quote' && form ? [{ type: 'form', props: { heading: 'Get a free quote', formId: form.id } }] : []
+    const withForm = path === '/get-a-quote' && form ? [{ type: 'form', props: { heading: 'Tell us about your piece', formId: form.id, layout: 'two', sectionBg: 'soft' } }] : []
     await api('PATCH', `/api/sites/${siteId}/pages/${page.id}`, { blocks: [...blocks, ...withForm].map(b => ({ id: id(), ...b })) })
     await api('POST', `/api/sites/${siteId}/pages/${page.id}/publish`, {})
 }
@@ -177,6 +201,12 @@ console.log('Filled in the pages')
 
 // ── Form replies, as if customers had been in touch (straight into the dev database) ──
 if (form) {
+    // The quote form takes photos of the piece
+    const [current] = await sql`select fields from forms where id = ${form.id}`
+    if (!current.fields.some(x => x.kind === 'files')) {
+        const fields = [...current.fields, { id: id(), label: 'Photos of your piece', kind: 'files', required: false }]
+        await sql`update forms set fields = ${JSON.stringify(fields)}::jsonb where id = ${form.id}`
+    }
     await sql`delete from form_replies where site_id = ${siteId}`
     const [f] = await sql`select fields from forms where id = ${form.id}`
     const label = (kind, fallback) => f.fields.find(x => x.kind === kind)?.label ?? fallback

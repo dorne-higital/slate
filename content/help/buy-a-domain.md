@@ -17,4 +17,5 @@ We register new domains for you, so there’s nothing to set up yourself. **A ne
 ## Tips
 
 - .co.uk is the most familiar ending for UK businesses.
+- On a yearly Business or Studio plan, your first .co.uk, .uk or .org.uk domain is free for the first year.
 - Already own a domain? Keep it where it is and [connect it](help:connect-your-domain) instead.

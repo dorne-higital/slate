@@ -71,21 +71,27 @@ export const MARKETING_PAGES: MarketingPage[] = [
     page({
         path: '/', section: 'home', navLabel: 'Home',
         title: 'Slate: website builder for UK small businesses',
-        description: 'Build your business website from ready-made blocks, then run it all in one place: domain, email, forms, blog and SEO. Made in the UK. 14-day free trial.',
+        description: 'Tell us about your business and we build your website with you. Then run it all in one place: domain, email, forms, blog and SEO. Made in the UK.',
         h1: 'Your business website, built and run from one place'
     }),
 
     page({
         path: '/features', section: 'features', navLabel: 'All features',
         title: 'Features: everything your website needs | Slate',
-        description: 'The page editor, domains and email forwarding, forms with an inbox, SEO tools and a site health check, plus integrations. See everything Slate includes.',
+        description: 'The page editor and design tools, domains and email forwarding, forms with an inbox, SEO and a site health check, plus integrations. See everything included.',
         h1: 'Everything your website needs, already included'
     }),
     page({
         path: '/features/editor', section: 'features', navLabel: 'Editor and blocks',
         title: 'Page editor and blocks: build pages by clicking | Slate',
-        description: 'Build pages from ready-made blocks: heroes, services, galleries, prices and contact forms. Set your colours once, and go back to any version you published.',
+        description: 'Build pages from ready-made blocks: heroes, services, galleries, menus and forms. Type headings and bold straight in, and go back to any published version.',
         h1: 'Build pages by putting blocks in order'
+    }),
+    page({
+        path: '/features/design', section: 'features', navLabel: 'Design and your look',
+        title: 'Design your website: colours, fonts and photos | Slate',
+        description: 'Set your colours, fonts and logo once and every page follows. Full-width photo heroes, header and footer styles, and formatted text typed straight in.',
+        h1: 'A website that looks like your business'
     }),
     page({
         path: '/features/domains-and-email', section: 'features', navLabel: 'Domains and email',
@@ -96,7 +102,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     page({
         path: '/features/forms', section: 'features', navLabel: 'Forms and inbox',
         title: 'Contact forms with an inbox and spam protection | Slate',
-        description: 'Add contact, quote and booking forms to any page. Every reply lands in your inbox and your email, with spam blocked, and can go straight to Slack or Mailchimp.',
+        description: 'Add contact, quote and booking forms to any page, with photo uploads. Every reply lands in your inbox and email, with spam blocked, and can go to Slack.',
         h1: 'Forms that bring in work, and an inbox to keep track'
     }),
     page({
@@ -135,6 +141,12 @@ export const MARKETING_PAGES: MarketingPage[] = [
         title: 'Websites for local shops, cafés and bakeries | Slate',
         description: 'A website for your shop or café: opening hours, what’s on the menu, a map and directions, news on the blog and a WhatsApp button so customers can just ask.',
         h1: 'A website that brings people through your door'
+    }),
+    page({
+        path: '/websites-for/restaurants-and-pubs', section: 'for', navLabel: 'Restaurants and pubs',
+        title: 'Websites for restaurants, pubs and takeaways | Slate',
+        description: 'A website with your menus, prices and allergens, opening hours and a map, and a form for table bookings. Easy to keep up to date when the menu changes.',
+        h1: 'A website that gets people to your tables'
     }),
     page({
         path: '/websites-for/clubs-and-charities', section: 'for', navLabel: 'Clubs and charities',
@@ -185,7 +197,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     page({
         path: '/get-started', section: 'company', navLabel: 'Get started',
         title: 'Get started: we build your website with you | Slate',
-        description: 'Tell us about your business in four short steps. We build your website with you, send your login, and you get 14 days free before choosing a plan.',
+        description: 'Tell us about your business in a few short steps. We build your website with you, send your login, and you get 14 days free before choosing a plan.',
         h1: 'Let’s build your website'
     }),
     page({

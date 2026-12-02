@@ -11,7 +11,7 @@ const others = marketingSections('for').filter(p => p.path !== path && p.path !=
 
 <template>
     <div v-if="s">
-        <MkHero :eyebrow="s.eyebrow" :title="page.h1" :lead="s.lead" video="tour" video-caption="From sign-up to a live website (sped up)." :secondary="{ label: 'See pricing', to: '/pricing' }" />
+        <MkHero :eyebrow="s.eyebrow" :title="page.h1" :lead="s.lead" video="tour" video-caption="From your first login to a live website (sped up)." :secondary="{ label: 'See pricing', to: '/pricing' }" />
 
         <section class="mk-section tint">
             <div class="mk-wrap">
