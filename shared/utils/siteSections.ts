@@ -11,14 +11,14 @@ const WORK = ['wedding-or-events']
 
 /** Which sections a new site for this kind of business starts with hidden */
 export function defaultHiddenSections(businessKey: string): SectionKey[] {
-    const food = FOOD.includes(businessKey)
     const layout = businessLayout(businessKey)
+    const food = layout === 'food' || FOOD.includes(businessKey)
     const work = !food && (layout === 'trade' || layout === 'studio' || WORK.includes(businessKey))
     return [...(work ? [] : ['projects' as const]), ...(food ? [] : ['food' as const])]
 }
 
-/** For sites made from a layout alone (sign-up, "New site"): Food & drink only on the shop and café layout */
-export const hiddenForLayout = (layout: string | undefined): SectionKey[] => (layout === 'shop' ? [] : ['food'])
+/** For sites made from a layout alone (sign-up, "New site"): Food & drink only on the food and shop layouts */
+export const hiddenForLayout = (layout: string | undefined): SectionKey[] => (layout === 'food' || layout === 'shop' ? [] : ['food'])
 
 /** A site's hidden sections from what was sent: known keys only, once each */
 export function cleanHiddenSections(v: unknown): SectionKey[] {

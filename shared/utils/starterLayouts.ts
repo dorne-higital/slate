@@ -1,20 +1,21 @@
-/** The starting layouts offered at sign-up (step 2). Each creates these pages, home first. */
+import { SITE_TEMPLATES, findTemplate, templateTitle } from './siteTemplates'
+
+/** The starting layouts offered when making a site without Get started: one per template (siteTemplates.ts), plus Blank. */
 export interface StarterLayout {
     id: string
     name: string
-    hero: string
+    blurb: string
+    /** Page titles, home first */
     pages: string[]
 }
 
-export const STARTER_LAYOUTS: StarterLayout[] = [
-    { id: 'trade', name: 'Trade or service', hero: 'Quality work, booked in days', pages: ['Home', 'Services', 'Our work', 'Reviews', 'Get a quote'] },
-    { id: 'shop', name: 'Shop or café', hero: 'Come and see us', pages: ['Home', 'Menu or products', 'Visit us', 'Contact'] },
-    { id: 'studio', name: 'Studio or freelancer', hero: 'Selected work', pages: ['Home', 'Work', 'About', 'Contact'] },
-    { id: 'practice', name: 'Clinic or practice', hero: 'Book an appointment', pages: ['Home', 'Treatments', 'Team', 'Prices', 'Book'] },
-    { id: 'club', name: 'Club or charity', hero: 'Get involved', pages: ['Home', 'About', 'Events', 'News', 'Join'] },
-    { id: 'blank', name: 'Blank', hero: 'Your headline here', pages: ['Home'] }
-]
-
 export function findStarterLayout(id: string): StarterLayout {
-    return STARTER_LAYOUTS.find(l => l.id === id) ?? STARTER_LAYOUTS[0]!
+    if (id === 'blank') return STARTER_LAYOUTS.at(-1)!
+    return STARTER_LAYOUTS.find(l => l.id === findTemplate(id).key)!
 }
+
+// Kept last: Nuxt's auto-import scanner drops exports that follow an exported array literal
+export const STARTER_LAYOUTS: StarterLayout[] = [
+    ...SITE_TEMPLATES.map(t => ({ id: t.key, name: t.name, blurb: t.blurb, pages: t.pages.map(p => templateTitle(t, p)) })),
+    { id: 'blank', name: 'Blank', blurb: 'Just a home page, to build yourself', pages: ['Home'] }
+]

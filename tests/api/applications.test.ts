@@ -78,10 +78,16 @@ describe('applying instead of signing up', () => {
         expect(sections!.hidden_sections).toEqual(['food'])
         // Exactly the pages they asked for: Home first, Contact last, each with its starting layout
         const pages = await sql`select title, path, blocks from pages where site_id = ${created.json.siteId} order by position` as { title: string, path: string, blocks: { type: string }[] }[]
-        expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Contact'])
+        expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Get a quote'])
         expect(pages[0]!.blocks[0]!.type).toBe('hero')
-        expect(pages[1]!.blocks.map(b => b.type)).toEqual(['hero', 'text', 'cta'])
+        expect(pages[1]!.blocks.map(b => b.type)).toEqual(['hero', 'services', 'steps', 'cta'])
         expect(pages[2]!.blocks.map(b => b.type)).toEqual(['hero', 'contact', 'form'])
+        // The trade template's starting photos are in their media library (when the photos are in local storage)
+        const media = await sql`select filename from media where site_id = ${created.json.siteId}` as { filename: string }[]
+        expect(media.every(m => m.filename.startsWith('starter-trade-'))).toBe(true)
+        // Their phone and email are in Business details, so the footer and contact blocks can show them
+        const [details] = await sql`select business from sites where id = ${created.json.siteId}` as { business: { phone: string, email: string } }[]
+        expect(details!.business.email).toBe(email)
         // Their chosen look is already on the site
         expect(site!.theme.primary).toBe('#123456')
         expect(site!.theme.headingFont).toBe('Fraunces')

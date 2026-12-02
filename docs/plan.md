@@ -9,6 +9,7 @@ Designs: https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG
 
 - [x] Foundation: Nuxt 4 on Cloudflare Workers, Neon + Drizzle, Better Auth
 - [x] Sign-up with starting layouts, CMS overview, pages list
+- [x] Eight starting templates (trades, food and drink, shops, hair and beauty, health, professional services, studios, clubs and charities) in `shared/utils/siteTemplates.ts`: page words, services, steps, FAQs, prices, form questions, a sample food menu, and six Pexels photos each (`shared/utils/starterPhotos.ts`, free to use, no credit needed). Photos live in media storage at `starter/{template}/{name}.jpg` (`scripts/starter-photos.ts [--prod]`) and are copied into each new site's media, where the owner can delete them; the health check flags any still on pages
 - [x] Page editor: 7 block types, autosave drafts, undo, publish, new pages
 - [x] Theme (colours, fonts, corners, palettes) and menus (header, footer, small print)
 - [x] Marketing home page
@@ -165,5 +166,5 @@ every button row can be regular buttons or app store badges (links set once in S
 1. [x] Portfolio: star pictures and put them in categories in Media (one at a time, or "Choose several"); rename or remove a category everywhere. Portfolio block shows favourites, one category (optionally only its favourites) or every category with filters; masonry or even grid, lightbox, captions from the description. Updates by itself as pictures are starred or categorised.
 2. [x] Food & drink (Business and Studio): menus with sections and items (description, up to 4 prices with sizes, the 14 UK allergens, V/VG/GF/DF, picture, sold out, hidden), copy, reorder, autosave. "Food and drink menu" block: one menu or all with tabs, one or two columns, allergen key. In the site export.
 3. [x] Sections in the menu: Blog, Projects, Forms and Food & drink can be hidden per site (sidebar and block library). Ticked from the business type when Dan creates a site from an application; the owner shows them again in Settings. Sites made from a layout hide Food & drink unless it's the shop layout.
-4. [ ] Later, if wanted: a starter menu and Menu page for cafés, pubs and restaurants made from the application; a feature page on the marketing site.
+4. [x] A starter menu and Menu page for cafés, pubs and restaurants (the food template, Dec 2026). The feature page is /features and /websites-for/restaurants-and-pubs.
 5. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.

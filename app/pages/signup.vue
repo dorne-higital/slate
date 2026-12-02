@@ -159,7 +159,7 @@ async function create() {
         <div class="preview" aria-hidden="true">
             <div class="mock">
                 <div class="sheet m-nav"><b>{{ form.siteName || 'Your business' }}</b><span><i /><i /><i class="on" /></span></div>
-                <div class="sheet m-hero"><b>{{ current.hero }}</b><i class="line" /><i class="cta" /></div>
+                <div class="sheet m-hero"><b>{{ current.name }}</b><i class="line" /><i class="cta" /></div>
                 <div v-for="p in current.pages.slice(1, 4)" :key="p" class="sheet m-row">{{ p }}</div>
             </div>
             <p>A preview of your site. It updates as you fill in the form.</p>

@@ -42,3 +42,6 @@ dist/
 .nuxt-build
 .nuxt-types
 .demo/
+
+# Starting photos downloaded from Pexels (scripts/starter-photos.ts)
+.starter-photos/

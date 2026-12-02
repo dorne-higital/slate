@@ -10,7 +10,7 @@ export type SectorSlug = 'trades' | 'salons-and-clinics' | 'shops-and-cafes' | '
 
 export interface Sector {
     slug: SectorSlug
-    /** id in STARTER_LAYOUTS */
+    /** A template key (siteTemplates.ts) */
     layoutId: string
     /** Line icon key (SHOWCASE_ICONS) for cards and menus */
     icon: string
@@ -62,7 +62,7 @@ export const SECTORS: Sector[] = [
     {
         slug: 'salons-and-clinics',
         icon: 'heart',
-        layoutId: 'practice',
+        layoutId: 'beauty',
         eyebrow: 'For hair and beauty salons, therapists and clinics',
         lead: 'Give people everything they want to know before they book: your treatments and prices, who they’ll see, and a booking button that works at eleven at night.',
         problems: [
@@ -127,7 +127,7 @@ export const SECTORS: Sector[] = [
     {
         slug: 'restaurants-and-pubs',
         icon: 'calendar',
-        layoutId: 'shop',
+        layoutId: 'food',
         eyebrow: 'For restaurants, pubs, takeaways and tearooms',
         lead: 'People look at your menu before they choose where to eat. Put it on your site with prices and allergens, keep your opening times right, and let people book a table or ask a question in a tap.',
         problems: [

@@ -38,7 +38,8 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
     const answers = { ...app.answers, sectorOther: app.answers.sectorOther ?? '', pages: app.answers.pages ?? [] }
     const siteId = await createSite({
         name: app.business, slug: await freeSlug(slugify(app.business) || 'site'), layout: businessLayout(app.answers.sector), userId: user.id,
-        pages: formId => applicationPages(answers, formId),
+        pages: (formId, photos) => applicationPages(answers, formId, photos),
+        business: { phone: app.answers.phone ?? '', email: app.answers.email ?? app.email, address: app.answers.town ?? '' },
         hiddenSections: hiddenSections === undefined ? defaultHiddenSections(app.answers.sector) : cleanHiddenSections(hiddenSections)
     })
     // The look they picked in the form (a starting palette, then their own tweaks) and their logo, on top of the layout's

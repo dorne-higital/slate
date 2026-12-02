@@ -13,7 +13,8 @@ const mapSrc = computed(() => (choice('hoursMap', 'map', props.map) === 'embed' 
 </script>
 
 <template>
-    <section class="blk">
+    <!-- Nothing to show on the live site until there are hours or an address (Settings › Business details) -->
+    <section v-if="preview || rows.length || mapSrc || business?.hoursNote" class="blk">
         <div class="blk-inner">
             <div class="two" :class="{ solo: !mapSrc }">
                 <div class="hours">

@@ -12,10 +12,12 @@ const mapUrl = computed(() => address.value && choice('contact', 'map', props.ma
     ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(lines(address.value).join(', '))}`
     : '')
 const tel = computed(() => phone.value.replace(/[^\d+]/g, ''))
+const preview = inject<boolean>('blockPreview', false)
 </script>
 
 <template>
-    <section class="blk">
+    <!-- On the live site, only once there's something to show (here or in Settings › Business details) -->
+    <section v-if="preview || email || phone || address || hours.length" class="blk">
         <div class="blk-inner">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
             <div class="grid">
