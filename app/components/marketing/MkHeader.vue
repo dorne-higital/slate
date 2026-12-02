@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
                 </details>
 
                 <NuxtLink to="/pricing" class="nl">Pricing</NuxtLink>
+                <NuxtLink to="/bespoke" class="nl">Bespoke</NuxtLink>
                 <NuxtLink to="/guides" class="nl">Guides</NuxtLink>
             </nav>
 
@@ -163,6 +164,7 @@ onBeforeUnmount(() => {
                             <button ref="featuresBtn" type="button" class="mi drill" @click="openMob('features')"><b>Features</b><span class="chev-r" aria-hidden="true" /></button>
                             <button ref="sectorsBtn" type="button" class="mi drill" @click="openMob('for')"><b>Who it’s for</b><span class="chev-r" aria-hidden="true" /></button>
                             <NuxtLink to="/pricing" class="mi plain"><b>Pricing</b></NuxtLink>
+                            <NuxtLink to="/bespoke" class="mi plain"><b>Bespoke websites</b></NuxtLink>
                             <NuxtLink to="/guides" class="mi plain"><b>Guides</b></NuxtLink>
                             <NuxtLink v-if="!me" to="/login" class="mi plain"><b>Log in</b></NuxtLink>
                         </div>

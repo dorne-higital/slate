@@ -92,6 +92,13 @@ const included = ['Hosting on Cloudflare’s network', 'HTTPS on every address',
             </div>
         </section>
 
+        <section class="mk-wrap bespoke-band">
+            <NuxtLink to="/bespoke" class="bb">
+                <span><b>Rather we built it and looked after it for you?</b> Bespoke websites, made to measure with no editor to learn.</span>
+                <span class="bb-go">See bespoke websites <span aria-hidden="true">→</span></span>
+            </NuxtLink>
+        </section>
+
         <MkFaq :items="faqs" title="Questions about pricing" />
         <MkCta />
     </div>
@@ -145,4 +152,9 @@ h1 { font-size: clamp(40px, 5.4vw, 64px); font-weight: 900; letter-spacing: -.04
 .note { color: var(--text-muted); font-size: 14px; line-height: 1.5; margin: 14px 0 0; }
 @media (max-width: 960px) { .two { gap: 40px; grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .ticks { columns: 1; } }
+.bespoke-band { padding-bottom: 8px; padding-top: 8px; }
+.bb { align-items: center; background: #161a24; border-radius: 14px; color: #c9cedb; display: flex; flex-wrap: wrap; font-size: 17px; gap: 12px 24px; justify-content: space-between; line-height: 1.5; padding: 22px 28px; text-decoration: none; }
+.bb b { color: var(--white); }
+.bb-go { color: var(--lichen); font-weight: 700; white-space: nowrap; }
+.bb:hover .bb-go { text-decoration: underline; }
 </style>

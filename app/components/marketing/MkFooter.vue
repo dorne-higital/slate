@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Footer for Slate's own site: links every page (it also helps search engines find them all).
 const cols = [
-    { title: 'Features', pages: [...marketingSections('features'), marketingPage('/pricing')] },
+    { title: 'Features', pages: [...marketingSections('features'), marketingPage('/pricing'), marketingPage('/bespoke')] },
     { title: 'Who it’s for', pages: marketingSections('for') },
     { title: 'Compare', pages: marketingSections('compare') },
     { title: 'Slate', pages: [marketingPage('/guides'), marketingPage('/help'), marketingPage('/about'), marketingPage('/contact'), marketingPage('/privacy'), marketingPage('/terms')] }

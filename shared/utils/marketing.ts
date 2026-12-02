@@ -169,6 +169,13 @@ export const MARKETING_PAGES: MarketingPage[] = [
     }),
 
     page({
+        path: '/bespoke', section: 'pricing', navLabel: 'Bespoke websites',
+        title: 'Bespoke websites, built and looked after for you | Slate',
+        description: 'A website designed and built just for your business, with any features you need. We host it and make every change for you, so there’s nothing to learn.',
+        h1: 'A website made just for you, and looked after for you'
+    }),
+
+    page({
         path: '/compare/wix', section: 'compare', navLabel: 'Slate vs Wix',
         title: 'Slate vs Wix: an honest comparison for UK businesses',
         description: 'How Slate and Wix compare on price, ease of use, domains, email, forms and SEO for a UK small business, with sources and the date we checked each fact.',

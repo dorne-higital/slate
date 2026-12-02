@@ -10,6 +10,9 @@ const website = ref('')
 const startedAt = ref(0)
 onMounted(() => {
     startedAt.value = Date.now()
+    // Coming from the bespoke page: start their message for them
+    const message = data.value?.fields.find(f => f.kind === 'textarea')
+    if (useRoute().query.about === 'bespoke' && message && !answers[message.id]) answers[message.id] = 'Hi, I’m interested in a bespoke website. '
 })
 const turnstile = ref<{ reset: () => void, token: () => Promise<string> } | null>(null)
 const token = ref('')

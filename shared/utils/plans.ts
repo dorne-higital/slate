@@ -66,6 +66,9 @@ export const PAGE_PACK = { pages: 10, monthly: 500, yearly: 5000 }
 const COMPED: PlanLimits = { sites: 1000, pagesPerSite: 1000, formsPerSite: 100, peoplePerSite: 100, storageBytes: 100 * GB, blog: true, foodMenus: true, integrations: 'all', extraSiteMonthly: null, pagePacks: false, support: 'Priority' }
 
 export const TRIAL_DAYS = 14
+
+/** Bespoke websites (/bespoke): built by hand and looked after for the client, not on the CMS. Pence. */
+export const BESPOKE = { buildWas: 100000, build: 75000, careMonthly: 6000, careHours: 1, hourly: 4500 }
 /** What a free trial can do: everything in Business */
 export const TRIAL_PLAN: PlanKey = 'business'
 
