@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -9,7 +10,7 @@ interface SeoPage { id: string, title: string, path: string, status: PageStatus,
 const { data, refresh } = await useAsyncData(`seo-${siteId}`, () => fetcher<{ siteName: string, address: string, seo: SiteSeo, pages: SeoPage[] }>(`/api/sites/${siteId}/seo`))
 useHead({ title: 'SEO · Slate' })
 
-const role = computed(() => me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer')
+const role = computed(() => siteRole.value)
 const canEdit = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.editor)
 const canEditDefaults = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.admin)
 

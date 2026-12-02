@@ -4,6 +4,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 // Blocks for sections this site has hidden (Food & drink, Projects…) stay out of the list
@@ -16,7 +17,7 @@ const [{ data: site }, { data: pages }, { data: forms }] = await Promise.all([
 ])
 const theme = computed(() => (site.value?.theme ?? {}) as SiteTheme)
 useHead(() => ({ title: 'Blocks · Slate', link: [{ rel: 'stylesheet', href: themeFontsHref(theme.value) }] }))
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 
 // Blocks render as they would on the site, with links switched off
 provide('blockPreview', true)

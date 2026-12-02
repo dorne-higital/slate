@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -15,7 +16,7 @@ const [{ data: posts }, { data: categories, refresh: refreshCats }, { data: site
 ])
 useHead({ title: 'Blog · Slate' })
 
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 const filter = ref<'all' | PostState>('all')
 const category = ref('')
 const counts = computed(() => {

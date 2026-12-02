@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me, refresh: refreshMe } = useMe()
 
@@ -12,7 +13,7 @@ interface People {
     invites: { id: string, role: SiteRole, label: string | null, expiresAt: string, canManage: boolean }[]
 }
 
-const myRole = computed<SiteRole>(() => me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer')
+const myRole = computed<SiteRole>(() => siteRole.value)
 const isAdmin = computed(() => ROLE_RANK[myRole.value] >= ROLE_RANK.admin)
 const isOwner = computed(() => myRole.value === 'owner')
 

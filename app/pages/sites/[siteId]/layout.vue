@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -10,7 +11,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
     useAsyncData(`menus-${siteId}`, () => fetcher<{ header: MenuItem[], footer: MenuItem[], legal: MenuItem[] }>(`/api/sites/${siteId}/menus`))
 ])
 
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.admin)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
 const LAYOUT_KEYS = ['headerStyle', 'headerColour', 'headerSticky', 'headerGlass', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))

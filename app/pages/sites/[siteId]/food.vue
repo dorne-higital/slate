@@ -4,6 +4,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 useHead({ title: 'Food & drink · Slate' })
@@ -19,7 +20,7 @@ const [{ data: site }, { data: loaded, refresh }] = await Promise.all([
     useAsyncData(`food-menus-${siteId}`, () => fetcher<(FoodMenu & { updatedAt: string })[]>(`/api/sites/${siteId}/food-menus`), { default: () => [] })
 ])
 const allowed = computed(() => !!site.value?.billing.limits.foodMenus)
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 
 const toEdit = (m: FoodMenu): EditMenu => ({
     id: m.id, name: m.name, intro: m.intro, footnote: m.footnote,

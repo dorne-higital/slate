@@ -3,6 +3,7 @@ definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const router = useRouter()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -13,7 +14,7 @@ const [{ data: site }, { data: conn, refresh: refreshConn }] = await Promise.all
 ])
 useHead({ title: 'Integrations · Slate' })
 
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.admin)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
 const values = ref<SiteIntegrations>({ ...(site.value?.integrations as SiteIntegrations) })
 const connections = computed<SiteConnectionsView>(() => conn.value?.connections ?? {})
 const limits = computed(() => (site.value as { billing?: { limits?: PlanLimits } } | null)?.billing?.limits)

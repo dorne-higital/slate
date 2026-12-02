@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -17,7 +18,7 @@ useHead({ title: 'Pages · Slate' })
 
 type Filter = 'all' | 'published' | 'changed' | 'draft'
 const filter = ref<Filter>('all')
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 
 const counts = computed(() => {
     const list = pages.value ?? []

@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
@@ -12,7 +13,7 @@ interface Reply { id: string, formId: string, data: Record<string, string>, page
 const { data: forms, refresh: refreshForms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormSummary[]>(`/api/sites/${siteId}/forms`))
 useHead({ title: 'Forms · Slate' })
 
-const role = computed(() => me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer')
+const role = computed(() => siteRole.value)
 const canEdit = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.editor)
 const canDelete = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.admin)
 

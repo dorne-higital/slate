@@ -2,12 +2,13 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const { me } = useMe()
 
 const { data: items } = await useAsyncData(`media-${siteId}`, () => useRequestFetch()<MediaItem[]>(`/api/sites/${siteId}/media`), { default: () => [] })
 useHead({ title: 'Media · Slate' })
 
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 const { upload, uploading, error } = useMediaUpload(siteId)
 const search = ref(typeof useRoute().query.q === 'string' ? String(useRoute().query.q) : '')
 const selectedId = ref<string | null>(null)

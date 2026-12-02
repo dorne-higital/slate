@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'cms', middleware: 'auth' })
 const route = useRoute()
 const siteId = String(route.params.siteId)
+const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 useHead({ title: 'Projects · Slate' })
@@ -13,8 +14,8 @@ const [{ data: projects, refresh }, { data: site }] = await Promise.all([
     useAsyncData(`site-${siteId}`, () => fetcher(`/api/sites/${siteId}`))
 ])
 const refreshSite = () => refreshNuxtData(`site-${siteId}`)
-const canEdit = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.editor)
-const canAdmin = computed(() => ROLE_RANK[me.value?.sites.find(s => s.id === siteId)?.role ?? 'viewer'] >= ROLE_RANK.admin)
+const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
+const canAdmin = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
 
 // ── Where projects live: /work unless changed ──
 const base = computed(() => projectsBaseOf((site.value as { projectsPath?: string } | null)?.projectsPath))
