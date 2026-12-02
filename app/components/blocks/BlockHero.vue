@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, overlay?: string, overlayStyle?: string, height?: string, shape?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
 const photo = computed(() => layout.value === 'photo')
 const height = computed(() => choice('hero', 'height', props.height))
@@ -7,16 +7,18 @@ const height = computed(() => choice('hero', 'height', props.height))
 const shape = computed(() => (layout.value === 'banner' || photo.value ? choice('hero', 'shape', props.shape) : ''))
 // The overlay over the photo: how strong, what colour, and where it sits
 const SHADE = { none: 0, light: 0.25, medium: 0.45, dark: 0.62, heavy: 0.8 } as const
-const COLOUR = { black: '#000', dark: 'var(--site-dark)', primary: 'var(--site-primary)', accent: 'var(--site-accent)' } as const
+const COLOUR = { black: '#000', dark: 'var(--site-dark)', primary: 'var(--site-primary)', accent: 'var(--site-accent)', light: 'var(--site-bg)' } as const
 const overlayVars = computed(() => ({
     '--shade': SHADE[choice('hero', 'shade', props.shade) as keyof typeof SHADE] ?? 0.45,
     '--ov': COLOUR[choice('hero', 'overlay', props.overlay) as keyof typeof COLOUR] ?? '#000'
 }))
 const overlayStyle = computed(() => choice('hero', 'overlayStyle', props.overlayStyle))
+const light = computed(() => photo.value && choice('hero', 'overlay', props.overlay) === 'light')
+const inset = computed(() => (photo.value ? choice('hero', 'inset', props.inset) : 'none'))
 </script>
 
 <template>
-    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, { 'h-screen': height === 'screen' }]" :style="photo ? overlayVars : undefined">
+    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, `inset-${inset}`, { 'h-screen': height === 'screen', 'ov-light': light }]" :style="photo ? overlayVars : undefined">
         <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div class="blk-inner" :class="{ split: layout === 'split' }">
             <div class="words">
@@ -59,11 +61,25 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .l-photo::before { background: var(--ov, #000); content: ''; inset: 0; opacity: var(--shade, .45); position: absolute; z-index: 1; }
 .ov-middle::before { background: radial-gradient(ellipse 75% 70% at 50% 50%, var(--ov, #000) 35%, color-mix(in srgb, var(--ov, #000) 30%, transparent) 100%); opacity: min(1, calc(var(--shade, .45) * 1.35)); }
 .ov-bottom::before { background: linear-gradient(to top, var(--ov, #000) 20%, color-mix(in srgb, var(--ov, #000) 15%, transparent) 95%); opacity: min(1, calc(var(--shade, .45) * 1.35)); }
+.ov-left::before { background: linear-gradient(to right, var(--ov, #000) 22%, color-mix(in srgb, var(--ov, #000) 10%, transparent) 88%); opacity: min(1, calc(var(--shade, .45) * 1.5)); }
 .l-photo .blk-inner { position: relative; z-index: 2; }
+/* Words on the left, over the strong side of the overlay */
+.ov-left { text-align: left; }
+.ov-left .words { align-items: flex-start; }
+.ov-left.l-photo h1, .ov-left.l-photo :deep(.lead), .ov-left.l-photo .blk-eyebrow { margin-left: 0; }
+.ov-left.l-photo h1 { max-width: 13em; }
 .l-photo h1, .l-photo :deep(.lead), .l-photo .blk-eyebrow { color: #fff; margin-left: auto; margin-right: auto; }
 .l-photo h1 { max-width: 20em; }
 .l-photo .blk-btn { background: #fff; color: var(--site-primary-on-white, var(--site-primary)); }
 .l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+/* A light overlay: dark words and a dark button */
+.ov-light.l-photo h1, .ov-light.l-photo :deep(.lead) { color: var(--site-heading); }
+.ov-light.l-photo .blk-eyebrow { color: var(--site-text); }
+.ov-light.l-photo .blk-btn { background: var(--site-dark); color: var(--site-on-dark); }
+.ov-light.l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px var(--site-dark); color: var(--site-dark); }
+/* A gap around the photo */
+.inset-small { margin: 16px; }
+.inset-large { margin: 32px; }
 .h-tall { min-height: min(78vh, 760px); }
 .h-tall, .l-photo.h-screen { display: flex; flex-direction: column; justify-content: center; }
 .h-normal.l-photo { min-height: 460px; display: flex; flex-direction: column; justify-content: center; }
@@ -75,5 +91,7 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 @media (max-width: 800px) {
     .split { gap: 32px; grid-template-columns: minmax(0, 1fr); }
     .h-normal.l-photo { min-height: 380px; }
+    .inset-small { margin: 8px; }
+    .inset-large { margin: 14px; }
 }
 </style>

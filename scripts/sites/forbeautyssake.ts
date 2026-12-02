@@ -162,20 +162,21 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
         seo: 'Beauty salon in Newton-le-Willows: facials and skincare, injectables, lashes and brows, semi-permanent make-up and nails.',
         blocks: [
             b('hero', {
-                layout: 'photo', eyebrow: NAME, heading: 'Beauty isn’t just vanity, it’s self care.', text: '',
+                layout: 'photo', eyebrow: 'ForBeautysSake', heading: 'Beauty isn’t just vanity, it’s self care.', text: '',
                 buttonLabel: 'Book today', buttonUrl: '/booking', button2Label: '', button2Url: '',
                 imageUrl: img('whatsapp-image-2024-07-01-at-11-25-26.jpg').url, imageAlt: img('whatsapp-image-2024-07-01-at-11-25-26.jpg').alt,
-                shade: 'medium', overlay: 'black', overlayStyle: 'even', height: 'tall', shape: ''
+                shade: 'dark', overlay: 'light', overlayStyle: 'left', inset: 'small', height: 'tall', shape: ''
             }),
-            b('text', { align: 'centre', size: 'large', eyebrow: '', heading: 'Treatments available include', body: '', sectionAnchor: 'treatments', sectionSpace: 'compact' }),
-            b('featureRows', {
-                frame: 'plain', firstSide: 'left',
+            b('text', { align: 'centre', size: 'large', eyebrow: '', heading: 'Treatments available include:', body: '', sectionAnchor: 'treatments', sectionSpace: 'compact' }),
+            b('pictureLinks', {
+                eyebrow: '', heading: '', intro: '', columns: '2', shape: 'banner', labels: 'band', align: 'right',
                 items: [
-                    { label: 'Facials and skincare', title: 'Skin treats', text: 'From tailored facials to clinical treatments such as chemical peels and micro needling.', ticks: '', imageUrl: img('img_1765.jpg').url, imageAlt: img('img_1765.jpg').alt, buttonLabel: 'Read more', buttonUrl: '/skin-treats' },
-                    { label: 'Working from the inside, out', title: 'Injectables', text: 'Fat-dissolving and vitamin injections.', ticks: '', imageUrl: img('img_1764.jpg').url, imageAlt: img('img_1764.jpg').alt, buttonLabel: 'Read more', buttonUrl: '/injectables' },
-                    { label: 'Enhance your natural beauty', title: 'Lashes & brows', text: 'Lash lifts, brow lamination, tinting and facial waxing.', ticks: '', imageUrl: img('img_1767.jpg').url, imageAlt: img('img_1767.jpg').alt, buttonLabel: 'Read more', buttonUrl: '/lash-brow-treatments' },
-                    { label: 'For your brows', title: 'Semi permanent makeup', text: 'Brows tailored to your face, plus freckle and areola tattooing.', ticks: '', imageUrl: img('img_1768.jpg').url, imageAlt: img('img_1768.jpg').alt, buttonLabel: 'Read more', buttonUrl: '/semi-perm-makeup' }
-                ]
+                    { imageUrl: img('img_1765.jpg').url, imageAlt: img('img_1765.jpg').alt, title: 'Skin Treats', text: '', url: '/skin-treats' },
+                    { imageUrl: img('img_1764.jpg').url, imageAlt: img('img_1764.jpg').alt, title: 'Injectables', text: '', url: '/injectables' },
+                    { imageUrl: img('img_1767.jpg').url, imageAlt: img('img_1767.jpg').alt, title: 'Lashes & Brows', text: '', url: '/lash-brow-treatments' },
+                    { imageUrl: img('img_1768.jpg').url, imageAlt: img('img_1768.jpg').alt, title: 'Semi Permanent Makeup', text: '', url: '/semi-perm-makeup' }
+                ],
+                sectionSpace: 'compact'
             }),
             b('stats', { eyebrow: '', heading: '', align: 'centre', size: 'small', items: [{ value: '480', label: 'Customers' }, { value: '1500', label: 'Eyebrows perfected' }, { value: '2000+', label: 'Treatments performed' }, { value: '8+', label: 'Years experience' }], sectionBg: 'primary', sectionSpace: 'compact' }),
             b('reviews', {

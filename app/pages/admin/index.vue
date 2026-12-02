@@ -17,6 +17,8 @@ interface AdminSite {
     offline: boolean
     // Slate's own guides site (powers slatecms.co.uk/guides)
     isGuides?: boolean
+    // Your own sites (you're a member), as opposed to clients' sites
+    mine: boolean
     stage: SiteStage
     billing: { status: BillingStatus, plan: string | null }
 }
@@ -50,6 +52,9 @@ const planBars = computed(() => {
     return rows.map(r => ({ ...r, pct: Math.round((r.n / max) * 100) }))
 })
 const statusFilter = ref<'all' | BillingStatus>('all')
+const whose = ref<'all' | 'mine' | 'clients'>('all')
+const whoseName = { all: 'All', mine: 'Your sites', clients: 'Client sites' } as const
+const whoseCount = (w: 'all' | 'mine' | 'clients') => (data.value?.sites ?? []).filter(s => !s.deletedAt && (w === 'all' || (w === 'mine') === s.mine)).length
 const statusName: Record<BillingStatus, string> = { comped: 'No bill', trial: 'Trial', active: 'Paying', past_due: 'Payment failed', expired: 'Paused' }
 const { data, refresh } = await useAsyncData('admin-sites', () => fetcher<{ totals: { sites: number, users: number }, sites: AdminSite[] }>('/api/admin/sites'))
 useHead({ title: 'All sites · Slate' })
@@ -84,7 +89,7 @@ const { comingSoon } = useRuntimeConfig().public
 const table = useDataTable(() => data.value?.sites ?? [], {
     sorters: { site: x => x.name, owner: x => x.ownerName ?? x.ownerEmail, plan: x => x.billing.plan ?? statusName[x.billing.status], pages: x => x.pageCount, created: x => x.createdAt },
     search: x => [x.name, x.address, x.ownerName ?? '', x.ownerEmail ?? ''].join(' '),
-    filter: () => statusFilter.value === 'all' ? null : x => x.billing.status === statusFilter.value,
+    filter: () => statusFilter.value === 'all' && whose.value === 'all' ? null : x => (statusFilter.value === 'all' || x.billing.status === statusFilter.value) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
     initialSort: { key: 'created', dir: 'desc' }
 })
 async function restore(id: string) {
@@ -186,7 +191,10 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
             </section>
 
             <div class="list-head">
-                <h2>All sites <span class="muted">{{ data?.totals.sites ?? 0 }}</span></h2>
+                <h2>{{ whose === 'all' ? 'All sites' : whoseName[whose] }} <span class="muted">{{ whose === 'all' ? data?.totals.sites ?? 0 : whoseCount(whose) }}</span></h2>
+                <div class="seg" role="group" aria-label="Whose sites">
+                    <button v-for="w in (['all', 'mine', 'clients'] as const)" :key="w" type="button" :class="{ on: whose === w }" :aria-pressed="whose === w" @click="whose = w">{{ whoseName[w] }} <span class="n">{{ whoseCount(w) }}</span></button>
+                </div>
                 <div class="seg" role="group" aria-label="Filter by plan">
                     <button v-for="f in (['all', 'active', 'trial', 'expired', 'comped'] as const)" :key="f" type="button" :class="{ on: statusFilter === f }" :aria-pressed="statusFilter === f" @click="statusFilter = f">{{ f === 'all' ? 'All' : statusName[f] }}</button>
                 </div>
@@ -300,6 +308,7 @@ h2 { font-size: 17px; margin: 0; }
 .seg { background: var(--mist); border-radius: var(--radius-lg); display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; }
 .seg button { background: transparent; border: 0; border-radius: var(--radius); color: var(--text-body); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; height: 32px; padding: 0 12px; }
 .seg button.on { background: var(--white); box-shadow: 0 1px 2px rgb(46 52 69 / 15%); color: var(--quarry); }
+.seg .n { color: var(--text-muted); font-weight: 500; margin-left: 2px; }
 .plan-tag { background: var(--mist); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 9px; white-space: nowrap; }
 .plan-tag.active { background: #e8f3ec; color: var(--ok-text); }
 .plan-tag.trial { background: #eef1f7; color: #3b4a6b; }

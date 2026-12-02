@@ -77,12 +77,13 @@ export const BLOCK_TYPES: BlockType[] = [
             eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 }, buttonLabel, buttonUrl, button2Label, button2Url,
             image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
             { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'For words over a photo: a stronger overlay makes the words easier to read.' },
-            { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour']) },
-            { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom']) },
+            { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']) },
+            { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']) },
+            { key: 'inset', label: 'Space around the photo', kind: 'select', options: opts(['none', 'None, edge to edge'], ['small', 'A little'], ['large', 'More']), help: 'For a photo: a gap around it, so it sits on the page like a framed picture.' },
             { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen']) },
             { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), help: 'For a coloured band or a photo.' }
         ],
-        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', height: 'normal', shape: '' }
+        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '' }
     },
     {
         type: 'cta',
@@ -276,6 +277,21 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'pictures', label: 'Item pictures', kind: 'select', options: opts(['hide', 'Hide'], ['show', 'Show']) }
         ],
         defaults: { eyebrow: '', heading: 'Our menu', intro: '', menuId: '', layout: 'one', allergens: 'show', pictures: 'hide' }
+    },
+    {
+        type: 'pictureLinks',
+        group: 'Show what you do',
+        name: 'Picture links',
+        desc: 'Big photos with a name on each, linking to a page',
+        fields: [
+            eyebrow, heading, intro,
+            { key: 'columns', label: 'Columns', kind: 'select', options: opts(['2', '2'], ['3', '3'], ['4', '4']) },
+            { key: 'shape', label: 'Picture shape', kind: 'select', options: opts(['wide', 'Wide (3:2)'], ['square', 'Square'], ['tall', 'Tall (4:5)'], ['banner', 'Very wide (2:1)']) },
+            { key: 'labels', label: 'Names', kind: 'select', options: opts(['band', 'On a strip along the bottom'], ['centre', 'In the middle of the picture'], ['below', 'Under the picture']) },
+            { key: 'align', label: 'Line up the names', kind: 'select', options: opts(['right', 'On the right'], ['left', 'On the left'], ['centre', 'In the middle']) }
+        ],
+        items: { label: 'Picture', max: 12, fields: [image('imageUrl', 'Picture'), alt(), { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'A short line (optional)', kind: 'text', max: 160 }, { key: 'url', label: 'Goes to', kind: 'url', help: 'A page on your site, like /treatments, or a full web address.', max: 500 }] },
+        defaults: { eyebrow: '', heading: 'What we do', intro: '', columns: '2', shape: 'wide', labels: 'band', align: 'right', items: [{ imageUrl: '', imageAlt: '', title: 'First thing', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Second thing', text: '', url: '' }] }
     },
     {
         type: 'services',

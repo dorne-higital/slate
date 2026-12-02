@@ -21,7 +21,9 @@ export default defineEventHandler(async (event) => {
             ownerEmail: sql<string | null>`(select u.email from site_members m join "user" u on u.id = m.user_id where m.site_id = "sites"."id" and m.role = 'owner' order by m.created_at limit 1)`,
             domainLive: sql<boolean>`exists(select 1 from domains d where d.hostname = "sites"."custom_domain" and d.status = 'active')`,
             domainPending: sql<boolean>`exists(select 1 from domains d where d.site_id = "sites"."id" and d.status <> 'active')`,
-            billingUserId: schema.sites.billingUserId
+            billingUserId: schema.sites.billingUserId,
+            // You're on it yourself (your own sites), rather than it belonging to a client
+            member: sql<boolean>`exists(select 1 from site_members m where m.site_id = "sites"."id" and m.user_id = ${user.id})`
         })
         .from(schema.sites)
         .orderBy(desc(schema.sites.createdAt))
@@ -47,6 +49,7 @@ export default defineEventHandler(async (event) => {
             const isGuides = r.id === useRuntimeConfig().marketingSiteId
             return {
             ...r,
+            mine: r.member || isGuides,
             billing,
             stage: siteStage({ deleted: !!r.deletedAt, guides: isGuides, offline: r.offline, billing: billing.status, domainLive: r.domainLive, domainPending: r.domainPending }),
             createdAt: r.createdAt.toISOString(),
