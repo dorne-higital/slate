@@ -32,6 +32,8 @@
         "NUXT_PUBLIC_CF_BEACON_TOKEN": "41acff31d11841698d9318abc222bad0",
         "NUXT_CF_ANALYTICS_SITE_TAG": "c08aac4dbc0a46bcb6e17a7f0bd3962b",
         "NUXT_PUBLIC_COMING_SOON": "false",
+        // "true" closes slatecms.co.uk for maintenance (client sites stay up); see server/middleware/maintenance.ts
+        "NUXT_PUBLIC_MAINTENANCE": "true",
         "NUXT_MARKETING_SITE_ID": "e992bdaf-18ed-443d-9fe3-059852a41a21",
         "NUXT_PUBLIC_SITES_DOMAIN": "slatecms.co.uk",
         "NUXT_PUBLIC_CNAME_TARGET": "sites.slatecms.co.uk",

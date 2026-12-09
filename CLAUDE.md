@@ -31,7 +31,12 @@ yarn test           # unit tests (tests/unit): shared rules, no server or databa
 yarn dev:test       # dev server with Cloudflare's Turnstile test keys (needed by the API tests)
 yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and the dev database; cleans up after itself
 # Marketing coming-soon tests also need a server with NUXT_PUBLIC_COMING_SOON=true (e.g. port 3003) and TEST_COMING_SOON_URL set; they skip otherwise
+# Maintenance tests need a server with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR, plus TEST_MAINTENANCE_URL and TEST_MAINTENANCE_DOOR; they skip otherwise
 ```
+
+## Closed for maintenance
+
+`NUXT_PUBLIC_MAINTENANCE` in `wrangler.jsonc` closes slatecms.co.uk (client sites stay up): everyone gets the closed home page, every other page redirects home, the API answers 503 and sign-up is off. Signed-in platform admins see everything. The way in is `https://slatecms.co.uk/{NUXT_MAINTENANCE_DOOR}` (a Worker secret, also in `.env`), which opens only the log in page. Set the var back to "false" and deploy to reopen.
 
 ## Databases
 

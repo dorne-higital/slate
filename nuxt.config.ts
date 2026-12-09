@@ -64,6 +64,8 @@ export default defineNuxtConfig({
         cfAnalyticsSiteTag: '',
         // Dan's private inbox for everything @slatecms.co.uk (Worker secret; never shown on a page)
         slateMailTo: '',
+        // The private address that opens the log in page while Slate is closed for maintenance (Worker secret)
+        maintenanceDoor: '',
         public: {
             // Cloudflare Turnstile site key (public). Empty = the check is switched off
             turnstileSiteKey: '',
@@ -75,6 +77,8 @@ export default defineNuxtConfig({
             cnameTarget: 'sites.slatecms.co.uk',
             // Show the coming-soon page (with register-interest form) instead of the full home page
             comingSoon: false,
+            // Closed for maintenance: everyone gets the closed home page; see server/middleware/maintenance.ts
+            maintenance: false,
             // Cloudflare Web Analytics beacon token (public) for client sites' built-in visitor stats. Empty = off
             cfBeaconToken: ''
         }
