@@ -207,6 +207,13 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                             <button v-for="c in corners" :key="c.key" type="button" :class="{ on: theme.corners === c.key }" :aria-pressed="theme.corners === c.key" @click="theme.corners = c.key">{{ c.label }}</button>
                         </div>
                     </div>
+                    <div class="field">
+                        <span class="lb">Card corners</span>
+                        <div class="seg" role="group" aria-label="Card corners">
+                            <button type="button" :class="{ on: theme.cardCorners !== 'round' }" :aria-pressed="theme.cardCorners !== 'round'" @click="theme.cardCorners = 'normal'">Slightly rounded</button>
+                            <button type="button" :class="{ on: theme.cardCorners === 'round' }" :aria-pressed="theme.cardCorners === 'round'" @click="theme.cardCorners = 'round'">Very rounded</button>
+                        </div>
+                    </div>
                 </section>
             </div>
 

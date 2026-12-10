@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, imageStyle?: string, badgeTitle?: string, badgeText?: string, tag?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
 const photo = computed(() => layout.value === 'photo')
 const height = computed(() => choice('hero', 'height', props.height))
@@ -15,6 +15,9 @@ const overlayVars = computed(() => ({
 const overlayStyle = computed(() => choice('hero', 'overlayStyle', props.overlayStyle))
 const light = computed(() => photo.value && choice('hero', 'overlay', props.overlay) === 'light')
 const inset = computed(() => (photo.value ? choice('hero', 'inset', props.inset) : 'none'))
+// Side picture: as it is, or a rounded photo filling a tall frame (with an optional badge and tag over it)
+const rounded = computed(() => choice('hero', 'imageStyle', props.imageStyle) === 'rounded')
+const preview = inject<boolean>('blockPreview', false)
 </script>
 
 <template>
@@ -30,9 +33,20 @@ const inset = computed(() => (photo.value ? choice('hero', 'inset', props.inset)
                     <a v-if="button2Label" class="blk-btn outline" :href="button2Url || '#'">{{ button2Label }}</a>
                 </div>
             </div>
-            <div v-if="layout === 'split'" class="art">
-                <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
-                <div v-else class="art-empty" aria-hidden="true">Picture</div>
+            <div v-if="layout === 'split'" class="art" :class="{ rounded }">
+                <div v-if="rounded" class="frame">
+                    <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
+                    <span v-else class="frame-empty" aria-hidden="true">{{ preview ? 'Picture' : '' }}</span>
+                    <p v-if="tag" class="tag">{{ tag }}</p>
+                    <p v-if="badgeTitle || badgeText" class="badge">
+                        <b v-if="badgeTitle">{{ badgeTitle }}</b>
+                        <span v-if="badgeText">{{ badgeText }}</span>
+                    </p>
+                </div>
+                <template v-else>
+                    <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
+                    <div v-else class="art-empty" aria-hidden="true">Picture</div>
+                </template>
             </div>
         </div>
     </section>
@@ -45,6 +59,16 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 :deep(.lead) { font-size: 19px; max-width: 36em; }
 .split { align-items: center; display: grid; gap: 56px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 .art img { display: block; height: auto; max-height: 520px; object-fit: contain; width: 100%; }
+/* Rounded photo: fills a tall frame, with a badge (bottom left) and a tag (top right) floating over its edges */
+.rounded { justify-self: center; max-width: 440px; padding: 0 12px 0 20px; width: 100%; }
+.frame { aspect-ratio: 4 / 5; position: relative; }
+.frame > img, .frame-empty { border-radius: min(32px, calc(var(--site-card-radius) * 4)); display: block; height: 100%; max-height: none; object-fit: cover; width: 100%; }
+.frame-empty { align-items: center; background: linear-gradient(150deg, color-mix(in srgb, var(--site-accent) 45%, var(--site-bg)), color-mix(in srgb, var(--site-primary) 30%, var(--site-bg))); color: var(--site-heading); display: flex; justify-content: center; }
+.badge, .tag { margin: 0; position: absolute; }
+.badge { background: #fff; border-radius: 18px; bottom: 28px; box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 14px 36px rgb(0 0 0 / 12%); display: flex; flex-direction: column; gap: 2px; left: -20px; max-width: 75%; padding: 14px 20px; }
+.badge b { color: #1D2230; color: var(--site-dark); font-family: var(--site-heading-font); font-size: 24px; font-weight: var(--site-heading-weight, 800); line-height: 1.15; }
+.badge span { color: #464D5F; font-size: 14px; line-height: 1.4; }
+.tag { background: var(--site-dark); border-radius: 999px; color: var(--site-on-dark); font-size: 14px; font-weight: 700; padding: 8px 16px; right: -12px; top: 24px; }
 .art-empty { align-items: center; aspect-ratio: 4 / 3; background: var(--site-surface); border-radius: var(--site-card-radius); color: var(--site-muted); display: flex; justify-content: center; }
 .l-centred .words { align-items: center; margin: 0 auto; text-align: center; }
 .l-centred h1, .l-centred :deep(.lead) { margin-left: auto; margin-right: auto; }
@@ -90,6 +114,10 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .hero { --cut: clamp(28px, 5vw, 72px); }
 @media (max-width: 800px) {
     .split { gap: 32px; grid-template-columns: minmax(0, 1fr); }
+    .rounded { max-width: 380px; padding: 0 8px 0 12px; }
+    .badge { bottom: 18px; left: -12px; padding: 12px 16px; }
+    .badge b { font-size: 20px; }
+    .tag { right: -8px; top: 16px; }
     .h-normal.l-photo { min-height: 380px; }
     .inset-small { margin: 8px; }
     .inset-large { margin: 14px; }

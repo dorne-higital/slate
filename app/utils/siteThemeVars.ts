@@ -22,6 +22,10 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-muted': text,
         '--site-primary': t.primary,
         '--site-primary-text': readableOn(t.primary),
+        // The main colour as small text (labels): darkened just enough to read on the page and on soft sections.
+        // Pale main colours (which take dark button text) are left alone: darkening them changes the colour too much.
+        '--site-primary-ink': readableOn(t.primary) === '#FFFFFF' ? inkOn(t.primary, bg) : t.primary,
+        '--site-primary-ink-soft': readableOn(t.primary) === '#FFFFFF' ? inkOn(t.primary, surface) : t.primary,
         // The main colour as text on white (photo hero buttons): a light main colour would vanish, so it falls back to near-black
         '--site-primary-on-white': readableOn(t.primary) === '#FFFFFF' ? t.primary : '#1D2230',
         '--site-accent': t.accent,
@@ -30,7 +34,7 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--theme-primary': t.primary,
         '--theme-primary-text': readableOn(t.primary),
         '--site-radius': RADIUS[t.corners],
-        '--site-card-radius': t.corners === 'square' ? '0px' : '8px',
+        '--site-card-radius': t.corners === 'square' ? '0px' : t.cardCorners === 'round' ? '24px' : '8px',
         '--site-heading-font': themeFontStack(t, 'headingFont'),
         '--site-body-font': themeFontStack(t, 'bodyFont'),
         '--site-h1-size': TITLE[t.titleSize],

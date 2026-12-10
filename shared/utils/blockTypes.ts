@@ -76,6 +76,10 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo']) },
             eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 }, buttonLabel, buttonUrl, button2Label, button2Url,
             image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
+            { key: 'imageStyle', label: 'Side picture style', kind: 'select', options: opts(['plain', 'As it is'], ['rounded', 'Rounded photo, filling a tall frame']), help: 'For words and picture side by side. Rounded suits a portrait or a photo.' },
+            { key: 'badgeTitle', label: 'Badge on the picture', kind: 'text', help: 'Optional. A short fact on a white card at the bottom left of the picture, like “7+ years”.', max: 30 },
+            { key: 'badgeText', label: 'Badge small print', kind: 'text', help: 'Under the badge, like “building for the web”.', max: 50 },
+            { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right, like a place name.', max: 30 },
             { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'For words over a photo: a stronger overlay makes the words easier to read.' },
             { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']) },
             { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']) },
@@ -83,14 +87,14 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen']) },
             { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), help: 'For a coloured band or a photo.' }
         ],
-        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '' }
+        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', imageStyle: 'plain', badgeTitle: '', badgeText: '', tag: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '' }
     },
     {
         type: 'cta',
         group: 'Headers and banners',
         name: 'Call to action',
         desc: 'A band that asks people to get in touch',
-        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl],
+        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right'], ['colourCard', 'Main colour card, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl],
         defaults: { style: 'band', eyebrow: '', heading: 'Ready to start?', text: '', buttonLabel: 'Get in touch', buttonUrl: '' }
     },
     {
@@ -152,7 +156,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Showcase',
         name: 'Feature grid',
         desc: 'Features as cards with an icon each',
-        fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards']) }],
+        fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards'], ['tiles', 'Rounded cards, each icon on its own colour']), help: 'Colour icons take the main colour, the accent, a pale teal and white in turn.' }],
         items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'rich', max: 450 }] },
         defaults: { eyebrow: '', heading: 'Everything you need', intro: '', columns: '3', style: 'cards', items: [{ icon: 'bolt', title: 'Fast', text: 'A line about it.' }, { icon: 'heart', title: 'Friendly', text: 'A line about it.' }, { icon: 'shield', title: 'Safe', text: 'A line about it.' }] }
     },
@@ -217,12 +221,13 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             eyebrow, heading, intro,
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Grid of cards'], ['rows', 'Big rows, alternating sides'], ['carousel', 'Carousel']) },
+            { key: 'cards', label: 'Cards', kind: 'select', options: opts(['plain', 'White, category on the picture'], ['tinted', 'Very rounded, a soft colour behind each picture, category above the name']), help: 'For the grid and carousel. Soft colours take pale teal, yellow and lilac in turn.' },
             { key: 'filters', label: 'Category filters', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
             { key: 'which', label: 'Which projects', kind: 'select', options: opts(['all', 'All'], ['featured', 'Only featured ones']) },
             { key: 'count', label: 'How many', kind: 'text', help: 'A number, or leave empty for all.', max: 3 },
             buttonLabel, buttonUrl
         ],
-        defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '' }
+        defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', cards: 'plain', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '' }
     },
     {
         type: 'portfolio',
@@ -370,9 +375,9 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Proof and people',
         name: 'Questions and answers',
         desc: 'Expandable list of questions',
-        fields: [eyebrow, heading],
+        fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', options: opts(['lines', 'Lines between questions'], ['rows', 'Rounded rows with a +']) }],
         items: { label: 'Question', max: 30, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'rich', full: true, max: 3000 }] },
-        defaults: { eyebrow: '', heading: 'Questions people ask', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
+        defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
     },
 
     // ── Media ──
@@ -402,9 +407,10 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             eyebrow, heading, intro, { key: 'formId', label: 'Form', kind: 'form', help: 'Replies go to your Forms inbox.' },
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['one', 'One column'], ['two', 'Two columns: short answers left, message and files right']) },
-            { key: 'labels', label: 'Question labels', kind: 'select', options: opts(['normal', 'Normal'], ['small', 'Small capitals']) }
+            { key: 'labels', label: 'Question labels', kind: 'select', options: opts(['normal', 'Normal'], ['small', 'Small capitals']) },
+            { key: 'box', label: 'Show the form', kind: 'select', options: opts(['none', 'On the page'], ['card', 'On a white card with a soft shadow']) }
         ],
-        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '', layout: 'one', labels: 'normal' }
+        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '', layout: 'one', labels: 'normal', box: 'none' }
     },
     {
         type: 'contact',

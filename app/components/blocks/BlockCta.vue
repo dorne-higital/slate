@@ -29,5 +29,12 @@ const look = computed(() => choice('cta', 'style', props.style))
 .c-row .box { flex-direction: row; flex-wrap: wrap; gap: 20px 32px; justify-content: space-between; text-align: left; }
 .c-row .words { align-items: flex-start; gap: 14px; }
 .c-row .box .blk-btn { align-self: center; box-shadow: inset 0 0 0 1.5px currentcolor; color: var(--site-heading); }
+/* Main colour card: a rounded panel inside the page width, words left, a white button right */
+.c-colourCard .box { background: var(--theme-primary); border-radius: min(40px, calc(var(--site-card-radius) * 5)); color: var(--theme-primary-text); flex-direction: row; flex-wrap: wrap; gap: 24px 40px; justify-content: space-between; padding: clamp(32px, 5vw, 56px) clamp(24px, 5vw, 64px); text-align: left; }
+.c-colourCard .words { align-items: flex-start; flex: 1 1 360px; gap: 14px; }
+.c-colourCard h2, .c-colourCard .blk-eyebrow, .c-colourCard :deep(.text) { color: var(--theme-primary-text); }
+.c-colourCard :deep(.text) { opacity: 1; }
+.c-colourCard .box .blk-btn { background: #fff; color: var(--site-primary-on-white, var(--theme-primary)); flex: none; }
+@media (max-width: 700px) { .c-colourCard .box { align-items: flex-start; flex-direction: column; } .c-colourCard .words { flex: none; } .c-colourCard .box .blk-btn { align-self: flex-start; } }
 @media (max-width: 700px) { .c-row .box { align-items: flex-start; flex-direction: column; } .c-row .box .blk-btn { align-self: flex-start; } }
 </style>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, formId?: string, layout?: string, labels?: string }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, formId?: string, layout?: string, labels?: string, box?: string }>()
 
 // The page (public site or editor) provides the forms its blocks use, and whether this is a preview
 const forms = inject<Ref<Record<string, FormDefinition>>>('siteForms', ref({}))
 const preview = inject<boolean>('blockPreview', false)
 const form = computed(() => (props.formId ? forms.value[props.formId] : undefined))
+const boxed = computed(() => choice('form', 'box', props.box) === 'card')
 
 // Text answers are strings; a files question's answer is the list of upload ids
 const answers = reactive<Record<string, any>>({})
@@ -105,7 +106,7 @@ async function submit() {
 
 <template>
     <section class="blk">
-        <div class="blk-inner" :class="{ narrow: !twoCols }">
+        <div class="blk-inner" :class="{ narrow: !twoCols, 'blk-card': boxed, boxed }">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
             <RichText :text="intro" :full="false" class="blk-muted" />
 
@@ -165,6 +166,9 @@ async function submit() {
 
 <style scoped>
 .narrow { max-width: 720px; }
+/* On a card: the form sits on a white panel with a soft shadow, a little narrower than the page */
+.boxed { background: #fff; padding: clamp(24px, 4vw, 44px); width: calc(100% - 48px); }
+.boxed.narrow { max-width: 760px; }
 .frm { display: flex; flex-direction: column; gap: 18px; }
 .fld { display: flex; flex-direction: column; gap: 8px; }
 .fld label { color: var(--site-heading); font-size: 15px; font-weight: 600; }

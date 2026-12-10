@@ -33,6 +33,8 @@ export interface SiteTheme {
     bodyFontCss?: string
     bodyFontKind?: string
     corners?: 'square' | 'soft' | 'round'
+    /** Corners on cards and panels: slightly rounded (default) or very rounded. Square corners keep cards square. */
+    cardCorners?: 'normal' | 'round'
     /** Bold headings (default), or regular weight for elegant serif fonts */
     headingWeight?: 'bold' | 'regular'
     /** Small labels above headings: bold in the main colour (default), or plain in the text colour */
@@ -56,6 +58,8 @@ export interface SiteTheme {
     buttonCase?: TextCase
     // ── Layout ──
     headerStyle?: 'standard' | 'centred' | 'mega'
+    /** Menu links on their own (default), or gathered in a light rounded pill */
+    headerLinks?: 'plain' | 'pill'
     headerColour?: ThemeColourChoice
     headerSticky?: boolean
     /** Frosted glass: the header colour turns see-through and blurs the page behind it */

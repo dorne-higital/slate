@@ -1,8 +1,9 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, layout?: string, filters?: string, which?: string, count?: string, buttonLabel?: string, buttonUrl?: string }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, layout?: string, cards?: string, filters?: string, which?: string, count?: string, buttonLabel?: string, buttonUrl?: string }>()
 const all = inject<Ref<ProjectCard[]>>('siteProjects', ref([]))
 const preview = inject<boolean>('blockPreview', false)
 const layout = computed(() => choice('projects', 'layout', props.layout))
+const tinted = computed(() => choice('projects', 'cards', props.cards) === 'tinted')
 
 const sample: ProjectCard[] = [
     { title: 'Your first project', path: '#', category: 'New build', summary: 'Add projects in Projects and they show here.', cover: '', coverAlt: '', year: '2025', featured: true },
@@ -56,15 +57,21 @@ const link = (p: ProjectCard) => (preview ? undefined : p.path)
             </ul>
 
             <div v-else :class="layout === 'carousel' ? 'car' : ''">
-                <ul ref="track" :class="layout === 'carousel' ? 'track' : 'grid'">
+                <ul ref="track" :class="[layout === 'carousel' ? 'track' : 'grid', { tinted }]">
                     <li v-for="(p, i) in shown" :key="p.path + i">
-                        <component :is="link(p) ? 'a' : 'div'" :href="link(p)" class="card">
+                        <component :is="link(p) ? 'a' : 'div'" :href="link(p)" class="card" :class="tinted && `tint-${i % 3}`">
                             <span class="card-img">
                                 <img v-if="p.cover" :src="p.cover" :alt="p.coverAlt" loading="lazy">
                                 <span v-else class="ph" aria-hidden="true" />
-                                <span v-if="p.category" class="pill">{{ p.category }}</span>
+                                <span v-if="p.category && !tinted" class="pill">{{ p.category }}</span>
                             </span>
-                            <span class="card-foot"><b>{{ p.title }}</b><span class="arrow" aria-hidden="true">↗</span></span>
+                            <span class="card-foot">
+                                <span class="card-name">
+                                    <span v-if="p.category && tinted" class="cat small">{{ p.category }}</span>
+                                    <b>{{ p.title }}</b>
+                                </span>
+                                <span class="arrow" aria-hidden="true">↗</span>
+                            </span>
                         </component>
                     </li>
                 </ul>
@@ -80,7 +87,7 @@ const link = (p: ProjectCard) => (preview ? undefined : p.path)
 
 <style scoped>
 .top { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
-.more { color: var(--site-primary); font-weight: 700; text-decoration: none; }
+.more { color: var(--site-primary); color: var(--site-primary-ink, var(--site-primary)); font-weight: 700; text-decoration: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { background: var(--site-bg); border: 1.5px solid color-mix(in srgb, currentcolor 15%, transparent); border-radius: 999px; color: var(--site-heading); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding: 8px 18px; }
 .chips button.on { background: var(--site-primary); border-color: var(--site-primary); color: var(--site-primary-text); }
@@ -95,6 +102,15 @@ a.card:hover .card-img img { transform: scale(1.04); }
 .card-foot { align-items: center; display: flex; justify-content: space-between; padding: 18px 20px; }
 .card-foot b { font-size: 19px; }
 .arrow { font-size: 18px; }
+/* Tinted: very rounded cards, the picture framed on a soft colour (pale teal, yellow, lilac in turn), category above the name */
+.tinted .card { border-radius: 28px; }
+.tinted .card-img { background: #E3F2F3; margin: 10px 10px 0; padding: 18px 18px 0; border-radius: 20px; }
+.tinted .tint-1 .card-img { background: #FFF1CC; }
+.tinted .tint-2 .card-img { background: #ECE8F8; }
+.tinted .card-img img { border-radius: 12px 12px 0 0; box-shadow: 0 6px 20px rgb(0 0 0 / 10%); display: block; }
+.tinted .card-foot { padding: 16px 22px 20px; }
+.card-name { display: flex; flex-direction: column; gap: 4px; }
+.cat.small { font-size: 12px; }
 .car { display: flex; flex-direction: column; gap: 16px; }
 .track { display: grid; gap: 24px; grid-auto-columns: minmax(min(280px, 85%), calc((100% - 48px) / 3)); grid-auto-flow: column; list-style: none; margin: 0; overflow-x: auto; padding: 0 0 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .track li { scroll-snap-align: start; }
@@ -108,6 +124,6 @@ a.card:hover .card-img img { transform: scale(1.04); }
 .row-words { align-items: flex-start; display: flex; flex-direction: column; gap: 14px; }
 .row-words h3 { font-family: var(--site-heading-font); font-size: clamp(26px, 3vw, 36px); margin: 0; }
 .row-words h3 a { color: var(--site-heading); text-decoration: none; }
-.cat { color: var(--site-primary); font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.cat { color: var(--site-primary); color: var(--site-primary-ink, var(--site-primary)); font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 @media (max-width: 800px) { .row { gap: 20px; grid-template-columns: minmax(0, 1fr); } .row.flip .row-img { order: 0; } .track { grid-auto-columns: 82%; } }
 </style>

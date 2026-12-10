@@ -28,7 +28,7 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 </script>
 
 <template>
-    <header class="sh" :class="[`style-${t.headerStyle}`, { sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
+    <header class="sh" :class="[`style-${t.headerStyle}`, { pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
         <div class="sh-bar">
             <component :is="preview ? 'span' : nuxtLink" to="/" class="sh-name" :aria-label="logo ? name : undefined">
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
@@ -93,6 +93,13 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh-toggle { background: none; border: 1.5px solid currentcolor; border-radius: var(--site-radius); color: inherit; display: none; font: inherit; font-weight: 600; padding: 6px 12px; }
 .sh-soc { margin-left: 4px; }
 
+/* Links in a pill: a light rounded panel holding the links, with any button at its end */
+.pill .sh-nav { background: color-mix(in srgb, currentcolor 4%, var(--site-header-bg, var(--site-bg))); border-radius: 999px; gap: 4px; padding: 5px 5px 5px 8px; }
+.pill .sh-link { border-radius: 999px; padding: 8px 14px; }
+.pill .sh-link:not(.btn):hover, .pill .sh-link.router-link-exact-active:not(.btn) { background: var(--site-header-bg, var(--site-bg)); text-decoration: none; }
+.pill .sh-link.btn { border-radius: 999px; margin-left: 4px; padding: 9px 18px; }
+.pill.clear .sh-nav { background: rgb(255 255 255 / 14%); }
+
 /* Centred: name on its own line, links centred underneath */
 .style-centred .sh-bar { flex-direction: column; gap: 6px; justify-content: center; padding-bottom: 10px; padding-top: 16px; }
 .style-centred .sh-nav { justify-content: center; }
@@ -109,6 +116,8 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
     .style-centred .sh-bar { flex-direction: row; justify-content: space-between; padding: 0 24px; }
     .sh-nav { align-items: flex-start; display: none; flex-basis: 100%; flex-direction: column; padding-bottom: 16px; }
     .sh-nav.open { display: flex; }
+    .pill .sh-nav { background: transparent; border-radius: 0; gap: 2px; padding: 0 0 16px; }
+    .pill .sh-link.btn { margin: 8px 0 0; }
     .sh-sub, .style-mega .sh-sub { background: transparent; box-shadow: none; color: inherit; display: flex; left: auto; padding: 0 0 0 12px; position: static; right: auto; }
     .style-mega .sh-sub-links { display: flex; }
     .sh-sublink { color: inherit; }

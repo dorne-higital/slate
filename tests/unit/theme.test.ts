@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanTheme, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
+import { cleanTheme, contrastRatio, inkOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
 import { findGoogleFont, fontCss, googleFonts } from '../../shared/utils/fontCatalogue'
 
 describe('cleanTheme', () => {
@@ -9,6 +9,11 @@ describe('cleanTheme', () => {
         expect(t).not.toHaveProperty('dark')
         expect(t).not.toHaveProperty('text')
         expect(t).not.toHaveProperty('background')
+    })
+    it('keeps the card corners and menu link pill only as known values', () => {
+        expect(cleanTheme({ cardCorners: 'round', headerLinks: 'pill' })).toMatchObject({ cardCorners: 'round', headerLinks: 'pill' })
+        expect(cleanTheme({ cardCorners: 'huge', headerLinks: 'blob' })).not.toHaveProperty('cardCorners')
+        expect(cleanTheme({ headerLinks: 'blob' })).not.toHaveProperty('headerLinks')
     })
     it('keeps the header line switch only as true or false', () => {
         expect(cleanTheme({ headerLine: false }).headerLine).toBe(false)
@@ -49,5 +54,23 @@ describe('app store links', () => {
         expect(cleanSocials({ appStore: 'apps.apple.com/gb/app/dobie-dash/id123', googlePlay: 'https://play.google.com/store/apps/details?id=co.dobie' }))
             .toEqual({ appStore: 'https://apps.apple.com/gb/app/dobie-dash/id123', googlePlay: 'https://play.google.com/store/apps/details?id=co.dobie' })
         expect(cleanSocials({ appStore: 'https://evil.example/apps.apple.com', googlePlay: 'javascript:alert(1)' })).toEqual({})
+    })
+})
+
+describe('label colours', () => {
+    it('measures contrast like WCAG', () => {
+        expect(contrastRatio('#FFFFFF', '#000000')).toBeCloseTo(21, 0)
+        expect(contrastRatio('#D43C28', '#FFFFFF')).toBeCloseTo(4.69, 1)
+    })
+    it('darkens a colour only as far as it takes to read at 4.5:1', () => {
+        // Coral on white already reads; on a pale peach section it needs a touch darker
+        expect(inkOn('#D43C28', '#FFFFFF')).toBe('#D43C28')
+        const ink = inkOn('#D43C28', '#FFF1EC')
+        expect(ink).not.toBe('#D43C28')
+        expect(contrastRatio(ink, '#FFF1EC')).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(ink, '#FFF1EC')).toBeLessThan(5)
+    })
+    it('leaves colours on dark backgrounds alone', () => {
+        expect(inkOn('#D43C28', '#1B1F3B')).toBe('#D43C28')
     })
 })

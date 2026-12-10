@@ -30,6 +30,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     bodyFontCss: '',
     bodyFontKind: '',
     corners: 'soft',
+    cardCorners: 'normal',
     scheme: 'light',
     logo: '',
     logoOnDark: '',
@@ -45,6 +46,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     navCase: 'none',
     buttonCase: 'none',
     headerStyle: 'standard',
+    headerLinks: 'plain',
     headerColour: 'page',
     headerSticky: false,
     headerGlass: false,
@@ -85,6 +87,7 @@ export function cleanTheme(input: unknown): SiteTheme {
         if (typeof t[key] === 'string' && allowed.includes(t[key] as string)) out[key] = t[key] as SiteTheme[K]
     }
     pick('corners', ['square', 'soft', 'round'])
+    pick('cardCorners', ['normal', 'round'])
     pick('headingWeight', ['bold', 'regular'])
     pick('labelStyle', ['colour', 'plain'])
     pick('scheme', ['light', 'dark'])
@@ -93,6 +96,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('navSize', ['small', 'medium', 'large'])
     for (const key of ['headingCase', 'navCase', 'buttonCase'] as const) pick(key, ['none', 'uppercase', 'capitalize'])
     pick('headerStyle', ['standard', 'centred', 'mega'])
+    pick('headerLinks', ['plain', 'pill'])
     pick('headerMode', ['normal', 'overlay', 'hidden'])
     pick('headerOverlayText', ['light', 'dark'])
     pick('footerStyle', ['simple', 'columns', 'details'])
@@ -133,15 +137,40 @@ export function cleanSocials(input: unknown): SiteSocials {
     return out
 }
 
-/** White or near-black, whichever reads better on the given background. */
-export function readableOn(hex: string): string {
+/** Relative luminance of a #RRGGBB colour (WCAG). */
+function luminance(hex: string): number {
     const n = Number.parseInt(hex.slice(1), 16)
     const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
         const v = c / 255
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
     })
-    const lum = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-    return lum > 0.4 ? '#1D2230' : '#FFFFFF'
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+/** WCAG contrast ratio between two #RRGGBB colours, from 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/** White or near-black, whichever reads better on the given background. */
+export function readableOn(hex: string): string {
+    return luminance(hex) > 0.4 ? '#1D2230' : '#FFFFFF'
+}
+
+/**
+ * A colour used as small text on a light background, darkened only as far as it takes to read
+ * at 4.5:1 (e.g. a coral label on a pale peach section). Unchanged if it already reads, or if the
+ * background is dark.
+ */
+export function inkOn(colour: string, bg: string): string {
+    if (luminance(bg) < 0.4 || contrastRatio(colour, bg) >= 4.5) return colour
+    const n = Number.parseInt(colour.slice(1), 16)
+    for (let k = 0.02; k <= 1; k += 0.02) {
+        const out = `#${[16, 8, 0].map(s => Math.round(((n >> s) & 255) * (1 - k)).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+        if (contrastRatio(out, bg) >= 4.5) return out
+    }
+    return '#000000'
 }
 
 const FALLBACK: Record<string, string> = { s: 'system-ui, sans-serif', r: 'Georgia, serif', d: 'system-ui, sans-serif', h: 'cursive', m: 'ui-monospace, monospace' }
