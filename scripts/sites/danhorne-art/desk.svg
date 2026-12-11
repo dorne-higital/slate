@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="18" result="b"/><feFlood flood-color="#1B1F3B" flood-opacity=".2"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1200" height="900" fill="#E3F2F3"/>
+  <circle cx="610" cy="380" r="300" fill="#A8DADC"/>
+  <circle cx="1040" cy="150" r="70" fill="#FFC857"/>
+  <path d="M110 150 q35 -45 70 0 t70 0 t70 0" fill="none" stroke="#D43C28" stroke-width="12" stroke-linecap="round"/>
+  <!-- sticky notes on the wall -->
+  <g transform="rotate(-6 210 330)"><rect x="140" y="260" width="140" height="140" rx="10" fill="#FFC857"/><rect x="164" y="300" width="90" height="10" rx="5" fill="#1B1F3B" opacity=".6"/><rect x="164" y="322" width="64" height="10" rx="5" fill="#1B1F3B" opacity=".6"/></g>
+  <g transform="rotate(5 1010 380)"><rect x="940" y="310" width="140" height="140" rx="10" fill="#FFFFFF"/><path d="M968 382 l18 18 l36 -40" fill="none" stroke="#D43C28" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <!-- desk -->
+  <rect x="0" y="700" width="1200" height="200" fill="#1B1F3B"/>
+  <rect x="0" y="690" width="1200" height="22" fill="#262B4F"/>
+  <!-- laptop -->
+  <g filter="url(#sh)">
+    <rect x="370" y="330" width="460" height="320" rx="22" fill="#1B1F3B"/>
+    <rect x="392" y="352" width="416" height="276" rx="10" fill="#262B4F"/>
+    <rect x="420" y="385" width="80" height="14" rx="7" fill="#D43C28"/><rect x="512" y="385" width="140" height="14" rx="7" fill="#FFC857"/>
+    <rect x="448" y="415" width="120" height="14" rx="7" fill="#A8DADC"/><rect x="580" y="415" width="90" height="14" rx="7" fill="#FFFFFF" opacity=".7"/>
+    <rect x="448" y="445" width="180" height="14" rx="7" fill="#FFFFFF" opacity=".7"/>
+    <rect x="476" y="475" width="100" height="14" rx="7" fill="#FFC857"/><rect x="588" y="475" width="120" height="14" rx="7" fill="#A8DADC"/>
+    <rect x="476" y="505" width="150" height="14" rx="7" fill="#FFFFFF" opacity=".7"/>
+    <rect x="448" y="535" width="70" height="14" rx="7" fill="#D43C28"/>
+    <rect x="420" y="565" width="60" height="14" rx="7" fill="#A8DADC"/>
+    <rect x="320" y="650" width="560" height="34" rx="17" fill="#C9CBD8"/>
+    <rect x="540" y="650" width="120" height="12" rx="6" fill="#9EA2B8"/>
+  </g>
+  <!-- mug -->
+  <g filter="url(#sh)">
+    <path d="M920 560 h120 v100 a30 30 0 0 1 -30 30 h-60 a30 30 0 0 1 -30 -30 z" fill="#D43C28"/>
+    <path d="M1040 585 a32 32 0 0 1 0 64" fill="none" stroke="#D43C28" stroke-width="16"/>
+    <rect x="945" y="600" width="70" height="10" rx="5" fill="#FFFFFF" opacity=".8"/>
+  </g>
+  <path d="M955 530 q-18 -26 0 -52 t0 -52" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <path d="M1000 530 q-18 -26 0 -52 t0 -52" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <!-- plant -->
+  <g filter="url(#sh)">
+    <path d="M150 600 h130 l-16 90 h-98 z" fill="#FFC857"/>
+    <path d="M215 600 C190 520 140 500 120 470 C180 470 215 520 215 600 Z" fill="#2E8B85"/>
+    <path d="M215 600 C230 500 270 470 310 450 C300 520 260 560 215 600 Z" fill="#3FA59E"/>
+    <path d="M215 600 C210 520 215 450 240 400 C260 470 240 540 215 600 Z" fill="#2E8B85"/>
+  </g>
+  <!-- sparkles -->
+  <path d="M860 200 C864 228 872 236 900 240 C872 244 864 252 860 280 C856 252 848 244 820 240 C848 236 856 228 860 200 Z" fill="#1B1F3B"/>
+  <path d="M330 200 C333 218 337 222 355 225 C337 228 333 232 330 250 C327 232 323 228 305 225 C323 222 327 218 330 200 Z" fill="#D43C28"/>
+</svg>

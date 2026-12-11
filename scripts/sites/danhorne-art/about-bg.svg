@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1200" viewBox="0 0 960 1200">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7AE"/><stop offset="1" stop-color="#F9C8BB"/></linearGradient></defs>
+  <rect width="960" height="1200" fill="url(#bg)"/>
+  <circle cx="480" cy="640" r="400" fill="#D43C28"/>
+  <circle cx="480" cy="640" r="436" fill="none" stroke="#FFC857" stroke-width="22" stroke-dasharray="60 34" stroke-linecap="round"/>
+  <path d="M90 170 q40 -50 80 0 t80 0 t80 0" fill="none" stroke="#1B1F3B" stroke-width="14" stroke-linecap="round"/>
+  <path d="M790 140 C796 182 806 192 848 198 C806 204 796 214 790 256 C784 214 774 204 732 198 C774 192 784 182 790 140 Z" fill="#1B1F3B"/>
+  <path d="M120 980 C124 1006 130 1012 156 1016 C130 1020 124 1026 120 1052 C116 1026 110 1020 84 1016 C110 1012 116 1006 120 980 Z" fill="#FFFFFF"/>
+  <circle cx="850" cy="1080" r="40" fill="#A8DADC"/>
+  <!-- code tag chip -->
+  <g transform="translate(760 360) rotate(10)"><rect x="-80" y="-44" width="160" height="88" rx="44" fill="#1B1F3B"/><path d="M-30 -16 l-22 16 l22 16 M30 -16 l22 16 l-22 16 M10 -24 l-20 48" fill="none" stroke="#FFC857" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

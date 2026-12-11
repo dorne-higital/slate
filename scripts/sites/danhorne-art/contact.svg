@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1200" viewBox="0 0 960 1200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7AE"/><stop offset="1" stop-color="#F9C8BB"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="18"/><feOffset dy="22" result="b"/><feFlood flood-color="#1B1F3B" flood-opacity=".2"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="960" height="1200" fill="url(#bg)"/>
+  <circle cx="330" cy="520" r="290" fill="#FFC857"/>
+  <circle cx="790" cy="1000" r="150" fill="#D43C28" opacity=".14"/>
+  <path d="M600 160 q40 -50 80 0 t80 0 t80 0" fill="none" stroke="#D43C28" stroke-width="14" stroke-linecap="round"/>
+  <!-- dotted flight path -->
+  <path d="M30 1190 C 60 1130, 40 1090, 140 1070" fill="none" stroke="#1B1F3B" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 26"/>
+  <!-- bubble 1: navy, left -->
+  <g filter="url(#sh)">
+    <path d="M110 300 h420 a40 40 0 0 1 40 40 v150 a40 40 0 0 1 -40 40 h-330 l-70 60 v-60 h-20 a40 40 0 0 1 -40 -40 v-150 a40 40 0 0 1 40 -40 z" fill="#1B1F3B"/>
+    <rect x="130" y="350" width="300" height="24" rx="12" fill="#FFFFFF"/>
+    <rect x="130" y="392" width="360" height="24" rx="12" fill="#FFFFFF" opacity=".55"/>
+    <rect x="130" y="434" width="220" height="24" rx="12" fill="#FFFFFF" opacity=".55"/>
+  </g>
+  <!-- bubble 2: white, right -->
+  <g filter="url(#sh)">
+    <path d="M430 590 h400 a40 40 0 0 1 40 40 v130 a40 40 0 0 1 -40 40 h-20 v60 l-70 -60 h-310 a40 40 0 0 1 -40 -40 v-130 a40 40 0 0 1 40 -40 z" fill="#FFFFFF"/>
+    <rect x="460" y="636" width="280" height="24" rx="12" fill="#1B1F3B"/>
+    <rect x="460" y="678" width="200" height="24" rx="12" fill="#1B1F3B" opacity=".35"/>
+    <circle cx="790" cy="690" r="34" fill="#D43C28"/>
+    <path d="M776 690 l10 10 l20 -22" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- typing bubble -->
+  <g filter="url(#sh)">
+    <rect x="540" y="880" width="220" height="96" rx="48" fill="#D43C28"/>
+    <circle cx="600" cy="928" r="13" fill="#FFFFFF"/><circle cx="650" cy="928" r="13" fill="#FFFFFF" opacity=".75"/><circle cx="700" cy="928" r="13" fill="#FFFFFF" opacity=".5"/>
+  </g>
+  <!-- paper plane -->
+  <g transform="translate(170 1060) rotate(-24) scale(1.1)" filter="url(#sh)">
+    <path d="M0 0 L190 -70 L120 90 Z" fill="#FFFFFF"/>
+    <path d="M0 0 L190 -70 L70 40 Z" fill="#E3F2F3"/>
+    <path d="M70 40 L190 -70 L84 96 Z" fill="#A8DADC"/>
+  </g>
+  <!-- heart -->
+  <path d="M840 420 c-20 -36 -78 -26 -78 18 c0 40 78 82 78 82 s78 -42 78 -82 c0 -44 -58 -54 -78 -18 z" fill="#D43C28" transform="scale(.8) translate(220 150)"/>
+  <path d="M160 160 C165 196 174 205 210 210 C174 215 165 224 160 260 C155 224 146 215 110 210 C146 205 155 196 160 160 Z" fill="#1B1F3B"/>
+  <path d="M860 520 C863 538 867 542 885 545 C867 548 863 552 860 570 C857 552 853 548 835 545 C853 542 857 538 860 520 Z" fill="#FFFFFF"/>
+</svg>
