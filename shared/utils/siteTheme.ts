@@ -46,6 +46,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     navCase: 'none',
     buttonCase: 'none',
     buttonHover: 'darken',
+    buttons: {},
     headerStyle: 'standard',
     headerLinks: 'plain',
     headerColour: 'page',
@@ -90,6 +91,13 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('corners', ['square', 'soft', 'round'])
     pick('cardCorners', ['normal', 'round'])
     pick('buttonHover', ['darken', 'lift', 'grow', 'none'])
+    if (t.buttons && typeof t.buttons === 'object') {
+        const b = t.buttons as Record<string, unknown>
+        out.buttons = {}
+        for (const key of BUTTON_COLOUR_KEYS) {
+            if (typeof b[key] === 'string' && HEX.test(b[key] as string)) out.buttons[key] = (b[key] as string).toUpperCase()
+        }
+    }
     pick('headingWeight', ['bold', 'regular'])
     pick('labelStyle', ['colour', 'plain'])
     pick('scheme', ['light', 'dark'])
@@ -191,4 +199,54 @@ export function themeFontsHref(theme: SiteTheme | null | undefined): string {
     const css = (key: 'headingFont' | 'bodyFont') => t[`${key}Css`] || SITE_FONTS.find(f => f.name === t[key])?.css
     const families = [...new Set([css('headingFont'), css('bodyFont')])].filter(Boolean)
     return `https://fonts.googleapis.com/css2?${families.map(f => `family=${f}`).join('&')}&display=swap`
+}
+
+export const BUTTON_COLOUR_KEYS: readonly ButtonColourKey[] = [
+    'mainBg', 'mainText', 'mainHoverBg', 'mainHoverText',
+    'outlineText', 'outlineHoverBg', 'outlineHoverText',
+    'lightBg', 'lightText', 'lightHoverBg', 'lightHoverText'
+]
+
+/** Blends two #RRGGBB colours: amount 0 = a, 1 = b. */
+export function mixHex(a: string, b: string, amount: number): string {
+    const pa = Number.parseInt(a.slice(1), 16)
+    const pb = Number.parseInt(b.slice(1), 16)
+    const ch = (shift: number) => Math.round(((pa >> shift) & 255) * (1 - amount) + ((pb >> shift) & 255) * amount)
+    return `#${[16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+}
+
+/**
+ * Every button colour for a theme: the ones the owner chose, and the rest worked out from the theme colours
+ * (main colour buttons darken a shade on hover; outline ones take a light tint; light ones go dark).
+ */
+export function buttonColours(theme: SiteTheme | null | undefined): Record<ButtonColourKey, string> {
+    const t = { ...DEFAULT_THEME, ...theme }
+    const darkScheme = t.scheme === 'dark'
+    const bg = darkScheme ? t.dark : t.background
+    const heading = darkScheme ? '#FFFFFF' : t.dark
+    const darkSection = darkScheme ? mixHex(t.dark, '#000000', 0.35) : t.dark
+    const mainText = readableOn(t.primary)
+    const auto: Record<ButtonColourKey, string> = {
+        mainBg: t.primary,
+        mainText,
+        mainHoverBg: mixHex(t.primary, '#000000', 0.14),
+        mainHoverText: mainText,
+        outlineText: heading,
+        outlineHoverBg: mixHex(bg, heading, 0.1),
+        outlineHoverText: heading,
+        lightBg: mainText,
+        lightText: t.primary,
+        lightHoverBg: darkSection,
+        lightHoverText: readableOn(darkSection)
+    }
+    const chosen = t.buttons ?? {}
+    const pick = (key: ButtonColourKey) => (chosen[key] && HEX.test(chosen[key]!) ? chosen[key]!.toUpperCase() : undefined)
+    for (const key of BUTTON_COLOUR_KEYS) auto[key] = pick(key) ?? auto[key]
+    // Hover words follow the default words unless chosen, and an automatic main hover darkens the chosen background
+    auto.mainHoverText = pick('mainHoverText') ?? auto.mainText
+    auto.mainHoverBg = pick('mainHoverBg') ?? mixHex(auto.mainBg, '#000000', 0.14)
+    auto.outlineHoverText = pick('outlineHoverText') ?? auto.outlineText
+    auto.outlineHoverBg = pick('outlineHoverBg') ?? mixHex(bg, auto.outlineText, 0.1)
+    auto.lightHoverText = pick('lightHoverText') ?? (pick('lightHoverBg') ? readableOn(auto.lightHoverBg) : auto.lightHoverText)
+    return auto
 }

@@ -21,7 +21,7 @@ const preview = inject<boolean>('blockPreview', false)
 </script>
 
 <template>
-    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, `inset-${inset}`, { 'h-screen': height === 'screen', 'ov-light': light }]" :style="photo ? overlayVars : undefined">
+    <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, `inset-${inset}`, { 'h-screen': height === 'screen', 'ov-light': light, 'on-colour': layout === 'banner' || (photo && !light) }]" :style="photo ? overlayVars : undefined">
         <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div class="blk-inner" :class="{ split: layout === 'split' }">
             <div class="words">
@@ -75,11 +75,9 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .l-banner { background: var(--site-primary); color: var(--site-primary-text); text-align: center; }
 .l-banner .words, .l-photo .words { align-items: center; }
 .l-banner h1, .l-banner :deep(.lead), .l-banner .blk-eyebrow { color: var(--site-primary-text); margin-left: auto; margin-right: auto; }
-.l-banner .blk-btn, .l-photo .blk-btn { background: var(--site-primary-text); color: var(--site-primary); }
-.l-banner .blk-btn.outline { background: transparent; color: var(--site-primary-text); }
-/* Light buttons on the coloured band or a photo go dark on hover; outline ones darken a little */
-.l-banner .blk-btn:not(.outline):hover, .l-photo:not(.ov-light) .blk-btn:not(.outline):hover { background: var(--site-dark); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--site-on-dark); }
-.l-banner .blk-btn.outline:hover { background-color: rgb(0 0 0 / 12%); }
+/* Buttons on the coloured band and on photos: the “on dark or coloured backgrounds” set (.on-colour, blocks.css) */
+.l-banner { --btn-outline: var(--site-primary-text); --btn-outline-hover-text: var(--site-primary-text); --btn-outline-hover-bg: rgb(0 0 0 / 12%); }
+.l-photo.on-colour { --btn-outline: #fff; --btn-outline-hover-text: #fff; --btn-outline-hover-bg: rgb(255 255 255 / 16%); }
 
 /* Words over a photo: the photo fills the section, darkened so white words read well */
 .l-photo { background: var(--site-dark); color: #fff; overflow: hidden; text-align: center; }
@@ -97,13 +95,9 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .ov-left.l-photo h1 { max-width: 13em; }
 .l-photo h1, .l-photo :deep(.lead), .l-photo .blk-eyebrow { color: #fff; margin-left: auto; margin-right: auto; }
 .l-photo h1 { max-width: 20em; }
-.l-photo .blk-btn { background: #fff; color: var(--site-primary-on-white, var(--site-primary)); }
-.l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px #fff; color: #fff; }
 /* A light overlay: dark words and a dark button */
 .ov-light.l-photo h1, .ov-light.l-photo :deep(.lead) { color: var(--site-heading); }
 .ov-light.l-photo .blk-eyebrow { color: var(--site-text); }
-.ov-light.l-photo .blk-btn { background: var(--site-dark); color: var(--site-on-dark); }
-.ov-light.l-photo .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px var(--site-dark); color: var(--site-dark); }
 /* A gap around the photo */
 .inset-small { margin: 16px; }
 .inset-large { margin: 32px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanTheme, contrastRatio, inkOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
+import { buttonColours, cleanTheme, contrastRatio, inkOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
 import { findGoogleFont, fontCss, googleFonts } from '../../shared/utils/fontCatalogue'
 
 describe('cleanTheme', () => {
@@ -76,5 +76,33 @@ describe('label colours', () => {
     })
     it('leaves colours on dark backgrounds alone', () => {
         expect(inkOn('#D43C28', '#1B1F3B')).toBe('#D43C28')
+    })
+})
+
+describe('button colours', () => {
+    const theme = { primary: '#D43C28', dark: '#1B1F3B', background: '#FFFFFF' }
+    it('keeps only known button colours that are real colour codes', () => {
+        expect(cleanTheme({ buttons: { mainBg: '#abcdef', mainText: 'red', evil: '#000000' } }).buttons).toEqual({ mainBg: '#ABCDEF' })
+    })
+    it('works out every colour left on automatic from the theme', () => {
+        const b = buttonColours(theme)
+        expect(b.mainBg).toBe('#D43C28')
+        expect(b.mainText).toBe('#FFFFFF')
+        // Hover is a darker shade, so white words read at least as well as before
+        expect(contrastRatio(b.mainHoverText, b.mainHoverBg)).toBeGreaterThan(contrastRatio(b.mainText, b.mainBg))
+        expect(b.outlineText).toBe('#1B1F3B')
+        expect(b.lightHoverBg).toBe('#1B1F3B')
+    })
+    it('uses the colours the owner chose', () => {
+        const b = buttonColours({ ...theme, buttons: { mainHoverBg: '#1b1f3b', lightText: '#000000' } })
+        expect(b.mainHoverBg).toBe('#1B1F3B')
+        expect(b.lightText).toBe('#000000')
+        expect(b.mainBg).toBe('#D43C28')
+    })
+    it('lets hover follow the chosen default colours unless hover has its own', () => {
+        const b = buttonColours({ ...theme, buttons: { mainBg: '#2A7D7B', mainText: '#111111' } })
+        expect(b.mainHoverText).toBe('#111111')
+        expect(b.mainHoverBg).not.toBe('#2A7D7B')
+        expect(contrastRatio(b.mainHoverBg, '#000000')).toBeLessThan(contrastRatio('#2A7D7B', '#000000'))
     })
 })

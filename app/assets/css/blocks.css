@@ -31,22 +31,20 @@
 
 .blk-btn {
     align-self: flex-start;
-    background: var(--site-primary);
+    background: var(--btn-bg, var(--site-primary));
     border-radius: var(--site-radius);
-    color: var(--site-primary-text);
+    color: var(--btn-text, var(--site-primary-text));
     display: inline-block;
     font-weight: 700;
     padding: 14px 24px;
     text-decoration: none;
     text-transform: var(--site-button-case, none);
+    transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
-/* Hover (Theme › Button hover): a darker shade over the button's own colour, as an inset shadow so the words keep
-   their colour and it fades in; plus an optional lift or grow. Outline buttons take a light tint of their own colour.
-   Light buttons on coloured sections turn dark instead (in their blocks): a shade over white would make coloured
-   words harder to read. */
-.blk-btn { box-shadow: inset 0 0 0 100vmax transparent, 0 0 #0000; transition: box-shadow .18s ease, background-color .18s ease, color .18s ease, transform .18s ease; }
-.blk-btn:hover { box-shadow: inset 0 0 0 100vmax var(--btn-hover-shade, rgb(0 0 0 / 14%)), var(--btn-hover-shadow, 0 0 #0000); transform: var(--btn-hover-move, none); }
+/* Buttons: colours for each kind and state come from Theme › Buttons (siteThemeVars sets --btn-*), and the
+   movement (lift or grow) from Theme › Button hover. Dark and coloured sections swap in their own set below. */
+.blk-btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
 .blk-btn:active { transform: none; }
 .blk-btn:focus-visible { outline: 2px solid var(--site-heading); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .blk-btn { transition: none; } .blk-btn:hover { transform: none; } }
@@ -72,12 +70,8 @@
 .blk-head { display: flex; flex-direction: column; gap: 18px; }
 .blk-head.centre { align-items: center; text-align: center; }
 .blk-head.centre p { margin-left: auto; margin-right: auto; }
-.blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px currentcolor; color: var(--site-heading); }
-.blk-btn.outline:hover { background-color: color-mix(in srgb, currentcolor 10%, transparent); box-shadow: inset 0 0 0 2px currentcolor, var(--btn-hover-shadow, 0 0 #0000); }
-/* On the main colour, a light tint would fade white words: darken instead */
-.sec.bg-primary .blk-btn.outline:hover { background-color: rgb(0 0 0 / 12%); }
-/* Main colour sections turn buttons light: on hover they go dark, which reads better than a shaded white */
-.sec.bg-primary .blk-btn:not(.outline):hover { background: var(--site-dark); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--site-on-dark); }
+.blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px currentcolor; color: var(--btn-outline, var(--site-heading)); }
+.blk-btn.outline:hover { background: var(--btn-outline-hover-bg, transparent); box-shadow: inset 0 0 0 2px currentcolor, var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-outline-hover-text, var(--site-heading)); }
 .blk-btns { display: flex; flex-wrap: wrap; gap: 12px; }
 .blk-card { background: var(--site-bg); border-radius: var(--site-card-radius); box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 6%); }
 
@@ -94,6 +88,13 @@
 .sec.bg-dark { background: var(--site-dark); --site-heading: var(--site-on-dark); --site-text: var(--site-on-dark); --site-muted: var(--site-on-dark); --site-primary: var(--site-on-dark); --site-primary-text: var(--site-dark); color: var(--site-on-dark); }
 .sec.bg-primary { background: var(--theme-primary); --site-heading: var(--theme-primary-text); --site-text: var(--theme-primary-text); --site-muted: var(--theme-primary-text); --site-primary: var(--theme-primary-text); --site-primary-text: var(--theme-primary); color: var(--theme-primary-text); }
 .sec.bg-accent { background: var(--site-accent); --site-heading: var(--site-accent-text); --site-text: var(--site-accent-text); --site-muted: var(--site-accent-text); --site-primary: var(--site-accent-text); --site-primary-text: var(--site-accent); color: var(--site-accent-text); }
+/* Buttons on dark and coloured sections: Theme › Buttons › “On dark or coloured backgrounds” where chosen, else
+   a light button that reads on that colour. Outline buttons take the section's text colour, with a faint tint. */
+.sec.bg-dark { --btn-bg: var(--btn-light-bg, var(--site-on-dark)); --btn-text: var(--btn-light-text, var(--site-dark)); --btn-hover-bg: var(--btn-light-hover-bg, color-mix(in srgb, var(--site-on-dark) 84%, #000)); --btn-hover-text: var(--btn-light-hover-text, var(--site-dark)); }
+.sec.bg-primary, .on-colour { --btn-bg: var(--btn-light-bg, var(--theme-primary-text)); --btn-text: var(--btn-light-text, var(--theme-primary)); --btn-hover-bg: var(--btn-light-hover-bg, var(--site-dark)); --btn-hover-text: var(--btn-light-hover-text, var(--site-on-dark)); }
+.sec.bg-accent { --btn-bg: var(--site-accent-text); --btn-text: var(--site-accent); --btn-hover-bg: color-mix(in srgb, var(--site-accent-text) 82%, #000); --btn-hover-text: var(--site-accent); }
+.sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --btn-outline: var(--site-heading); --btn-outline-hover-text: var(--site-heading); --btn-outline-hover-bg: color-mix(in srgb, var(--site-heading) 12%, transparent); }
+.sec.bg-primary { --btn-outline-hover-bg: rgb(0 0 0 / 12%); }
 .sec.reveal-wait { opacity: 0; transform: translateY(24px); }
 .sec.reveal-in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s ease; }
 @media (prefers-reduced-motion: reduce) { .sec.reveal-wait { opacity: 1; transform: none; } }

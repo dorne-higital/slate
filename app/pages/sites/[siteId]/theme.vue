@@ -27,11 +27,11 @@ const colours: { key: 'primary' | 'dark' | 'soft' | 'text' | 'background' | 'acc
     { key: 'text', name: 'Text', help: 'Paragraphs' },
     { key: 'background', name: 'Page', help: 'Main background' }
 ]
+// How buttons move under the pointer ('darken' is the stored value for no movement); colours are set per state below it
 const hovers = [
-    { key: 'darken', label: 'Darken' },
-    { key: 'lift', label: 'Lift' },
-    { key: 'grow', label: 'Grow' },
-    { key: 'none', label: 'None' }
+    { key: 'darken', label: 'Change colour only' },
+    { key: 'lift', label: 'Also lift' },
+    { key: 'grow', label: 'Also grow' }
 ] as const
 const corners = [
     { key: 'square', label: 'Square' },
@@ -214,19 +214,23 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                         </div>
                     </div>
                     <div class="field">
-                        <span class="lb">Button hover</span>
-                        <div class="seg" role="group" aria-label="Button hover">
-                            <button v-for="h in hovers" :key="h.key" type="button" :class="{ on: theme.buttonHover === h.key }" :aria-pressed="theme.buttonHover === h.key" @click="theme.buttonHover = h.key">{{ h.label }}</button>
-                        </div>
-                        <span class="help">Point at the buttons in the preview to try it. All but None also darken the button a little.</span>
-                    </div>
-                    <div class="field">
                         <span class="lb">Card corners</span>
                         <div class="seg" role="group" aria-label="Card corners">
                             <button type="button" :class="{ on: theme.cardCorners !== 'round' }" :aria-pressed="theme.cardCorners !== 'round'" @click="theme.cardCorners = 'normal'">Slightly rounded</button>
                             <button type="button" :class="{ on: theme.cardCorners === 'round' }" :aria-pressed="theme.cardCorners === 'round'" @click="theme.cardCorners = 'round'">Very rounded</button>
                         </div>
                     </div>
+                </section>
+
+                <section class="panel box" aria-labelledby="btn-h">
+                    <h2 id="btn-h">Buttons</h2>
+                    <div class="field">
+                        <span class="lb">When pointed at, buttons</span>
+                        <div class="seg" role="group" aria-label="Button movement when pointed at">
+                            <button v-for="h in hovers" :key="h.key" type="button" :class="{ on: (theme.buttonHover === 'none' ? 'darken' : theme.buttonHover) === h.key }" :aria-pressed="(theme.buttonHover === 'none' ? 'darken' : theme.buttonHover) === h.key" @click="theme.buttonHover = h.key">{{ h.label }}</button>
+                        </div>
+                    </div>
+                    <ThemeButtons :theme="theme" @change="theme.buttons = $event" />
                 </section>
             </div>
 

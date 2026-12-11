@@ -83,9 +83,10 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh-item { position: relative; }
 .sh-link { color: inherit; cursor: pointer; display: inline-block; font-size: var(--site-nav-size, 15px); font-weight: 500; padding: 8px 0; text-decoration: none; text-transform: var(--site-nav-case, none); }
 .sh-link:hover, .sh-link.router-link-exact-active { text-decoration: underline; text-decoration-color: var(--site-accent, currentcolor); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.sh-link.btn { background: var(--site-primary); border-radius: var(--site-radius); color: var(--site-primary-text); font-weight: 700; padding: 9px 16px; text-decoration: none; text-transform: var(--site-button-case, none); }
-.sh-link.btn { box-shadow: inset 0 0 0 100vmax transparent, 0 0 #0000; transition: box-shadow .18s ease, transform .18s ease; }
-.sh-link.btn:hover { box-shadow: inset 0 0 0 100vmax var(--btn-hover-shade, rgb(0 0 0 / 14%)), var(--btn-hover-shadow, 0 0 #0000); transform: var(--btn-hover-move, none); }
+.sh-link.btn { background: var(--btn-bg, var(--site-primary)); border-radius: var(--site-radius); color: var(--btn-text, var(--site-primary-text)); font-weight: 700; padding: 9px 16px; text-decoration: none; text-transform: var(--site-button-case, none); }
+/* The header button follows Theme › Buttons › Main */
+.sh-link.btn { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.sh-link.btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
 .sh-link:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sh-link.btn { transition: none; } .sh-link.btn:hover { transform: none; } }
 .drop > .sh-link::after { content: ' ▾'; font-size: 11px; }

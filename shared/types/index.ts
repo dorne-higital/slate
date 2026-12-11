@@ -56,8 +56,10 @@ export interface SiteTheme {
     headingCase?: TextCase
     navCase?: TextCase
     buttonCase?: TextCase
-    /** What buttons do under the pointer: deepen their colour, also lift or grow, or nothing */
+    /** How buttons move under the pointer: not at all ('darken'), lift or grow. ('none' is kept for old saves: no movement.) */
     buttonHover?: 'darken' | 'lift' | 'grow' | 'none'
+    /** Button colours, default and under the pointer. A missing or empty one is worked out from the theme colours. */
+    buttons?: ButtonColours
     // ── Layout ──
     headerStyle?: 'standard' | 'centred' | 'mega'
     /** Menu links on their own (default), or gathered in a light rounded pill */
@@ -78,6 +80,13 @@ export interface SiteTheme {
     /** Show the business details from Settings (address, phone, email, opening hours) in the footer */
     footerDetails?: boolean
 }
+
+/** main: solid buttons (and the header button) · outline: second buttons · light: buttons on dark or coloured backgrounds */
+export type ButtonColourKey =
+    | 'mainBg' | 'mainText' | 'mainHoverBg' | 'mainHoverText'
+    | 'outlineText' | 'outlineHoverBg' | 'outlineHoverText'
+    | 'lightBg' | 'lightText' | 'lightHoverBg' | 'lightHoverText'
+export type ButtonColours = Partial<Record<ButtonColourKey, string>>
 
 export type ThemeSize = 'small' | 'medium' | 'large' | 'huge'
 export type TextCase = 'none' | 'uppercase' | 'capitalize'

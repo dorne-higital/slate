@@ -49,8 +49,9 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-heading-tracking': t.headingWeight === 'regular' ? '0em' : '-.03em',
         '--site-nav-case': t.navCase,
         '--site-button-case': t.buttonCase,
-        // Button hover (blocks.css): a darker shade laid over the button's own colour, and an optional lift or grow
-        ...BUTTON_HOVER[t.buttonHover],
+        // Buttons (blocks.css): colours for each kind and state, and how they move under the pointer
+        ...buttonVars(t),
+        ...BUTTON_MOVE[t.buttonHover],
         '--site-header-bg': header,
         '--site-header-text': t.headerColour === 'page' || t.headerColour === 'soft' ? heading : readableOn(header),
         '--site-footer-bg': footer,
@@ -63,11 +64,26 @@ const TITLE: Record<ThemeSize, string> = { small: 'clamp(32px, 4.5vw, 44px)', me
 const HEADING: Record<ThemeSize, string> = { small: 'clamp(24px, 3vw, 30px)', medium: 'clamp(28px, 4vw, 40px)', large: 'clamp(30px, 4.6vw, 48px)', huge: 'clamp(34px, 5.4vw, 58px)' }
 const NAV = { small: '14px', medium: '15px', large: '17px' } as const
 const NO_SHADOW = '0 0 #0000'
-const BUTTON_HOVER: Record<NonNullable<SiteTheme['buttonHover']>, Record<string, string>> = {
-    darken: { '--btn-hover-shade': 'rgb(0 0 0 / 14%)', '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW },
-    lift: { '--btn-hover-shade': 'rgb(0 0 0 / 10%)', '--btn-hover-move': 'translateY(-2px)', '--btn-hover-shadow': '0 10px 22px -8px rgb(0 0 0 / 40%)' },
-    grow: { '--btn-hover-shade': 'rgb(0 0 0 / 10%)', '--btn-hover-move': 'scale(1.04)', '--btn-hover-shadow': NO_SHADOW },
-    none: { '--btn-hover-shade': 'transparent', '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW }
+export const BUTTON_MOVE: Record<NonNullable<SiteTheme['buttonHover']>, { '--btn-hover-move': string, '--btn-hover-shadow': string }> = {
+    darken: { '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW },
+    lift: { '--btn-hover-move': 'translateY(-2px)', '--btn-hover-shadow': '0 10px 22px -8px rgb(0 0 0 / 40%)' },
+    grow: { '--btn-hover-move': 'scale(1.04)', '--btn-hover-shadow': NO_SHADOW },
+    none: { '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW }
+}
+
+/**
+ * The button colours as variables. Buttons on dark or coloured backgrounds only get variables for colours the owner
+ * chose: otherwise blocks.css picks what reads on each background (a dark section and a main colour one differ).
+ */
+function buttonVars(t: SiteTheme): Record<string, string> {
+    const b = buttonColours(t)
+    const chosen = t.buttons ?? {}
+    const light = { lightBg: '--btn-light-bg', lightText: '--btn-light-text', lightHoverBg: '--btn-light-hover-bg', lightHoverText: '--btn-light-hover-text' } as const
+    return {
+        '--btn-bg': b.mainBg, '--btn-text': b.mainText, '--btn-hover-bg': b.mainHoverBg, '--btn-hover-text': b.mainHoverText,
+        '--btn-outline': b.outlineText, '--btn-outline-hover-bg': b.outlineHoverBg, '--btn-outline-hover-text': b.outlineHoverText,
+        ...Object.fromEntries(Object.entries(light).filter(([key]) => chosen[key as keyof typeof light]).map(([key, name]) => [name, b[key as keyof typeof light]]))
+    }
 }
 
 /** Blends two hex colours: amount 0 = a, 1 = b. */
