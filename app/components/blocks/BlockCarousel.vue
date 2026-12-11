@@ -11,6 +11,10 @@ const track = ref<HTMLElement | null>(null)
 const current = ref(0)
 const uid = useId()
 
+// The track runs out to the section's edges, padded so the first picture lines up with the heading
+function pad() {
+    return track.value ? parseFloat(getComputedStyle(track.value).paddingLeft) || 0 : 0
+}
 function slides() {
     return track.value ? [...track.value.children] as HTMLElement[] : []
 }
@@ -19,15 +23,17 @@ function go(i: number) {
     const target = all[Math.max(0, Math.min(i, all.length - 1))]
     if (!track.value || !target) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    track.value.scrollTo({ left: target.offsetLeft - track.value.offsetLeft, behavior: reduce ? 'auto' : 'smooth' })
+    track.value.scrollTo({ left: target.offsetLeft - track.value.offsetLeft - pad(), behavior: reduce ? 'auto' : 'smooth' })
 }
 function onScroll() {
     const t = track.value
     if (!t) return
     const all = slides()
+    const p = pad()
+    const off = (s: HTMLElement) => Math.abs(s.offsetLeft - t.offsetLeft - p - t.scrollLeft)
     let best = 0
     all.forEach((s, i) => {
-        if (Math.abs(s.offsetLeft - t.offsetLeft - t.scrollLeft) < Math.abs(all[best]!.offsetLeft - t.offsetLeft - t.scrollLeft)) best = i
+        if (off(s) < off(all[best]!)) best = i
     })
     current.value = best
 }
@@ -82,13 +88,14 @@ function update() {
 </template>
 
 <style scoped>
-.carousel { overflow: hidden; }
+.carousel { container-type: inline-size; overflow: hidden; }
 .head { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; margin-bottom: 32px; }
 .arrows { display: flex; gap: 10px; }
 .arrow { align-items: center; background: transparent; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentcolor; color: var(--site-heading); cursor: pointer; display: flex; height: 48px; justify-content: center; width: 48px; }
 .arrow:not(:disabled):hover { background: var(--site-heading); color: var(--site-bg); }
 .arrow:disabled { cursor: default; opacity: .35; }
-.track { display: flex; gap: 28px; list-style: none; margin: 0 calc(-1 * var(--blk-gutter, 24px)); overflow-x: auto; overscroll-behavior-x: contain; padding: 8px var(--blk-gutter, 24px) 28px; scroll-padding: 0 var(--blk-gutter, 24px); scroll-snap-type: x mandatory; scrollbar-width: none; }
+/* Full width: the pictures scroll right out to the edges of the screen, so the next one peeks in rather than being cut at the page margin */
+.track { --edge: calc((100cqw - min(100cqw, 1120px)) / 2 + 24px); display: flex; gap: 28px; list-style: none; margin: 0 calc(-1 * var(--edge)); overflow-x: auto; overscroll-behavior-x: contain; padding: 8px var(--edge) 28px; scroll-padding: 0 var(--edge); scroll-snap-type: x mandatory; scrollbar-width: none; }
 .track::-webkit-scrollbar { display: none; }
 .track:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 2px; }
 .slide { flex: none; scroll-snap-align: start; }
