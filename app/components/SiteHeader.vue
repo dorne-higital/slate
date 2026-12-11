@@ -104,6 +104,8 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .pill .sh-link:not(.btn):hover, .pill .sh-link.router-link-exact-active:not(.btn) { background: var(--site-header-bg, var(--site-bg)); text-decoration: none; }
 .pill .sh-link.btn { border-radius: 999px; margin-left: 4px; padding: 9px 18px; }
 .pill.clear .sh-nav { background: rgb(255 255 255 / 14%); }
+/* Light words over the first section: a hovered or current link becomes a white pill with dark words, never white on white */
+.pill.clear-light .sh-link:not(.btn):hover, .pill.clear-light .sh-link.router-link-exact-active:not(.btn) { background: #fff; color: var(--site-dark, #1D2230); text-shadow: none; }
 
 /* Centred: name on its own line, links centred underneath */
 .style-centred .sh-bar { flex-direction: column; gap: 6px; justify-content: center; padding-bottom: 10px; padding-top: 16px; }
