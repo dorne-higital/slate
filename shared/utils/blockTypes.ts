@@ -51,7 +51,7 @@ const button2Url: BlockField = { key: 'button2Url', label: 'Second button goes t
 const image = (key = 'imageUrl', label = 'Image'): BlockField => ({ key, label, kind: 'image', help: 'Choose from your media library, or paste an image address.', max: 1000 })
 const alt = (key = 'imageAlt'): BlockField => ({ key, label: 'Describe the image', kind: 'text', help: 'For people using screen readers. Leave empty for decoration.', max: 200 })
 // Showcase blocks: a picture frame, and buttons that can be app store badges
-const frame: BlockField = { key: 'frame', label: 'Show pictures in', kind: 'select', options: opts(['phone', 'A phone'], ['browser', 'A browser window'], ['photo', 'A photo frame'], ['plain', 'No frame']) }
+const frame: BlockField = { key: 'frame', label: 'Show pictures in', kind: 'select', options: opts(['photo', 'A photo frame'], ['plain', 'No frame'], ['browser', 'A browser window'], ['phone', 'A phone']) }
 const buttonStyle: BlockField = { key: 'buttonStyle', label: 'Buttons', kind: 'select', options: opts(['buttons', 'Buttons'], ['stores', 'App Store and Google Play']), help: 'Store buttons use the links in Settings › App store links.' }
 const qr: BlockField = { key: 'qr', label: 'QR code', kind: 'select', options: opts(['no', 'No'], ['yes', 'Show one on computers']), help: 'For store buttons it opens the right store on each phone; otherwise it opens the main button’s link.' }
 const showcaseButtons = [buttonStyle, buttonLabel, buttonUrl, button2Label, button2Url, qr]
@@ -123,7 +123,7 @@ export const BLOCK_TYPES: BlockType[] = [
             image('imageUrl', 'Main picture'), alt(),
             image('image2Url', 'Second picture (centred and band layouts)'), image('image3Url', 'Third picture (centred layout)')
         ],
-        defaults: { layout: 'split', height: 'auto', frame: 'phone', logoUrl: '', eyebrow: '', heading: 'Your big promise in a few words', text: 'One or two lines on what it is and who it’s for.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', rating: '', ratingText: '', imageUrl: '', imageAlt: '', image2Url: '', image3Url: '' }
+        defaults: { layout: 'split', height: 'auto', frame: 'photo', logoUrl: '', eyebrow: '', heading: 'Your big promise in a few words', text: 'One or two lines on what it is and who it’s for.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', rating: '', ratingText: '', imageUrl: '', imageAlt: '', image2Url: '', image3Url: '' }
     },
     {
         type: 'buttonRow',
@@ -139,8 +139,8 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Picture carousel',
         desc: 'Screens or photos to swipe through, each with a caption',
         fields: [eyebrow, heading, intro, frame],
-        items: { label: 'Picture', max: 12, fields: [image('imageUrl', 'Picture'), alt(), { key: 'title', label: 'Caption', kind: 'text', max: 80 }, { key: 'text', label: 'More about it (optional)', kind: 'text', max: 160 }] },
-        defaults: { eyebrow: '', heading: 'Take a look', intro: '', frame: 'phone', items: [{ imageUrl: '', imageAlt: '', title: 'First screen', text: '' }, { imageUrl: '', imageAlt: '', title: 'Second screen', text: '' }, { imageUrl: '', imageAlt: '', title: 'Third screen', text: '' }] }
+        items: { label: 'Picture', max: 12, fields: [image('imageUrl', 'Picture'), alt(), { key: 'title', label: 'Caption', kind: 'text', max: 80 }, { key: 'text', label: 'More about it (optional)', kind: 'text', max: 160 }, { key: 'url', label: 'Goes to (optional)', kind: 'url', help: 'Makes the picture a link: a page on your site, like /work, or a full web address, like a site you built.', max: 500 }] },
+        defaults: { eyebrow: '', heading: 'Take a look', intro: '', frame: 'photo', items: [{ imageUrl: '', imageAlt: '', title: 'First screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Second screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Third screen', text: '', url: '' }] }
     },
     {
         type: 'featureRows',
@@ -149,7 +149,7 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'A picture and words for each feature, swapping sides as you scroll',
         fields: [frame, { key: 'firstSide', label: 'First picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) }],
         items: { label: 'Feature', max: 8, fields: [{ key: 'label', label: 'Label above the heading', kind: 'text', max: 60 }, { key: 'title', label: 'Heading', kind: 'text', max: 120 }, { key: 'text', label: 'Text', kind: 'rich', max: 1200 }, { key: 'ticks', label: 'Tick list', kind: 'textarea', help: 'Optional. One point per line.', max: 1000 }, image('imageUrl', 'Picture'), alt(), { key: 'buttonLabel', label: 'Button text (optional)', kind: 'text', max: 60 }, { key: 'buttonUrl', label: 'Button goes to', kind: 'url', max: 500 }] },
-        defaults: { frame: 'phone', firstSide: 'left', items: [{ label: '', title: 'What the first feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }, { label: '', title: 'What the second feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }] }
+        defaults: { frame: 'photo', firstSide: 'left', items: [{ label: '', title: 'What the first feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }, { label: '', title: 'What the second feature does', text: 'A couple of lines on why it matters.', ticks: '', imageUrl: '', imageAlt: '', buttonLabel: '', buttonUrl: '' }] }
     },
     {
         type: 'featureGrid',
@@ -166,7 +166,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Call to action with picture',
         desc: 'A coloured panel with buttons or store badges and a picture peeking up',
         fields: [eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, ...showcaseButtons, frame, image('imageUrl', 'Picture'), alt()],
-        defaults: { eyebrow: '', heading: 'Ready to get started?', text: 'One line that gives one last reason to act now.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', frame: 'phone', imageUrl: '', imageAlt: '' }
+        defaults: { eyebrow: '', heading: 'Ready to get started?', text: 'One line that gives one last reason to act now.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', frame: 'photo', imageUrl: '', imageAlt: '' }
     },
 
     // ── Text and images ──

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 // Pictures in a row that scrolls sideways: swipe on phones, arrows and dots on computers.
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string }[] }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
 const frame = computed(() => choice('carousel', 'frame', props.frame))
 const list = computed(() => props.items ?? [])
+// Links don't go anywhere in the editor preview, so a click there still selects the block
+const preview = inject<boolean>('blockPreview', false)
+const href = (url?: string) => (preview || !url ? undefined : safeUrl(url) || undefined)
+const external = (url?: string) => !!url && /^https?:\/\//i.test(url)
 const track = ref<HTMLElement | null>(null)
 const current = ref(0)
 const uid = useId()
@@ -55,10 +59,19 @@ function update() {
             </div>
             <ul :id="uid" ref="track" class="track" tabindex="0" :aria-label="heading || 'Pictures'" @scroll.passive="update">
                 <li v-for="(s, i) in list" :key="i" class="slide">
-                    <figure>
-                        <ShowcaseFrame :kind="frame" :src="s.imageUrl" :alt="s.imageAlt" />
-                        <figcaption v-if="s.title || s.text"><b v-if="s.title">{{ s.title }}</b><span v-if="s.text" class="blk-muted">{{ s.text }}</span></figcaption>
-                    </figure>
+                    <component
+                        :is="href(s.url) ? 'a' : 'div'" class="pic" :href="href(s.url)"
+                        :target="href(s.url) && external(s.url) ? '_blank' : undefined" :rel="href(s.url) && external(s.url) ? 'noopener' : undefined"
+                    >
+                        <figure>
+                            <ShowcaseFrame :kind="frame" :src="s.imageUrl" :alt="s.imageAlt" />
+                            <figcaption v-if="s.title || s.text || href(s.url)">
+                                <b v-if="s.title">{{ s.title }}<svg v-if="href(s.url)" class="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg></b>
+                                <span v-if="s.text" class="blk-muted">{{ s.text }}</span>
+                                <span v-if="href(s.url) && external(s.url)" class="visually-hidden">(opens in a new tab)</span>
+                            </figcaption>
+                        </figure>
+                    </component>
                 </li>
             </ul>
             <div v-if="list.length > 1" class="dots" aria-hidden="true">
@@ -82,6 +95,13 @@ function update() {
 .f-phone .slide { width: min(230px, 62vw); }
 .f-browser .slide, .f-photo .slide, .f-plain .slide { width: min(460px, 82vw); }
 figure { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.pic { color: inherit; display: block; text-decoration: none; }
+a.pic :deep(.sf) { transition: transform .2s, box-shadow .2s; }
+a.pic:hover :deep(.sf) { transform: translateY(-4px); }
+a.pic:hover b { text-decoration: underline; text-underline-offset: 3px; }
+a.pic:focus-visible { border-radius: 8px; outline: 2px solid var(--site-primary); outline-offset: 6px; }
+.go { margin-left: 6px; vertical-align: -1px; }
+@media (prefers-reduced-motion: reduce) { a.pic :deep(.sf) { transition: none; } a.pic:hover :deep(.sf) { transform: none; } }
 figcaption { display: flex; flex-direction: column; font-size: 15px; gap: 2px; line-height: 1.45; max-width: 30em; }
 .dots { display: flex; gap: 8px; }
 .dots span { background: currentcolor; border-radius: 3px; height: 6px; opacity: .25; transition: width .2s; width: 6px; }

@@ -2,7 +2,7 @@
 // A picture shown in a phone, a browser window, a photo frame, or on its own. Used by the showcase blocks.
 // Its width comes from the parent (set max-width on it); the frame keeps its own shape.
 const props = defineProps<{ kind?: string, src?: string, alt?: string, eager?: boolean }>()
-const k = computed(() => ['phone', 'browser', 'photo', 'plain'].includes(props.kind ?? '') ? props.kind : 'phone')
+const k = computed(() => ['phone', 'browser', 'photo', 'plain'].includes(props.kind ?? '') ? props.kind : 'photo')
 </script>
 
 <template>

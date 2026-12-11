@@ -78,7 +78,11 @@ describe('showcase blocks', () => {
             expect(cleanBlocks([block])[0]!.props).toMatchObject(block.props)
         }
         const [b] = cleanBlocks([{ id: 'a', type: 'showcase', props: { layout: 'sideways', frame: 'tablet', buttonStyle: 'stores', qr: 'yes', imageUrl: 'javascript:alert(1)' } }])
-        expect(b!.props).toMatchObject({ layout: 'split', frame: 'phone', buttonStyle: 'stores', qr: 'yes', imageUrl: '' })
+        expect(b!.props).toMatchObject({ layout: 'split', frame: 'photo', buttonStyle: 'stores', qr: 'yes', imageUrl: '' })
+    })
+    it('lets carousel pictures link somewhere safe', () => {
+        const [b] = cleanBlocks([{ id: 'a', type: 'carousel', props: { items: [{ title: 'A', url: 'https://example.com' }, { title: 'B', url: '/work' }, { title: 'C', url: 'javascript:alert(1)' }] } }])
+        expect((b!.props.items as { url: string }[]).map(i => i.url)).toEqual(['https://example.com', '/work', ''])
     })
     it('only keeps icons from the icon set', () => {
         const [b] = cleanBlocks([{ id: 'a', type: 'featureGrid', props: { items: [{ icon: 'bolt', title: 'A' }, { icon: '<svg>', title: 'B' }] } }])
