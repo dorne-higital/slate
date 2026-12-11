@@ -49,6 +49,8 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-heading-tracking': t.headingWeight === 'regular' ? '0em' : '-.03em',
         '--site-nav-case': t.navCase,
         '--site-button-case': t.buttonCase,
+        // Button hover (blocks.css): a darker shade laid over the button's own colour, and an optional lift or grow
+        ...BUTTON_HOVER[t.buttonHover],
         '--site-header-bg': header,
         '--site-header-text': t.headerColour === 'page' || t.headerColour === 'soft' ? heading : readableOn(header),
         '--site-footer-bg': footer,
@@ -60,6 +62,13 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
 const TITLE: Record<ThemeSize, string> = { small: 'clamp(32px, 4.5vw, 44px)', medium: 'clamp(36px, 5.2vw, 54px)', large: 'clamp(40px, 6vw, 64px)', huge: 'clamp(44px, 7.5vw, 84px)' }
 const HEADING: Record<ThemeSize, string> = { small: 'clamp(24px, 3vw, 30px)', medium: 'clamp(28px, 4vw, 40px)', large: 'clamp(30px, 4.6vw, 48px)', huge: 'clamp(34px, 5.4vw, 58px)' }
 const NAV = { small: '14px', medium: '15px', large: '17px' } as const
+const NO_SHADOW = '0 0 #0000'
+const BUTTON_HOVER: Record<NonNullable<SiteTheme['buttonHover']>, Record<string, string>> = {
+    darken: { '--btn-hover-shade': 'rgb(0 0 0 / 14%)', '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW },
+    lift: { '--btn-hover-shade': 'rgb(0 0 0 / 10%)', '--btn-hover-move': 'translateY(-2px)', '--btn-hover-shadow': '0 10px 22px -8px rgb(0 0 0 / 40%)' },
+    grow: { '--btn-hover-shade': 'rgb(0 0 0 / 10%)', '--btn-hover-move': 'scale(1.04)', '--btn-hover-shadow': NO_SHADOW },
+    none: { '--btn-hover-shade': 'transparent', '--btn-hover-move': 'none', '--btn-hover-shadow': NO_SHADOW }
+}
 
 /** Blends two hex colours: amount 0 = a, 1 = b. */
 function mix(a: string, b: string, amount: number) {

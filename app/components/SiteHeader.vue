@@ -84,6 +84,10 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh-link { color: inherit; cursor: pointer; display: inline-block; font-size: var(--site-nav-size, 15px); font-weight: 500; padding: 8px 0; text-decoration: none; text-transform: var(--site-nav-case, none); }
 .sh-link:hover, .sh-link.router-link-exact-active { text-decoration: underline; text-decoration-color: var(--site-accent, currentcolor); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .sh-link.btn { background: var(--site-primary); border-radius: var(--site-radius); color: var(--site-primary-text); font-weight: 700; padding: 9px 16px; text-decoration: none; text-transform: var(--site-button-case, none); }
+.sh-link.btn { box-shadow: inset 0 0 0 100vmax transparent, 0 0 #0000; transition: box-shadow .18s ease, transform .18s ease; }
+.sh-link.btn:hover { box-shadow: inset 0 0 0 100vmax var(--btn-hover-shade, rgb(0 0 0 / 14%)), var(--btn-hover-shadow, 0 0 #0000); transform: var(--btn-hover-move, none); }
+.sh-link:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sh-link.btn { transition: none; } .sh-link.btn:hover { transform: none; } }
 .drop > .sh-link::after { content: ' ▾'; font-size: 11px; }
 .sh-sub { background: var(--site-bg); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); color: var(--site-heading); display: none; flex-direction: column; left: -12px; min-width: 200px; padding: 8px; position: absolute; top: 100%; z-index: 10; }
 .sh-sub-links { display: flex; flex-direction: column; }

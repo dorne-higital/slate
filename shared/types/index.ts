@@ -56,6 +56,8 @@ export interface SiteTheme {
     headingCase?: TextCase
     navCase?: TextCase
     buttonCase?: TextCase
+    /** What buttons do under the pointer: deepen their colour, also lift or grow, or nothing */
+    buttonHover?: 'darken' | 'lift' | 'grow' | 'none'
     // ── Layout ──
     headerStyle?: 'standard' | 'centred' | 'mega'
     /** Menu links on their own (default), or gathered in a light rounded pill */

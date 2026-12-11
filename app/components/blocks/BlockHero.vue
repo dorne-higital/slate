@@ -77,6 +77,9 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .l-banner h1, .l-banner :deep(.lead), .l-banner .blk-eyebrow { color: var(--site-primary-text); margin-left: auto; margin-right: auto; }
 .l-banner .blk-btn, .l-photo .blk-btn { background: var(--site-primary-text); color: var(--site-primary); }
 .l-banner .blk-btn.outline { background: transparent; color: var(--site-primary-text); }
+/* Light buttons on the coloured band or a photo go dark on hover; outline ones darken a little */
+.l-banner .blk-btn:not(.outline):hover, .l-photo:not(.ov-light) .blk-btn:not(.outline):hover { background: var(--site-dark); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--site-on-dark); }
+.l-banner .blk-btn.outline:hover { background-color: rgb(0 0 0 / 12%); }
 
 /* Words over a photo: the photo fills the section, darkened so white words read well */
 .l-photo { background: var(--site-dark); color: #fff; overflow: hidden; text-align: center; }

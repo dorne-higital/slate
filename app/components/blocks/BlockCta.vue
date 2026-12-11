@@ -35,6 +35,7 @@ const look = computed(() => choice('cta', 'style', props.style))
 .c-colourCard h2, .c-colourCard .blk-eyebrow, .c-colourCard :deep(.text) { color: var(--theme-primary-text); }
 .c-colourCard :deep(.text) { opacity: 1; }
 .c-colourCard .box .blk-btn { background: #fff; color: var(--site-primary-on-white, var(--theme-primary)); flex: none; }
+.c-colourCard .box .blk-btn:hover { background: var(--site-dark); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--site-on-dark); }
 @media (max-width: 700px) { .c-colourCard .box { align-items: flex-start; flex-direction: column; } .c-colourCard .words { flex: none; } .c-colourCard .box .blk-btn { align-self: flex-start; } }
 @media (max-width: 700px) { .c-row .box { align-items: flex-start; flex-direction: column; } .c-row .box .blk-btn { align-self: flex-start; } }
 </style>

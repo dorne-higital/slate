@@ -45,6 +45,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     labelStyle: 'colour',
     navCase: 'none',
     buttonCase: 'none',
+    buttonHover: 'darken',
     headerStyle: 'standard',
     headerLinks: 'plain',
     headerColour: 'page',
@@ -88,6 +89,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     }
     pick('corners', ['square', 'soft', 'round'])
     pick('cardCorners', ['normal', 'round'])
+    pick('buttonHover', ['darken', 'lift', 'grow', 'none'])
     pick('headingWeight', ['bold', 'regular'])
     pick('labelStyle', ['colour', 'plain'])
     pick('scheme', ['light', 'dark'])

@@ -82,6 +82,7 @@ const qrPath = computed(() => {
 .badge:hover { filter: brightness(1.25); }
 .sec.bg-dark .badge, .sec.bg-primary .badge, .sec.bg-accent .badge, .inverse .badge { background: #fff; color: #111; }
 .inverse .blk-btn { background: var(--site-primary-text); color: var(--site-primary); }
+.inverse .blk-btn:hover { background: var(--site-dark); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--site-on-dark); }
 .inverse .blk-btn.outline { background: transparent; color: var(--site-primary-text); }
 .qr { align-items: center; display: flex; gap: 10px; margin-left: 8px; }
 .qr svg { border-radius: 8px; box-shadow: 0 0 0 1px rgb(0 0 0 / 8%); height: 84px; width: 84px; }

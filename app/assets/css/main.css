@@ -40,7 +40,8 @@ body {
 }
 
 a { color: var(--text); }
-a:hover { color: var(--heather); }
+/* Slate's own pages only: client sites (and their previews in the CMS) style their own links and buttons */
+a:hover:not(.site *, .blk *, .sh *, .sf *) { color: var(--heather); }
 
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
 

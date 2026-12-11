@@ -15,6 +15,10 @@ describe('cleanTheme', () => {
         expect(cleanTheme({ cardCorners: 'huge', headerLinks: 'blob' })).not.toHaveProperty('cardCorners')
         expect(cleanTheme({ headerLinks: 'blob' })).not.toHaveProperty('headerLinks')
     })
+    it('keeps the button hover only as a known style', () => {
+        expect(cleanTheme({ buttonHover: 'lift' }).buttonHover).toBe('lift')
+        expect(cleanTheme({ buttonHover: 'spin' })).not.toHaveProperty('buttonHover')
+    })
     it('keeps the header line switch only as true or false', () => {
         expect(cleanTheme({ headerLine: false }).headerLine).toBe(false)
         expect(cleanTheme({ headerLine: 'no' }).headerLine).toBeUndefined()

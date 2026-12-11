@@ -27,6 +27,12 @@ const colours: { key: 'primary' | 'dark' | 'soft' | 'text' | 'background' | 'acc
     { key: 'text', name: 'Text', help: 'Paragraphs' },
     { key: 'background', name: 'Page', help: 'Main background' }
 ]
+const hovers = [
+    { key: 'darken', label: 'Darken' },
+    { key: 'lift', label: 'Lift' },
+    { key: 'grow', label: 'Grow' },
+    { key: 'none', label: 'None' }
+] as const
 const corners = [
     { key: 'square', label: 'Square' },
     { key: 'soft', label: 'Slightly rounded' },
@@ -65,7 +71,7 @@ async function save() {
 }
 
 const sample: Block[] = [
-    { id: 's1', type: 'hero', props: { heading: 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '' } },
+    { id: 's1', type: 'hero', props: { heading: 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: 'See our work', button2Url: '' } },
     { id: 's2', type: 'services', props: { heading: 'What we do', intro: '', items: [{ title: 'First service', text: 'Short description.' }, { title: 'Second service', text: 'Short description.' }, { title: 'Third service', text: 'Short description.' }] } },
     { id: 's3', type: 'cta', props: { heading: 'Ready to start?', text: '', buttonLabel: 'Book a call', buttonUrl: '' } }
 ]
@@ -206,6 +212,13 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                         <div class="seg" role="group" aria-label="Button corners">
                             <button v-for="c in corners" :key="c.key" type="button" :class="{ on: theme.corners === c.key }" :aria-pressed="theme.corners === c.key" @click="theme.corners = c.key">{{ c.label }}</button>
                         </div>
+                    </div>
+                    <div class="field">
+                        <span class="lb">Button hover</span>
+                        <div class="seg" role="group" aria-label="Button hover">
+                            <button v-for="h in hovers" :key="h.key" type="button" :class="{ on: theme.buttonHover === h.key }" :aria-pressed="theme.buttonHover === h.key" @click="theme.buttonHover = h.key">{{ h.label }}</button>
+                        </div>
+                        <span class="help">Point at the buttons in the preview to try it. All but None also darken the button a little.</span>
                     </div>
                     <div class="field">
                         <span class="lb">Card corners</span>
