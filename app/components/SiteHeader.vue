@@ -5,7 +5,11 @@
 const nuxtLink = resolveComponent('NuxtLink')
 const props = defineProps<{ name: string, items: MenuItem[], preview?: boolean, compact?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null }>()
 const tree = computed(() => menuTree(props.items))
+// Buttons (like "Say hello") come after the links: at the end of the row on a computer, at the bottom of the phone menu
+const links = computed(() => tree.value.filter(i => !i.button))
+const buttons = computed(() => tree.value.filter(i => i.button))
 const open = ref(false)
+const toggle = ref<HTMLButtonElement | null>(null)
 const isInternal = (url: string) => url.startsWith('/')
 const t = computed(() => ({ ...DEFAULT_THEME, ...props.theme }))
 // See-through over the first section until you scroll (then the normal header colour, if it stays at the top)
@@ -25,33 +29,69 @@ const clear = computed(() => overlay.value && !props.preview && !scrolled.value 
 // On a dark or coloured header (or light text over the first section), use the light version of the logo if there is one
 const onDark = computed(() => clear.value ? t.value.headerOverlayText === 'light' : t.value.headerColour !== 'page' && t.value.headerColour !== 'soft')
 const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo)
+
+// The phone menu covers the screen: stop the page scrolling behind it, close on Esc or when the window gets wide
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && open.value) {
+        open.value = false
+        toggle.value?.focus()
+    }
+}
+function onResize() {
+    if (window.innerWidth > 720) open.value = false
+}
+watch(open, (v) => {
+    if (props.preview) return
+    document.documentElement.style.overflow = v ? 'hidden' : ''
+    if (v) {
+        window.addEventListener('keydown', onKey)
+        window.addEventListener('resize', onResize)
+    } else {
+        window.removeEventListener('keydown', onKey)
+        window.removeEventListener('resize', onResize)
+    }
+})
+onBeforeUnmount(() => {
+    if (open.value) document.documentElement.style.overflow = ''
+    window.removeEventListener('keydown', onKey)
+    window.removeEventListener('resize', onResize)
+})
 </script>
 
 <template>
-    <header class="sh" :class="[`style-${t.headerStyle}`, { pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden' }]">
+    <header class="sh" :class="[`style-${t.headerStyle}`, { pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
         <div class="sh-bar">
             <component :is="preview ? 'span' : nuxtLink" to="/" class="sh-name" :aria-label="logo ? name : undefined">
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
                 <template v-else>{{ name }}</template>
             </component>
-            <button v-if="!preview" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" @click="open = !open">Menu</button>
+            <button v-if="!preview && !compact" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
+                <span class="bars" aria-hidden="true"><i /><i /><i /></span>
+            </button>
             <nav v-if="!compact" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
-                <div v-for="item in tree" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
+                <div v-for="item in links" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
                     <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button }" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
-                    <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined">{{ item.label }}</a>
+                    <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
                     <div v-if="item.children.length" class="sh-sub">
                         <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>
                         <div class="sh-sub-links">
                             <template v-for="child in item.children" :key="child.id">
                                 <span v-if="preview" class="sh-sublink">{{ child.label }}</span>
                                 <NuxtLink v-else-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
-                                <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined">{{ child.label }}</a>
+                                <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
                             </template>
                         </div>
                     </div>
                 </div>
-                <SocialIcons v-if="t.headerSocials" :socials="socials" :preview="preview" :size="18" class="sh-soc" />
+                <div v-if="buttons.length || t.headerSocials" class="sh-end">
+                    <div v-for="item in buttons" :key="item.id" class="sh-item">
+                        <span v-if="preview" class="sh-link btn">{{ item.label }}</span>
+                        <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link btn" @click="open = false">{{ item.label }}</NuxtLink>
+                        <a v-else :href="item.url" class="sh-link btn" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
+                    </div>
+                    <SocialIcons v-if="t.headerSocials" :socials="socials" :preview="preview" :size="18" class="sh-soc" />
+                </div>
             </nav>
         </div>
     </header>
@@ -95,8 +135,22 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .sh-item:hover .sh-sub, .sh-item:focus-within .sh-sub { display: flex; }
 .sh-sublink { border-radius: 6px; color: var(--site-heading); font-size: 15px; padding: 8px 12px; text-decoration: none; }
 .sh-sublink:hover { background: var(--site-surface); }
-.sh-toggle { background: none; border: 1.5px solid currentcolor; border-radius: var(--site-radius); color: inherit; display: none; font: inherit; font-weight: 600; padding: 6px 12px; }
+.sh-end { display: contents; }
 .sh-soc { margin-left: 4px; }
+
+/* Menu button for phones: three lines in a soft round button, turning into a cross when the menu is open */
+.sh-toggle { align-items: center; background: color-mix(in srgb, currentcolor 8%, transparent); border: 0; border-radius: 50%; color: inherit; cursor: pointer; display: none; height: 44px; justify-content: center; padding: 0; width: 44px; }
+.sh-toggle:focus-visible { outline: 2px solid currentcolor; outline-offset: 2px; }
+.bars { display: block; height: 14px; position: relative; width: 20px; }
+.bars i { background: currentcolor; border-radius: 2px; height: 2px; left: 0; position: absolute; transition: transform .22s ease, opacity .15s ease, top .22s ease; width: 100%; }
+.bars i:nth-child(1) { top: 0; }
+.bars i:nth-child(2) { top: 6px; }
+.bars i:nth-child(3) { top: 12px; }
+.sh-toggle[aria-expanded='true'] .bars i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.sh-toggle[aria-expanded='true'] .bars i:nth-child(2) { opacity: 0; }
+.sh-toggle[aria-expanded='true'] .bars i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+.sh.clear-light .sh-toggle { background: rgb(255 255 255 / 16%); }
+@media (prefers-reduced-motion: reduce) { .bars i { transition: none; } }
 
 /* Links in a pill: a light rounded panel holding the links, with any button at its end */
 .pill .sh-nav { background: color-mix(in srgb, currentcolor 4%, var(--site-header-bg, var(--site-bg))); border-radius: 999px; gap: 4px; padding: 5px 5px 5px 8px; }
@@ -118,16 +172,37 @@ const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo
 .style-mega .sh-mega-title { color: var(--site-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .style-mega .sh-sub-links { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 
+/* Phones: the menu is a full-screen panel under the header bar. The logo and the button stay where they are,
+   links are big at the top, and buttons and social links sit at the bottom. */
 @media (max-width: 720px) {
-    .sh-toggle { display: inline-block; }
+    .sh-toggle { display: inline-flex; }
+    .sh-bar { flex-wrap: nowrap; }
     .style-centred .sh-bar { flex-direction: row; justify-content: space-between; padding: 0 24px; }
-    .sh-nav { align-items: flex-start; display: none; flex-basis: 100%; flex-direction: column; padding-bottom: 16px; }
-    .sh-nav.open { display: flex; }
-    .pill .sh-nav { background: transparent; border-radius: 0; gap: 2px; padding: 0 0 16px; }
-    .pill .sh-link.btn { margin: 8px 0 0; }
-    .sh-sub, .style-mega .sh-sub { background: transparent; box-shadow: none; color: inherit; display: flex; left: auto; padding: 0 0 0 12px; position: static; right: auto; }
+    .sh-name, .sh-toggle { position: relative; z-index: 2; }
+    /* A blurred or see-through header would trap the panel inside it, so it turns solid while the menu is open */
+    .sh.menu-open { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--site-header-bg, var(--site-bg)); }
+    .sh-nav, .pill .sh-nav {
+        align-items: stretch; background: var(--site-header-bg, var(--site-bg)); border-radius: 0; box-sizing: border-box; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0;
+        height: 100dvh; inset: 0; opacity: 0; overflow-y: auto; overscroll-behavior: contain; padding: 88px 24px calc(28px + env(safe-area-inset-bottom)); position: fixed;
+        transform: translateY(-10px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; visibility: hidden; z-index: 1;
+    }
+    .sh-nav.open { opacity: 1; transform: none; transition: opacity .2s ease, transform .2s ease; visibility: visible; }
+    .sh-item { border-bottom: 1px solid color-mix(in srgb, currentcolor 10%, transparent); }
+    .sh-link, .pill .sh-link { border-radius: 0; display: block; font-family: var(--site-heading-font); font-size: 26px; font-weight: 600; padding: 16px 0; }
+    .pill .sh-link:not(.btn):hover, .pill .sh-link.router-link-exact-active:not(.btn) { background: none; }
+    .sh-link.router-link-exact-active, .sh-link:hover { text-decoration: underline; text-decoration-color: var(--site-accent, currentcolor); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+    .drop > .sh-link::after { content: none; }
+    .sh-sub, .style-mega .sh-sub { background: transparent; box-shadow: none; color: inherit; display: flex; left: auto; padding: 0 0 14px; position: static; right: auto; }
     .style-mega .sh-sub-links { display: flex; }
-    .sh-sublink { color: inherit; }
+    .sh-sublink { color: inherit; font-size: 18px; padding: 8px 0 8px 16px; }
+    .sh-sublink:hover { background: none; text-decoration: underline; }
     .sh-mega-title { display: none; }
+    .sh-end { align-items: stretch; display: flex; flex-direction: column; gap: 18px; margin-top: auto; padding-top: 32px; }
+    .sh-end .sh-item { border: 0; }
+    .sh-end .sh-link.btn, .pill .sh-end .sh-link.btn { font-family: var(--site-body-font); font-size: 18px; margin: 0; padding: 16px 20px; text-align: center; }
+    .sh-end .sh-soc { justify-content: center; margin: 0; }
+    .sh-end .sh-soc :deep(.soc-link) { height: 48px; width: 48px; }
+    .sh-end .sh-soc :deep(svg) { height: 24px; width: 24px; }
+    @media (prefers-reduced-motion: reduce) { .sh-nav, .sh-nav.open { transform: none; transition: none; } }
 }
 </style>
