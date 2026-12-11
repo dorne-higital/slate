@@ -111,7 +111,8 @@ a.pic:focus-visible { border-radius: 8px; outline: 2px solid var(--site-primary)
 @media (prefers-reduced-motion: reduce) { a.pic :deep(.sf) { transition: none; } a.pic:hover :deep(.sf) { transform: none; } }
 figcaption { display: flex; flex-direction: column; font-size: 15px; gap: 2px; line-height: 1.45; max-width: 30em; }
 .dots { display: flex; gap: 8px; }
-.dots span { background: currentcolor; border-radius: 3px; height: 6px; opacity: .25; transition: width .2s; width: 6px; }
+/* The heading colour: dark on light sections, light on dark and coloured ones */
+.dots span { background: var(--site-heading); border-radius: 3px; height: 6px; opacity: .3; transition: width .2s; width: 6px; }
 .dots span.on { opacity: 1; width: 24px; }
 @media (prefers-reduced-motion: reduce) { .dots span { transition: none; } }
 </style>

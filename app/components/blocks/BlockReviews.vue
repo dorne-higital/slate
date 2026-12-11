@@ -69,7 +69,8 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 .dots { display: flex; gap: 8px; }
 /* 24px to tap, 8px to see */
 .dots { gap: 0; }
-.dots button { background: currentcolor content-box; border: 0; border-radius: 999px; box-sizing: border-box; cursor: pointer; height: 24px; opacity: .25; padding: 8px; width: 24px; }
+/* The heading colour: dark on light sections, light on dark and coloured ones */
+.dots button { background: var(--site-heading) content-box; border: 0; border-radius: 999px; box-sizing: border-box; cursor: pointer; height: 24px; opacity: .3; padding: 8px; width: 24px; }
 .dots button.on { opacity: 1; width: 40px; }
 /* One at a time, centred, with arrows at the sides */
 .slider { display: flex; flex-direction: column; gap: 28px; padding: 24px 56px 0; position: relative; }
