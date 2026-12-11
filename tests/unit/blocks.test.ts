@@ -73,7 +73,7 @@ describe('cleanBlocks', () => {
 
 describe('showcase blocks', () => {
     it('start with valid content and keep only known choices', () => {
-        for (const type of ['showcase', 'buttonRow', 'carousel', 'featureRows', 'featureGrid', 'showcaseCta']) {
+        for (const type of ['showcase', 'buttonRow', 'carousel', 'featureRows', 'featureGrid', 'showcaseCta', 'appCards', 'appSpotlight']) {
             const block = newBlock(type)
             expect(cleanBlocks([block])[0]!.props).toMatchObject(block.props)
         }
@@ -83,6 +83,16 @@ describe('showcase blocks', () => {
     it('lets carousel pictures link somewhere safe', () => {
         const [b] = cleanBlocks([{ id: 'a', type: 'carousel', props: { items: [{ title: 'A', url: 'https://example.com' }, { title: 'B', url: '/work' }, { title: 'C', url: 'javascript:alert(1)' }] } }])
         expect((b!.props.items as { url: string }[]).map(i => i.url)).toEqual(['https://example.com', '/work', ''])
+    })
+    it('keeps each app’s own store links, and drops unsafe ones', () => {
+        const [b] = cleanBlocks([{ id: 'a', type: 'appCards', props: { items: [{ title: 'A', appStoreUrl: 'https://apps.apple.com/app/id1', googlePlayUrl: 'javascript:alert(1)', points: 'One\nTwo' }] } }])
+        const item = (b!.props.items as Record<string, string>[])[0]!
+        expect(item.appStoreUrl).toBe('https://apps.apple.com/app/id1')
+        expect(item.googlePlayUrl).toBe('')
+        expect(item.points).toBe('One\nTwo')
+        const [s] = cleanBlocks([{ id: 'b', type: 'appSpotlight', props: { frame: 'tablet', panel: 'neon', items: [{ icon: 'nope', title: 'X' }] } }])
+        expect(s!.props).toMatchObject({ frame: 'phone', panel: 'soft' })
+        expect((s!.props.items as { icon: string }[])[0]!.icon).toBe('star')
     })
     it('only keeps icons from the icon set', () => {
         const [b] = cleanBlocks([{ id: 'a', type: 'featureGrid', props: { items: [{ icon: 'bolt', title: 'A' }, { icon: '<svg>', title: 'B' }] } }])

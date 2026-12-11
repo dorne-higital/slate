@@ -5,6 +5,8 @@ import BlockBooking from './blocks/BlockBooking.vue'
 import BlockMap from './blocks/BlockMap.vue'
 import BlockButtonRow from './blocks/BlockButtonRow.vue'
 import BlockCarousel from './blocks/BlockCarousel.vue'
+import BlockAppCards from './blocks/BlockAppCards.vue'
+import BlockAppSpotlight from './blocks/BlockAppSpotlight.vue'
 import BlockFeatureGrid from './blocks/BlockFeatureGrid.vue'
 import BlockFeatureRows from './blocks/BlockFeatureRows.vue'
 import BlockShowcase from './blocks/BlockShowcase.vue'
@@ -50,6 +52,8 @@ const registry: Record<string, Component> = {
     carousel: BlockCarousel,
     featureRows: BlockFeatureRows,
     featureGrid: BlockFeatureGrid,
+    appCards: BlockAppCards,
+    appSpotlight: BlockAppSpotlight,
     showcaseCta: BlockShowcaseCta,
     text: BlockText,
     imageText: BlockImageText,

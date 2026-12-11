@@ -50,6 +50,22 @@ const button2Label: BlockField = { key: 'button2Label', label: 'Second button te
 const button2Url: BlockField = { key: 'button2Url', label: 'Second button goes to', kind: 'url', max: 500 }
 const image = (key = 'imageUrl', label = 'Image'): BlockField => ({ key, label, kind: 'image', help: 'Choose from your media library, or paste an image address.', max: 1000 })
 const alt = (key = 'imageAlt'): BlockField => ({ key, label: 'Describe the image', kind: 'text', help: 'For people using screen readers. Leave empty for decoration.', max: 200 })
+// App blocks: store links set on the block, so each app can have its own
+const storeLinkFields: BlockField[] = [
+    { key: 'appStoreUrl', label: 'App Store link', kind: 'url', help: 'Optional. The app’s page on the App Store.', max: 500 },
+    { key: 'googlePlayUrl', label: 'Google Play link', kind: 'url', help: 'Optional. The app’s page on Google Play.', max: 500 },
+    { key: 'linkLabel', label: 'Other link text', kind: 'text', help: 'Optional, like “Play in your browser” or “Read more”.', max: 60 },
+    { key: 'linkUrl', label: 'Other link goes to', kind: 'url', max: 500 }
+]
+const storeItemFields: BlockField[] = [
+    image('iconUrl', 'Icon or logo'),
+    { key: 'title', label: 'Name', kind: 'text', max: 80 },
+    { key: 'subtitle', label: 'Small line under the name', kind: 'text', help: 'Optional, like “Puzzle game · iPhone and web”.', max: 80 },
+    { key: 'text', label: 'Description', kind: 'rich', max: 600 },
+    { key: 'points', label: 'Points', kind: 'textarea', help: 'Optional. One per line, shown with a tick.', max: 600 },
+    ...storeLinkFields
+]
+
 // Showcase blocks: a picture frame, and buttons that can be app store badges
 const frame: BlockField = { key: 'frame', label: 'Show pictures in', kind: 'select', options: opts(['photo', 'A photo frame'], ['plain', 'No frame'], ['browser', 'A browser window'], ['phone', 'A phone']) }
 const buttonStyle: BlockField = { key: 'buttonStyle', label: 'Buttons', kind: 'select', options: opts(['buttons', 'Buttons'], ['stores', 'App Store and Google Play']), help: 'Store buttons use the links in Settings › App store links.' }
@@ -159,6 +175,44 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards'], ['tiles', 'Rounded cards, each icon on its own colour']), help: 'Colour icons take the main colour, the accent, a pale teal and white in turn.' }],
         items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'rich', max: 450 }] },
         defaults: { eyebrow: '', heading: 'Everything you need', intro: '', columns: '3', style: 'cards', items: [{ icon: 'bolt', title: 'Fast', text: 'A line about it.' }, { icon: 'heart', title: 'Friendly', text: 'A line about it.' }, { icon: 'shield', title: 'Safe', text: 'A line about it.' }] }
+    },
+    {
+        type: 'appCards',
+        group: 'Showcase',
+        name: 'App cards',
+        desc: 'A card for each app or product, with its icon, a few points and its own store links',
+        fields: [
+            eyebrow, heading, intro,
+            { key: 'columns', label: 'Columns', kind: 'select', options: opts(['2', '2'], ['3', '3'], ['1', '1']) },
+            { key: 'style', label: 'Cards', kind: 'select', options: opts(['tinted', 'Soft colours, a different one per card'], ['plain', 'Light grey'], ['outline', 'Outlined']) }
+        ],
+        items: { label: 'App', max: 9, fields: storeItemFields },
+        defaults: {
+            eyebrow: '', heading: 'Our apps', intro: '', columns: '2', style: 'tinted',
+            items: [
+                { iconUrl: '', title: 'First app', subtitle: 'Game · iPhone and Android', text: 'A line or two about what it does and who it’s for.', points: 'What makes it good\nAnother reason to try it', appStoreUrl: '', googlePlayUrl: '', linkLabel: '', linkUrl: '' },
+                { iconUrl: '', title: 'Second app', subtitle: 'Tool · iPhone', text: 'A line or two about what it does and who it’s for.', points: 'What makes it good\nAnother reason to try it', appStoreUrl: '', googlePlayUrl: '', linkLabel: '', linkUrl: '' }
+            ]
+        }
+    },
+    {
+        type: 'appSpotlight',
+        group: 'Showcase',
+        name: 'App spotlight',
+        desc: 'One app or product with its store links, three screens on a coloured panel and key points with icons',
+        fields: [
+            image('iconUrl', 'Icon or logo'), heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 },
+            ...storeLinkFields,
+            { key: 'frame', label: 'Show the screens as', kind: 'select', options: opts(['phone', 'Phones, cut off at the bottom of the panel'], ['picture', 'Rounded pictures']) },
+            { key: 'panel', label: 'Panel behind the screens', kind: 'select', options: opts(['soft', 'Soft colour'], ['accent', 'Accent colour'], ['none', 'None']) },
+            image('imageUrl', 'First screen'), alt('imageAlt'), image('image2Url', 'Middle screen (shown bigger)'), alt('image2Alt'), image('image3Url', 'Last screen'), alt('image3Alt')
+        ],
+        items: { label: 'Key point', max: 8, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Heading', kind: 'text', max: 80 }, { key: 'text', label: 'A short line', kind: 'text', max: 200 }] },
+        defaults: {
+            iconUrl: '', heading: 'Your app', text: 'One or two lines on what it does and who it’s for.', appStoreUrl: '', googlePlayUrl: '', linkLabel: '', linkUrl: '', frame: 'phone', panel: 'soft',
+            imageUrl: '', imageAlt: '', image2Url: '', image2Alt: '', image3Url: '', image3Alt: '',
+            items: [{ icon: 'bolt', title: 'Quick to start', text: 'A short line about it.' }, { icon: 'heart', title: 'Easy to love', text: 'A short line about it.' }, { icon: 'shield', title: 'Safe', text: 'A short line about it.' }, { icon: 'star', title: 'Free to try', text: 'A short line about it.' }]
+        }
     },
     {
         type: 'showcaseCta',
