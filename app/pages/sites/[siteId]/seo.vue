@@ -144,6 +144,11 @@ const breadcrumb = computed(() => selected.value && data.value ? `${data.value.a
                         <input id="sd-img" v-model="defaults.defaultShareImage" class="inp" type="text" placeholder="Or paste an image address: https://…" :disabled="!canEditDefaults">
                         <span class="help">Best at 1200 × 630 pixels.</span>
                     </div>
+                    <div class="field">
+                        <label for="sd-ads">app-ads.txt</label>
+                        <textarea id="sd-ads" v-model="defaults.appAdsTxt" class="inp" rows="3" :maxlength="ADS_TXT_MAX" placeholder="google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0" :disabled="!canEditDefaults" />
+                        <span class="help">Only if you have an app with ads. Paste the lines your ad network gives you, and it's shown at {{ data?.address }}/app-ads.txt.</span>
+                    </div>
                 </section>
             </div>
 

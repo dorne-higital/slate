@@ -22,5 +22,21 @@ export function cleanSiteSeo(input: unknown): SiteSeo {
     if (suffix) out.titleSuffix = suffix
     if (desc) out.defaultDescription = desc
     if (image) out.defaultShareImage = image
+    const ads = cleanAdsTxt(r.appAdsTxt)
+    if (ads) out.appAdsTxt = ads
     return out
+}
+
+export const ADS_TXT_MAX = 5000
+
+/** app-ads.txt lines as typed: plain text, one record per line, no blank-line runs or stray spaces. */
+export function cleanAdsTxt(input: unknown): string {
+    if (typeof input !== 'string') return ''
+    return input
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map(l => l.replace(/[^\x20-\x7E\t]/g, '').trim())
+        .filter(l => l)
+        .join('\n')
+        .slice(0, ADS_TXT_MAX)
 }
