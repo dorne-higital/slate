@@ -1,5 +1,10 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, formId?: string, layout?: string, labels?: string, box?: string }>()
+const props = defineProps<{
+    eyebrow?: string, heading?: string, intro?: string, formId?: string, layout?: string, labels?: string, box?: string
+    display?: string, chatName?: string, chatStatus?: string, chatAvatar?: string
+    side?: string, sideHeading?: string, sideText?: string, sideButtonLabel?: string, sideButtonUrl?: string, sideButton2Label?: string, sideButton2Url?: string
+    nextStepsHeading?: string, nextSteps?: string, sideNote?: string
+}>()
 
 // The page (public site or editor) provides the forms its blocks use, and whether this is a preview
 const forms = inject<Ref<Record<string, FormDefinition>>>('siteForms', ref({}))
@@ -76,6 +81,21 @@ function onSubmit() {
     submit()
 }
 
+/** Sends the answers (used by the normal form and the chat alike) */
+async function post(): Promise<{ ok: true, message: string } | { ok: false, message: string, fieldId: string | null }> {
+    if (preview || !form.value) return { ok: false, message: 'This is a preview, so nothing is sent.', fieldId: null }
+    try {
+        const res = await $fetch<{ message: string }>(`/api/public/forms/${form.value.id}`, {
+            method: 'POST',
+            body: { answers, website: website.value, startedAt: startedAt.value, page: route.path }
+        })
+        return { ok: true, message: res.message }
+    } catch (err) {
+        const e = err as { data?: { statusMessage?: string, data?: { fieldId?: string } } }
+        return { ok: false, message: e.data?.statusMessage ?? 'Something went wrong sending that. Please try again.', fieldId: e.data?.data?.fieldId ?? null }
+    }
+}
+
 async function submit() {
     if (preview || !form.value) return
     if (uploading.value) {
@@ -85,34 +105,50 @@ async function submit() {
     state.value = 'sending'
     error.value = ''
     errorField.value = null
-    try {
-        const res = await $fetch<{ message: string }>(`/api/public/forms/${form.value.id}`, {
-            method: 'POST',
-            body: { answers, website: website.value, startedAt: startedAt.value, page: route.path }
-        })
+    const res = await post()
+    if (res.ok) {
         thanks.value = res.message
         state.value = 'sent'
-    } catch (err) {
-        const e = err as { data?: { statusMessage?: string, data?: { fieldId?: string } } }
-        error.value = e.data?.statusMessage ?? 'Something went wrong sending the form. Please try again.'
-        errorField.value = e.data?.data?.fieldId ?? null
-        // Show the step the server's complaint is about
-        const at = steps.value.findIndex(st => st.fields.some(f => f.id === errorField.value))
-        if (at >= 0) step.value = at
-        state.value = 'idle'
+        return
     }
+    error.value = res.message
+    errorField.value = res.fieldId
+    // Show the step the server's complaint is about
+    const at = steps.value.findIndex(st => st.fields.some(f => f.id === errorField.value))
+    if (at >= 0) step.value = at
+    state.value = 'idle'
 }
+
+// Show as a chat (if the form can be one); visitors can switch to the normal form and back
+const chatWanted = computed(() => choice('form', 'display', props.display) === 'chat')
+const asChat = ref(true)
+const chatting = computed(() => chatWanted.value && asChat.value && !!form.value && canChat(form.value.fields))
+function useForm() {
+    asChat.value = false
+    nextTick(() => formEl.value?.querySelector<HTMLElement>('input, textarea, select')?.focus())
+}
+
+// Cards beside the form
+const withSide = computed(() => choice('form', 'side', props.side) === 'cards')
+const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6).map((line) => {
+    const m = /^([^.]{1,60}\.)\s+(.+)$/.exec(line)
+    return m ? { title: m[1]!, text: m[2]! } : { title: '', text: line }
+}))
 </script>
 
 <template>
     <section class="blk">
-        <div class="blk-inner" :class="{ narrow: !twoCols, 'blk-card': boxed, boxed }">
+        <div class="blk-inner" :class="{ narrow: !twoCols && !withSide, 'blk-card': boxed, boxed, 'has-side': withSide }">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" />
             <RichText :text="intro" :full="false" class="blk-muted" />
 
+            <div :class="{ 'side-grid': withSide }">
+            <div class="main-col">
             <div v-if="!form" class="missing">
                 {{ preview ? 'Pick a form for this block in the settings on the right.' : '' }}
             </div>
+
+            <FormChat v-else-if="chatting" :form="form" :answers="answers" :send="post" :name="chatName" :status="chatStatus" :avatar="chatAvatar" :preview="preview" @switch="useForm" />
 
             <div v-else-if="state === 'sent'" class="sent" role="status">
                 <b>Sent</b>
@@ -159,7 +195,28 @@ async function submit() {
                     <button v-if="step > 0" class="blk-btn outline" type="button" @click="back">Back</button>
                     <button class="blk-btn" type="submit" :disabled="state === 'sending' || (preview && isLast)">{{ !isLast ? 'Next' : state === 'sending' ? 'Sending…' : uploading ? 'Attaching files…' : form.submitLabel }}</button>
                 </div>
+                <p v-if="chatWanted && canChat(form.fields)" class="switch">Rather just chat? <button type="button" class="linkbtn" @click="asChat = true">Switch back to chat</button></p>
             </form>
+            </div>
+
+            <aside v-if="withSide" class="side" aria-label="Other ways to get in touch">
+                <div v-if="sideHeading || sideText || sideButtonLabel" class="side-card t1">
+                    <h3 v-if="sideHeading" class="side-h">{{ sideHeading }}</h3>
+                    <p v-if="sideText">{{ sideText }}</p>
+                    <div v-if="sideButtonLabel || sideButton2Label" class="side-btns">
+                        <a v-if="sideButtonLabel" class="blk-btn small dark" :href="sideButtonUrl || '#'" :target="/^https?:/.test(sideButtonUrl || '') ? '_blank' : undefined" :rel="/^https?:/.test(sideButtonUrl || '') ? 'noopener' : undefined">{{ sideButtonLabel }}</a>
+                        <a v-if="sideButton2Label" class="blk-btn small outline" :href="sideButton2Url || '#'" :target="/^https?:/.test(sideButton2Url || '') ? '_blank' : undefined" :rel="/^https?:/.test(sideButton2Url || '') ? 'noopener' : undefined">{{ sideButton2Label }}</a>
+                    </div>
+                </div>
+                <div v-if="steps2.length" class="side-card plain">
+                    <h3 v-if="nextStepsHeading" class="side-h">{{ nextStepsHeading }}</h3>
+                    <ol class="next">
+                        <li v-for="(st, i) in steps2" :key="i"><span class="num" :class="`t${(i % 4) + 1}`">{{ String(i + 1).padStart(2, '0') }}</span><span><b v-if="st.title">{{ st.title }}</b> {{ st.text }}</span></li>
+                    </ol>
+                </div>
+                <div v-if="sideNote" class="side-card t3 note"><i class="dot" aria-hidden="true" />{{ sideNote }}</div>
+            </aside>
+            </div>
         </div>
     </section>
 </template>
@@ -207,5 +264,33 @@ async function submit() {
 .sent { background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 6px; padding: 24px; }
 .sent b { font-size: 19px; }
 .missing:empty { display: none; }
+.switch { font-size: 15px; margin: 0; }
+.linkbtn { background: none; border: 0; color: var(--site-heading); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 3px; }
+/* Cards beside the form: the form or chat on the left, the cards on the right (underneath on phones) */
+.side-grid { align-items: start; display: grid; gap: 32px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.main-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.side { display: grid; gap: 16px; }
+.side-card { background: var(--site-bg); border: var(--site-card-border, 0); border-radius: calc(var(--site-card-radius) + 6px); box-shadow: var(--site-card-ring, none); color: var(--site-heading); display: flex; flex-direction: column; gap: 10px; padding: 24px; }
+.side-card.t1 { background: var(--site-tint-1, var(--site-surface)); color: var(--site-tint-1-heading, var(--site-heading)); }
+.side-card.t3 { background: var(--site-tint-3, var(--site-surface)); color: var(--site-tint-3-heading, var(--site-heading)); }
+.side-card.plain { background: var(--site-bg); }
+.side-card p { font-size: 15px; }
+.side-h { font-family: var(--site-heading-font); font-size: 24px; font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.02em); line-height: 1.1; margin: 0; }
+.side-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.blk-btn.small { font-size: 14px; padding: 10px 16px; }
+.blk-btn.dark { --btn-bg: var(--site-dark); --btn-text: var(--site-on-dark); --btn-hover-bg: var(--site-primary); --btn-hover-text: var(--site-primary-text); }
+.side .blk-btn.outline { --btn-outline: currentcolor; --btn-outline-hover-text: currentcolor; }
+.next { display: grid; font-size: 15px; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.next li { display: flex; gap: 12px; line-height: 1.5; }
+.num { align-self: start; border: 1.5px solid currentcolor; border-radius: 8px; flex: none; font-family: var(--site-eyebrow-font, inherit); font-size: 13px; padding: 2px 8px; }
+.num.t1 { background: var(--site-tint-1, transparent); }
+.num.t2 { background: var(--site-tint-2, transparent); }
+.num.t3 { background: var(--site-tint-3, transparent); }
+.num.t4 { background: var(--site-tint-4, transparent); }
+.note { align-items: center; flex-direction: row; font-weight: 600; gap: 12px; padding: 20px 24px; }
+.dot { background: var(--site-primary); border-radius: 50%; flex: none; height: 12px; width: 12px; }
+.has-side { max-width: var(--site-width, 1120px); }
+@media (max-width: 860px) { .side-grid { grid-template-columns: minmax(0, 1fr); } }
 .missing { background: var(--site-surface); border: 2px dashed color-mix(in srgb, var(--site-text) 25%, transparent); border-radius: 8px; color: var(--site-muted); padding: 24px; text-align: center; }
 </style>

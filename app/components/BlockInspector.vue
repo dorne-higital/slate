@@ -4,6 +4,8 @@ const props = defineProps<{ block: Block, pages: { title: string, path: string }
 const emit = defineEmits<{ change: [] }>()
 
 const def = computed(() => findBlockType(props.block.type))
+// Fields that only matter for one style (like a form's chat settings) stay hidden until that style is picked
+const shownFields = computed(() => (def.value?.fields ?? []).filter(f => !f.showIf || f.showIf.is.includes(choice(props.block.type, f.showIf.key, props.block.props[f.showIf.key]))))
 // Theme-only section options (the highlighter colour) stay out of the way on sites that don't use them
 const theme = inject<Ref<SiteTheme>>('siteTheme', ref({}))
 // and tints (Theme › Extra colours) are offered only as far as the theme has them
@@ -66,7 +68,7 @@ function pickItemImage(i: number, key: string, item: MediaItem) {
         </div>
 
         <BlockField
-            v-for="f in def.fields"
+            v-for="f in shownFields"
             :key="f.key"
             :field="f"
             :value="block.props[f.key]"

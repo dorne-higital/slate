@@ -26,6 +26,8 @@ export interface BlockField {
     mark?: boolean
     /** Only shown in the editor when the site's theme has the highlighter on */
     needsHighlight?: boolean
+    /** Only shown in the editor while another field (a select) has one of these values. Saved either way. */
+    showIf?: { key: string, is: string[] }
 }
 
 export type BlockGroup = 'Headers and banners' | 'Showcase' | 'Text and images' | 'Portfolio' | 'Show what you do' | 'Proof and people' | 'Media' | 'Get in touch' | 'Blog'
@@ -467,9 +469,25 @@ export const BLOCK_TYPES: BlockType[] = [
             eyebrow, heading, intro, { key: 'formId', label: 'Form', kind: 'form', help: 'Replies go to your Forms inbox.' },
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['one', 'One column'], ['two', 'Two columns: short answers left, message and files right']) },
             { key: 'labels', label: 'Question labels', kind: 'select', options: opts(['normal', 'Normal'], ['small', 'Small capitals']) },
-            { key: 'box', label: 'Show the form', kind: 'select', options: opts(['none', 'On the page'], ['card', 'On a white card with a soft shadow']) }
+            { key: 'box', label: 'Show the form', kind: 'select', options: opts(['none', 'On the page'], ['card', 'On a white card with a soft shadow']) },
+            // Chat: the questions one at a time as message bubbles
+            { key: 'display', label: 'Show as', kind: 'select', help: 'A chat asks one question at a time. Visitors can switch to the normal form. Forms with a photos or files question always show as a normal form.', options: opts(['form', 'A normal form'], ['chat', 'A chat, one question at a time']) },
+            { key: 'chatName', label: 'Name at the top of the chat', kind: 'text', max: 60, help: 'e.g. Dan Horne', showIf: { key: 'display', is: ['chat'] } },
+            { key: 'chatStatus', label: 'Words under the name', kind: 'text', max: 80, help: 'e.g. Usually replies the same day', showIf: { key: 'display', is: ['chat'] } },
+            { ...image('chatAvatar', 'Photo beside the name (optional)'), showIf: { key: 'display', is: ['chat'] } },
+            // Cards beside the form
+            { key: 'side', label: 'Beside the form', kind: 'select', options: opts(['none', 'Nothing'], ['cards', 'Cards: other ways to get in touch, what happens next and a note']) },
+            { key: 'sideHeading', label: 'First card heading', kind: 'text', max: 60, help: 'e.g. Rather message?', showIf: { key: 'side', is: ['cards'] } },
+            { key: 'sideText', label: 'First card text', kind: 'text', max: 200, showIf: { key: 'side', is: ['cards'] } },
+            { ...buttonLabel, key: 'sideButtonLabel', label: 'First card button text', showIf: { key: 'side', is: ['cards'] } },
+            { ...buttonUrl, key: 'sideButtonUrl', label: 'First card button goes to', help: 'A page, a full web address, or a WhatsApp link like https://wa.me/447700900000.', showIf: { key: 'side', is: ['cards'] } },
+            { ...button2Label, key: 'sideButton2Label', label: 'First card second button text', showIf: { key: 'side', is: ['cards'] } },
+            { ...button2Url, key: 'sideButton2Url', label: 'First card second button goes to', showIf: { key: 'side', is: ['cards'] } },
+            { key: 'nextStepsHeading', label: 'Second card heading', kind: 'text', max: 60, help: 'e.g. What happens next', showIf: { key: 'side', is: ['cards'] } },
+            { key: 'nextSteps', label: 'Steps, one per line', kind: 'textarea', max: 1000, help: 'Start each with a short title and a full stop, like “A chat. You tell me what you need.” They’re numbered for you.', showIf: { key: 'side', is: ['cards'] } },
+            { key: 'sideNote', label: 'Note at the bottom', kind: 'text', max: 80, help: 'Shown with a dot in your main colour, e.g. Replies usually the same day. Leave empty to leave it out.', showIf: { key: 'side', is: ['cards'] } }
         ],
-        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '', layout: 'one', labels: 'normal', box: 'none' }
+        defaults: { eyebrow: '', heading: 'Get in touch', intro: '', formId: '', layout: 'one', labels: 'normal', box: 'none', display: 'form', chatName: '', chatStatus: '', chatAvatar: '', side: 'none', sideHeading: '', sideText: '', sideButtonLabel: '', sideButtonUrl: '', sideButton2Label: '', sideButton2Url: '', nextStepsHeading: '', nextSteps: '', sideNote: '' }
     },
     {
         type: 'contact',

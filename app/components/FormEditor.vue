@@ -105,6 +105,14 @@ async function remove() {
                     <textarea :id="`o-${f.id}`" class="inp" rows="3" :value="optionsText(f)" @change="setOptions(f, ($event.target as HTMLTextAreaElement).value)" />
                 </div>
                 <p v-if="f.kind === 'files'" class="help">Visitors can attach up to 5 photos or PDFs, 10 MB each. They come with the reply email and stay with the reply in your inbox.</p>
+                <details v-if="f.kind !== 'files'" class="chat-q" :open="!!f.chatQuestion">
+                    <summary>Wording in chat (optional)</summary>
+                    <div class="field">
+                        <label :for="`c-${f.id}`">How the chat asks this question</label>
+                        <input :id="`c-${f.id}`" v-model="f.chatQuestion" class="inp" type="text" maxlength="200" :placeholder="f.label || 'e.g. What should I call you?'">
+                        <span class="help">Used when a page shows this form as a chat. Leave empty to ask the question as it is. Type {firstName} to use their first name.</span>
+                    </div>
+                </details>
                 <div class="q-tools">
                     <label class="check"><input v-model="f.required" type="checkbox">Must be filled in</label>
                     <span class="q-btns">
@@ -144,6 +152,8 @@ async function remove() {
 .fe-head { align-items: center; display: flex; justify-content: space-between; }
 h2 { font-size: 20px; margin: 0; }
 .field label { font-size: 14px; }
+.chat-q summary { color: var(--text-muted); cursor: pointer; font-size: 14px; }
+.chat-q[open] summary { margin-bottom: 8px; }
 .inp { font-size: 15px; height: 42px; }
 textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: vertical; }
 .qs { display: flex; flex-direction: column; gap: 12px; }

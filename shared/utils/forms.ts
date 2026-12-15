@@ -8,6 +8,8 @@ export interface FormField {
     required: boolean
     /** Choices for a select field */
     options?: string[]
+    /** How the question is asked when the form shows as a chat (empty = the label). {firstName} is the first short answer's first word. */
+    chatQuestion?: string
 }
 
 export interface FormDefinition {
@@ -53,6 +55,8 @@ export function cleanFormInput(input: unknown) {
             kind,
             required: f.required === true
         }
+        const chatQuestion = str(f.chatQuestion, 200)
+        if (chatQuestion) field.chatQuestion = chatQuestion
         if (kind === 'select') {
             field.options = (Array.isArray(f.options) ? f.options : []).map(o => str(o, 100)).filter(Boolean).slice(0, 30)
         }
