@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buttonColours, cleanTheme, contrastRatio, inkOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
+import { buttonColours, cleanTheme, contrastRatio, inkOn, primaryTextColour, readableOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
+import { siteThemeVars } from '../../app/utils/siteThemeVars'
 import { findGoogleFont, fontCss, googleFonts } from '../../shared/utils/fontCatalogue'
 
 describe('cleanTheme', () => {
@@ -104,5 +105,63 @@ describe('button colours', () => {
         expect(b.mainHoverText).toBe('#111111')
         expect(b.mainHoverBg).not.toBe('#2A7D7B')
         expect(contrastRatio(b.mainHoverBg, '#000000')).toBeLessThan(contrastRatio('#2A7D7B', '#000000'))
+    })
+})
+
+describe('Tea Break theme options', () => {
+    it('keeps up to four valid tints, in capitals', () => {
+        expect(cleanTheme({ tints: ['#9be7c4', 'red', 5, '#FFC9DD', '#FFE066', '#D9D2FF', '#000000'] }).tints).toEqual(['#9BE7C4', '#FFC9DD', '#FFE066', '#D9D2FF'])
+        expect(cleanTheme({ tints: 'mint' })).not.toHaveProperty('tints')
+    })
+    it('keeps each new choice only as a known value', () => {
+        const good = { onPrimary: 'dark', labelStyle: 'mono', titleSize: 'giant', headingSpacing: 'tight', highlight: 'marker', cardStyle: 'outlined', buttonBorder: 'ink', tilt: 'playful', width: 'wide', sectionSpace: 'roomy', headerColour: 'tint2', footerColour: 'tint1' }
+        expect(cleanTheme(good)).toMatchObject(good)
+        const bad = cleanTheme({ onPrimary: 'pink', labelStyle: 'loud', titleSize: 'massive', headingSpacing: 'squashed', highlight: 'neon', cardStyle: 'glass', buttonBorder: 'thick', tilt: 'wobbly', width: 'full', sectionSpace: 'huge', headerColour: 'tint5' })
+        for (const key of Object.keys(good)) if (key !== 'footerColour') expect(bad).not.toHaveProperty(key)
+    })
+    it('keeps the highlighter colour only as a hex code', () => {
+        expect(cleanTheme({ highlightColour: '#ffe066' }).highlightColour).toBe('#FFE066')
+        expect(cleanTheme({ highlightColour: 'yellow' })).not.toHaveProperty('highlightColour')
+    })
+    it('treats the labels font like the other two', () => {
+        expect(cleanTheme({ labelFont: 'JetBrains Mono', labelFontCss: 'JetBrains+Mono:wght@400;500', labelFontKind: 'm' })).toMatchObject({ labelFont: 'JetBrains Mono', labelFontCss: 'JetBrains+Mono:wght@400;500', labelFontKind: 'm' })
+        expect(cleanTheme({ labelFont: "Mono'; }" })).not.toHaveProperty('labelFont')
+    })
+    it('picks the text on the main colour', () => {
+        expect(primaryTextColour({ primary: '#FF5B1F', dark: '#16150F', onPrimary: 'dark' })).toBe('#16150F')
+        expect(primaryTextColour({ primary: '#FF5B1F', onPrimary: 'light' })).toBe('#FFFFFF')
+        expect(primaryTextColour({ primary: '#FF5B1F' })).toBe(readableOn('#FF5B1F'))
+        expect(buttonColours({ primary: '#FF5B1F', dark: '#16150F', onPrimary: 'dark' }).mainText).toBe('#16150F')
+    })
+    it('names the tints as variables, with text that reads on each', () => {
+        const v = siteThemeVars({ tints: ['#9BE7C4', '#FFC9DD'] })
+        expect(v['--site-tint-1']).toBe('#9BE7C4')
+        expect(v['--site-tint-1-text']).toBe(readableOn('#9BE7C4'))
+        expect(v['--site-tint-2']).toBe('#FFC9DD')
+        expect(v).not.toHaveProperty('--site-tint-3')
+    })
+    it('colours the highlighter: chosen colour, else the first tint, else the accent', () => {
+        expect(siteThemeVars({ highlight: 'marker', accent: '#E8A33A' })['--site-mark']).toBe('#E8A33A')
+        expect(siteThemeVars({ highlight: 'marker', tints: ['#9BE7C4'] })['--site-mark']).toBe('#9BE7C4')
+        expect(siteThemeVars({ highlight: 'marker', tints: ['#9BE7C4'], highlightColour: '#FFE066' })['--site-mark']).toBe('#FFE066')
+        expect(siteThemeVars({ highlightColour: '#FFE066' })).not.toHaveProperty('--site-mark')
+    })
+    it('switches shapes and layout on only when chosen', () => {
+        expect(siteThemeVars({ cardStyle: 'outlined' })['--site-shadow']).toBe('none')
+        expect(siteThemeVars({ buttonBorder: 'ink', dark: '#16150F' })['--btn-ring']).toBe('inset 0 0 0 2px #16150F')
+        expect(siteThemeVars({ width: 'wide' })['--site-width']).toBe('1240px')
+        expect(siteThemeVars({ sectionSpace: 'roomy' })['--site-pad']).toBe('96px')
+        expect(siteThemeVars({ tilt: 'playful' })['--site-tilt']).toBe('1')
+        expect(siteThemeVars({ titleSize: 'giant' })['--site-h1-size']).toBe('clamp(52px, 8vw, 100px)')
+        expect(siteThemeVars({ headingSpacing: 'tight' })['--site-h1-leading']).toBe('.92')
+        expect(siteThemeVars({ labelStyle: 'mono' })['--site-eb-open']).toBe("'[ '")
+    })
+    it('gives tinted section colours, falling back to soft without a tint', () => {
+        expect(siteThemeVars({ headerColour: 'tint1', tints: ['#9BE7C4'] })['--site-header-bg']).toBe('#9BE7C4')
+        expect(siteThemeVars({ headerColour: 'tint3', soft: '#F4F5F7' })['--site-header-bg']).toBe('#F4F5F7')
+    })
+    it('loads the labels font only when one is set', () => {
+        expect(themeFontsHref({ labelFont: 'JetBrains Mono', labelFontCss: 'JetBrains+Mono:wght@400;500' })).toContain('family=JetBrains+Mono:wght@400;500')
+        expect(themeFontsHref({})).not.toContain('Mono')
     })
 })

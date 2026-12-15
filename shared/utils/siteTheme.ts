@@ -58,7 +58,20 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headerOverlayText: 'light',
     footerStyle: 'simple',
     footerColour: 'dark',
-    footerDetails: false
+    footerDetails: false,
+    tints: [],
+    onPrimary: 'auto',
+    labelFont: '',
+    labelFontCss: '',
+    labelFontKind: '',
+    headingSpacing: 'normal',
+    highlight: 'none',
+    highlightColour: '',
+    cardStyle: 'flat',
+    buttonBorder: 'none',
+    tilt: 'none',
+    width: 'normal',
+    sectionSpace: 'normal'
 }
 
 export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
@@ -79,7 +92,7 @@ export function cleanTheme(input: unknown): SiteTheme {
         if (typeof t[key] === 'string' && HEX.test(t[key] as string)) out[key] = (t[key] as string).toUpperCase()
     }
     // Any Google Font name; the server checks it against the full list (resolveThemeFonts) when saving
-    for (const key of ['headingFont', 'bodyFont'] as const) {
+    for (const key of FONT_KEYS) {
         if (typeof t[key] === 'string' && /^[A-Za-z0-9 ]{2,60}$/.test(t[key] as string)) out[key] = t[key] as string
         const css = t[`${key}Css`], kind = t[`${key}Kind`]
         if (typeof css === 'string' && /^[A-Za-z0-9+]{2,80}(:wght@[0-9;]{3,40})?$/.test(css)) out[`${key}Css`] = css
@@ -99,9 +112,9 @@ export function cleanTheme(input: unknown): SiteTheme {
         }
     }
     pick('headingWeight', ['bold', 'regular'])
-    pick('labelStyle', ['colour', 'plain'])
+    pick('labelStyle', ['colour', 'plain', 'mono'])
     pick('scheme', ['light', 'dark'])
-    pick('titleSize', SIZES)
+    pick('titleSize', [...SIZES, 'giant'])
     pick('headingSize', SIZES)
     pick('navSize', ['small', 'medium', 'large'])
     for (const key of ['headingCase', 'navCase', 'buttonCase'] as const) pick(key, ['none', 'uppercase', 'capitalize'])
@@ -120,12 +133,25 @@ export function cleanTheme(input: unknown): SiteTheme {
             out[key] = v.startsWith('/media/') || v.startsWith('https://') ? v : ''
         }
     }
+    if (Array.isArray(t.tints)) out.tints = t.tints.filter((c): c is string => typeof c === 'string' && HEX.test(c)).slice(0, 4).map(c => c.toUpperCase())
+    if (typeof t.highlightColour === 'string' && HEX.test(t.highlightColour)) out.highlightColour = t.highlightColour.toUpperCase()
+    pick('onPrimary', ['auto', 'dark', 'light'])
+    pick('headingSpacing', ['normal', 'tight'])
+    pick('highlight', ['none', 'marker'])
+    pick('cardStyle', ['flat', 'outlined'])
+    pick('buttonBorder', ['none', 'ink'])
+    pick('tilt', ['none', 'playful'])
+    pick('width', ['normal', 'wide'])
+    pick('sectionSpace', ['normal', 'roomy'])
     if (typeof t.logoHeight === 'number' && t.logoHeight >= 20 && t.logoHeight <= 96) out.logoHeight = Math.round(t.logoHeight)
     return out
 }
 
 const SIZES = ['small', 'medium', 'large', 'huge'] as const
-const COLOUR_CHOICES = ['page', 'soft', 'dark', 'primary', 'accent'] as const
+const COLOUR_CHOICES = ['page', 'soft', 'dark', 'primary', 'accent', 'tint1', 'tint2', 'tint3', 'tint4'] as const
+/** The theme's three fonts: headings, paragraphs and (optional) labels */
+export const FONT_KEYS = ['headingFont', 'bodyFont', 'labelFont'] as const
+export type FontKey = typeof FONT_KEYS[number]
 
 /** Social links: each must be an https address. */
 export function cleanSocials(input: unknown): SiteSocials {
@@ -163,6 +189,12 @@ export function contrastRatio(a: string, b: string): number {
     return (hi! + 0.05) / (lo! + 0.05)
 }
 
+/** Words on the main colour: worked out from it (auto), the Dark colour, or white. */
+export function primaryTextColour(theme: SiteTheme | null | undefined): string {
+    const t = { ...DEFAULT_THEME, ...theme }
+    return t.onPrimary === 'dark' ? t.dark : t.onPrimary === 'light' ? '#FFFFFF' : readableOn(t.primary)
+}
+
 /** White or near-black, whichever reads better on the given background. */
 export function readableOn(hex: string): string {
     return luminance(hex) > 0.4 ? '#1D2230' : '#FFFFFF'
@@ -186,7 +218,7 @@ export function inkOn(colour: string, bg: string): string {
 const FALLBACK: Record<string, string> = { s: 'system-ui, sans-serif', r: 'Georgia, serif', d: 'system-ui, sans-serif', h: 'cursive', m: 'ui-monospace, monospace' }
 
 /** CSS font-family for a theme font, with a fallback that suits its kind. */
-export function themeFontStack(theme: SiteTheme | null | undefined, key: 'headingFont' | 'bodyFont'): string {
+export function themeFontStack(theme: SiteTheme | null | undefined, key: FontKey): string {
     const t = { ...DEFAULT_THEME, ...theme }
     const curated = SITE_FONTS.find(f => f.name === t[key])
     if (!t[`${key}Css`] && curated) return curated.stack
@@ -196,8 +228,9 @@ export function themeFontStack(theme: SiteTheme | null | undefined, key: 'headin
 /** The Google Fonts stylesheet URL for a theme's fonts. */
 export function themeFontsHref(theme: SiteTheme | null | undefined): string {
     const t = { ...DEFAULT_THEME, ...theme }
-    const css = (key: 'headingFont' | 'bodyFont') => t[`${key}Css`] || SITE_FONTS.find(f => f.name === t[key])?.css
-    const families = [...new Set([css('headingFont'), css('bodyFont')])].filter(Boolean)
+    const css = (key: FontKey) => t[`${key}Css`] || SITE_FONTS.find(f => f.name === t[key])?.css
+    // The labels font only when one is chosen, so sites without one load exactly the same stylesheet
+    const families = [...new Set([css('headingFont'), css('bodyFont'), ...(t.labelFont ? [css('labelFont')] : [])])].filter(Boolean)
     return `https://fonts.googleapis.com/css2?${families.map(f => `family=${f}`).join('&')}&display=swap`
 }
 
@@ -225,7 +258,7 @@ export function buttonColours(theme: SiteTheme | null | undefined): Record<Butto
     const bg = darkScheme ? t.dark : t.background
     const heading = darkScheme ? '#FFFFFF' : t.dark
     const darkSection = darkScheme ? mixHex(t.dark, '#000000', 0.35) : t.dark
-    const mainText = readableOn(t.primary)
+    const mainText = primaryTextColour(t)
     const auto: Record<ButtonColourKey, string> = {
         mainBg: t.primary,
         mainText,

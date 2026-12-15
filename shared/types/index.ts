@@ -37,8 +37,8 @@ export interface SiteTheme {
     cardCorners?: 'normal' | 'round'
     /** Bold headings (default), or regular weight for elegant serif fonts */
     headingWeight?: 'bold' | 'regular'
-    /** Small labels above headings: bold in the main colour (default), or plain in the text colour */
-    labelStyle?: 'colour' | 'plain'
+    /** Small labels above headings: bold in the main colour (default), plain in the text colour, or code style ([ 01 ] — Label) */
+    labelStyle?: 'colour' | 'plain' | 'mono'
     /** Dark swaps the page to the Dark colour with light text */
     scheme?: 'light' | 'dark'
     /** Media library or https image addresses */
@@ -50,7 +50,7 @@ export interface SiteTheme {
     logoHeight?: number
     favicon?: string
     /** Big page headings (hero) and section headings */
-    titleSize?: ThemeSize
+    titleSize?: ThemeSize | 'giant'
     headingSize?: ThemeSize
     navSize?: 'small' | 'medium' | 'large'
     headingCase?: TextCase
@@ -79,6 +79,31 @@ export interface SiteTheme {
     footerColour?: ThemeColourChoice
     /** Show the business details from Settings (address, phone, email, opening hours) in the footer */
     footerDetails?: boolean
+    // ── Added for Tea Break. Every one at its default leaves a site looking exactly as before. ──
+    /** Up to four extra (pastel) colours for cards, chips and sections: --site-tint-1..4 */
+    tints?: string[]
+    /** Words on the main colour: worked out (auto), the Dark colour, or white */
+    onPrimary?: 'auto' | 'dark' | 'light'
+    /** A third font for small labels (code style labels use it) */
+    labelFont?: string
+    labelFontCss?: string
+    labelFontKind?: string
+    /** Headings set tight (display style) or with the normal spacing */
+    headingSpacing?: 'normal' | 'tight'
+    /** ==words== in headings and text show as a marker swipe (none: they show as typed) */
+    highlight?: 'none' | 'marker'
+    /** Marker colour; empty = the first tint, else the accent */
+    highlightColour?: string
+    /** Cards with a dark outline and no shadows, or as before */
+    cardStyle?: 'flat' | 'outlined'
+    /** A dark outline on every button */
+    buttonBorder?: 'none' | 'ink'
+    /** Stickers and quote cards tilt a little on bigger screens */
+    tilt?: 'none' | 'playful'
+    /** Page width: normal (1120px) or wide (1240px, more space at the sides) */
+    width?: 'normal' | 'wide'
+    /** Space between sections: normal (72px) or more (96px) */
+    sectionSpace?: 'normal' | 'roomy'
 }
 
 /** main: solid buttons (and the header button) · outline: second buttons · light: buttons on dark or coloured backgrounds */
@@ -91,7 +116,7 @@ export type ButtonColours = Partial<Record<ButtonColourKey, string>>
 export type ThemeSize = 'small' | 'medium' | 'large' | 'huge'
 export type TextCase = 'none' | 'uppercase' | 'capitalize'
 /** A section background picked from the theme's own colours */
-export type ThemeColourChoice = 'page' | 'soft' | 'dark' | 'primary' | 'accent'
+export type ThemeColourChoice = 'page' | 'soft' | 'dark' | 'primary' | 'accent' | 'tint1' | 'tint2' | 'tint3' | 'tint4'
 
 export const SOCIAL_NETWORKS = ['facebook', 'instagram', 'x', 'linkedin', 'tiktok', 'youtube', 'pinterest', 'threads'] as const
 export type SocialNetwork = typeof SOCIAL_NETWORKS[number]

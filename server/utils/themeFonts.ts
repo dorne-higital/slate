@@ -1,7 +1,7 @@
 /** Checks a theme's fonts against Google Fonts and stores each one's stylesheet value and kind. Unknown fonts are dropped (the default is used). */
 export function resolveThemeFonts(theme: SiteTheme): SiteTheme {
     const out = { ...theme }
-    for (const key of ['headingFont', 'bodyFont'] as const) {
+    for (const key of FONT_KEYS) {
         delete out[`${key}Css`]
         delete out[`${key}Kind`]
         if (!out[key]) continue
