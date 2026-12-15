@@ -95,7 +95,7 @@ function update() {
 .arrow:not(:disabled):hover { background: var(--site-heading); color: var(--site-bg); }
 .arrow:disabled { cursor: default; opacity: .35; }
 /* Full width: the pictures scroll right out to the edges of the screen, so the next one peeks in rather than being cut at the page margin */
-.track { --edge: calc((100cqw - min(100cqw, 1120px)) / 2 + 24px); display: flex; gap: 28px; list-style: none; margin: 0 calc(-1 * var(--edge)); overflow-x: auto; overscroll-behavior-x: contain; padding: 8px var(--edge) 28px; scroll-padding: 0 var(--edge); scroll-snap-type: x mandatory; scrollbar-width: none; }
+.track { --edge: calc((100cqw - min(100cqw, var(--site-width, 1120px))) / 2 + var(--site-gutter, 24px)); display: flex; gap: 28px; list-style: none; margin: 0 calc(-1 * var(--edge)); overflow-x: auto; overscroll-behavior-x: contain; padding: 8px var(--edge) 28px; scroll-padding: 0 var(--edge); scroll-snap-type: x mandatory; scrollbar-width: none; }
 .track::-webkit-scrollbar { display: none; }
 .track:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 2px; }
 .slide { flex: none; scroll-snap-align: start; }
@@ -104,7 +104,7 @@ function update() {
 figure { display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .pic { color: inherit; display: block; text-decoration: none; }
 a.pic :deep(.sf) { transition: transform .2s, box-shadow .2s; }
-a.pic:hover :deep(.sf) { transform: translateY(-4px); }
+a.pic:hover :deep(.sf) { transform: var(--site-hover-move, translateY(-4px)); }
 a.pic:hover b { text-decoration: underline; text-underline-offset: 3px; }
 a.pic:focus-visible { border-radius: 8px; outline: 2px solid var(--site-primary); outline-offset: 6px; }
 .go { margin-left: 6px; vertical-align: -1px; }

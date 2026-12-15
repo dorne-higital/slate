@@ -64,7 +64,7 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-footer-bg': footer,
         '--site-footer-text': wordsOn(t.footerColour, footer, text),
         '--site-logo-height': `${t.logoHeight}px`,
-        ...teaBreakVars(t, { heading, surface })
+        ...teaBreakVars(t, { heading, text })
     }
 }
 
@@ -72,11 +72,18 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
  * Variables for the options added for Tea Break. Each one is only set when its option is chosen, and every CSS rule
  * that reads one falls back to the old value, so a site that never picks them looks exactly as before.
  */
-function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, surface: string }): Record<string, string> {
+function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, text: string }): Record<string, string> {
     const v: Record<string, string> = {}
     t.tints.forEach((tint, i) => {
-        v[`--site-tint-${i + 1}`] = tint
-        v[`--site-tint-${i + 1}-text`] = readableOn(tint)
+        const n = i + 1
+        const onTint = readableOn(tint)
+        v[`--site-tint-${n}`] = tint
+        v[`--site-tint-${n}-text`] = onTint
+        // Words on a tinted section: the usual colours on a pale tint, white on a dark one
+        const pale = onTint !== '#FFFFFF'
+        v[`--site-tint-${n}-heading`] = pale ? c.heading : onTint
+        v[`--site-tint-${n}-body`] = pale ? c.text : onTint
+        v[`--site-tint-${n}-muted`] = pale ? c.text : onTint
     })
     if (t.labelFont) v['--site-label-font'] = themeFontStack(t, 'labelFont')
     if (t.labelStyle === 'mono') {

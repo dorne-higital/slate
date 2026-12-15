@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
 .sh.clear .sh-sub .sh-sublink { color: var(--site-heading); }
 .sh.is-hidden { opacity: .45; }
 @media (prefers-reduced-motion: reduce) { .sh.overlay { transition: none; } }
-.sh-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin: 0 auto; max-width: 1120px; min-height: 72px; padding: 0 24px; }
+.sh-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin: 0 auto; max-width: var(--site-width, 1120px); min-height: 72px; padding: 0 var(--site-gutter, 24px); }
 .sh-name { align-items: center; color: inherit; display: inline-flex; font-family: var(--site-heading-font); font-size: 20px; font-weight: var(--site-heading-weight, 800); text-decoration: none; }
 .sh-logo { display: block; height: var(--site-logo-height, 36px); max-width: 240px; object-fit: contain; width: auto; }
 .sh-nav { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 24px; }
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
 .sh-link:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sh-link.btn { transition: none; } .sh-link.btn:hover { transform: none; } }
 .drop > .sh-link::after { content: ' ▾'; font-size: 11px; }
-.sh-sub { background: var(--site-bg); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); color: var(--site-heading); display: none; flex-direction: column; left: -12px; min-width: 200px; padding: 8px; position: absolute; top: 100%; z-index: 10; }
+.sh-sub { background: var(--site-bg); border-radius: 8px; box-shadow: var(--site-card-ring, 0 8px 24px rgb(0 0 0 / 12%)); color: var(--site-heading); display: none; flex-direction: column; left: -12px; min-width: 200px; padding: 8px; position: absolute; top: 100%; z-index: 10; }
 .sh-sub-links { display: flex; flex-direction: column; }
 .sh-item:hover .sh-sub, .sh-item:focus-within .sh-sub { display: flex; }
 .sh-sublink { border-radius: 6px; color: var(--site-heading); font-size: 15px; padding: 8px 12px; text-decoration: none; }
@@ -176,8 +176,8 @@ onBeforeUnmount(() => {
    links are big at the top, and buttons and social links sit at the bottom. */
 @media (max-width: 720px) {
     .sh-toggle { display: inline-flex; }
-    .sh-bar { flex-wrap: nowrap; }
-    .style-centred .sh-bar { flex-direction: row; justify-content: space-between; padding: 0 24px; }
+    .sh-bar { flex-wrap: nowrap; padding-left: var(--site-gutter-phone, 24px); padding-right: var(--site-gutter-phone, 24px); }
+    .style-centred .sh-bar { flex-direction: row; justify-content: space-between; padding: 0 var(--site-gutter-phone, 24px); }
     .sh-name, .sh-toggle { position: relative; z-index: 2; }
     /* A blurred or see-through header would trap the panel inside it, so it turns solid while the menu is open */
     .sh.menu-open { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--site-header-bg, var(--site-bg)); }

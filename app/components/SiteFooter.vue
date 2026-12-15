@@ -103,7 +103,8 @@ const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'pag
 
 <style scoped>
 .sf { background: var(--site-footer-bg, var(--site-dark)); color: var(--site-footer-text, var(--site-on-dark)); font-family: var(--site-body-font); font-size: 15px; }
-.sf-inner { display: flex; flex-direction: column; gap: 28px; margin: 0 auto; max-width: 1120px; padding: 48px 24px 32px; }
+.sf-inner { display: flex; flex-direction: column; gap: 28px; margin: 0 auto; max-width: var(--site-width, 1120px); padding: 48px var(--site-gutter, 24px) 32px; }
+@media (max-width: 720px) { .sf-inner { padding-left: var(--site-gutter-phone, 24px); padding-right: var(--site-gutter-phone, 24px); } }
 .sf-top { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; }
 .sf-name { font-family: var(--site-heading-font); font-size: 20px; }
 .sf-links { display: flex; flex-wrap: wrap; gap: 12px 28px; }

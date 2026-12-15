@@ -92,8 +92,8 @@ const link = (p: ProjectCard) => (preview ? undefined : p.path)
 .chips button { background: var(--site-bg); border: 1.5px solid color-mix(in srgb, currentcolor 15%, transparent); border-radius: 999px; color: var(--site-heading); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding: 8px 18px; }
 .chips button.on { background: var(--site-primary); border-color: var(--site-primary); color: var(--site-primary-text); }
 .grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); list-style: none; margin: 0; padding: 0; }
-.card { background: var(--site-bg); border: 1.5px solid color-mix(in srgb, currentcolor 10%, transparent); border-radius: calc(var(--site-card-radius) + 4px); color: var(--site-heading); display: flex; flex-direction: column; height: 100%; overflow: hidden; text-decoration: none; transition: transform .2s, box-shadow .2s; }
-a.card:hover { box-shadow: 0 16px 40px rgb(0 0 0 / 10%); transform: translateY(-4px); }
+.card { background: var(--site-bg); border: var(--site-card-border, 1.5px solid color-mix(in srgb, currentcolor 10%, transparent)); border-radius: calc(var(--site-card-radius) + 4px); color: var(--site-heading); display: flex; flex-direction: column; height: 100%; overflow: hidden; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+a.card:hover { box-shadow: var(--site-shadow, 0 16px 40px rgb(0 0 0 / 10%)); filter: var(--site-hover-filter, none); transform: var(--site-hover-move, translateY(-4px)); }
 .card-img { aspect-ratio: 4 / 3; background: var(--site-surface); display: block; overflow: hidden; position: relative; }
 .card-img img { height: 100%; object-fit: cover; transition: transform .4s; width: 100%; }
 a.card:hover .card-img img { transform: scale(1.04); }
@@ -107,7 +107,7 @@ a.card:hover .card-img img { transform: scale(1.04); }
 .tinted .card-img { background: #E3F2F3; margin: 10px 10px 0; padding: 18px 18px 0; border-radius: 20px; }
 .tinted .tint-1 .card-img { background: #FFF1CC; }
 .tinted .tint-2 .card-img { background: #ECE8F8; }
-.tinted .card-img img { border-radius: 12px 12px 0 0; box-shadow: 0 6px 20px rgb(0 0 0 / 10%); display: block; }
+.tinted .card-img img { border-radius: 12px 12px 0 0; box-shadow: var(--site-shadow, 0 6px 20px rgb(0 0 0 / 10%)); display: block; }
 .tinted .card-foot { padding: 16px 22px 20px; }
 .card-name { display: flex; flex-direction: column; gap: 4px; }
 .cat.small { font-size: 12px; }

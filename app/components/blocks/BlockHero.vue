@@ -55,7 +55,7 @@ const preview = inject<boolean>('blockPreview', false)
 <style scoped>
 .hero { padding: calc(var(--blk-pad, 72px) + 32px) 0 calc(var(--blk-pad, 72px) + 16px); position: relative; }
 .words { display: flex; flex-direction: column; gap: 22px; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6vw, 64px)); text-transform: var(--site-heading-case, none); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.035em); line-height: 1.02; margin: 0; max-width: 16em; }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6vw, 64px)); text-transform: var(--site-heading-case, none); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-h1-tracking, var(--site-heading-tracking, -.035em)); line-height: var(--site-h1-leading, 1.02); margin: 0; max-width: 16em; }
 :deep(.lead) { font-size: 19px; max-width: 36em; }
 .split { align-items: center; display: grid; gap: 56px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 .art img { display: block; height: auto; max-height: 520px; object-fit: contain; width: 100%; }
@@ -65,7 +65,7 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .frame > img, .frame-empty { border-radius: min(32px, calc(var(--site-card-radius) * 4)); display: block; height: 100%; max-height: none; object-fit: cover; width: 100%; }
 .frame-empty { align-items: center; background: linear-gradient(150deg, color-mix(in srgb, var(--site-accent) 45%, var(--site-bg)), color-mix(in srgb, var(--site-primary) 30%, var(--site-bg))); color: var(--site-heading); display: flex; justify-content: center; }
 .badge, .tag { margin: 0; position: absolute; }
-.badge { background: #fff; border-radius: 18px; bottom: 28px; box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 14px 36px rgb(0 0 0 / 12%); display: flex; flex-direction: column; gap: 2px; left: -20px; max-width: 75%; padding: 14px 20px; }
+.badge { background: #fff; border-radius: 18px; bottom: 28px; box-shadow: var(--site-card-ring, 0 2px 6px rgb(0 0 0 / 6%), 0 14px 36px rgb(0 0 0 / 12%)); display: flex; flex-direction: column; gap: 2px; left: -20px; max-width: 75%; padding: 14px 20px; }
 .badge b { color: #1D2230; color: var(--site-dark); font-family: var(--site-heading-font); font-size: 24px; font-weight: var(--site-heading-weight, 800); line-height: 1.15; }
 .badge span { color: #464D5F; font-size: 14px; line-height: 1.4; }
 .tag { background: var(--site-dark); border-radius: 999px; color: var(--site-on-dark); font-size: 14px; font-weight: 700; padding: 8px 16px; right: -12px; top: 24px; }

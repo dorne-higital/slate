@@ -54,7 +54,7 @@ const list = computed(() => (props.items ?? []).map(a => ({ ...a, lines: (a.poin
 .s-plain .card { background: #F3F3F6; }
 .s-outline .card { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentcolor 18%, transparent); }
 .top { align-items: center; display: flex; gap: 18px; }
-.icon { background: #fff; border-radius: 22%; box-shadow: 0 4px 14px rgb(0 0 0 / 8%); flex: none; height: 72px; object-fit: cover; width: 72px; }
+.icon { background: #fff; border-radius: 22%; box-shadow: var(--site-shadow, 0 4px 14px rgb(0 0 0 / 8%)); flex: none; height: 72px; object-fit: cover; width: 72px; }
 .icon.empty { align-items: center; color: #6b6f80; display: flex; font-size: 12px; justify-content: center; }
 .name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: 28px; line-height: 1.15; margin: 0; }

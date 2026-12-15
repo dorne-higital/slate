@@ -6,7 +6,10 @@ const emit = defineEmits<{ change: [] }>()
 const def = computed(() => findBlockType(props.block.type))
 // Theme-only section options (the highlighter colour) stay out of the way on sites that don't use them
 const theme = inject<Ref<SiteTheme>>('siteTheme', ref({}))
-const sectionFields = computed(() => SECTION_FIELDS.filter(f => !f.needsHighlight || theme.value.highlight === 'marker'))
+// and tints (Theme › Extra colours) are offered only as far as the theme has them
+const sectionFields = computed(() => SECTION_FIELDS
+    .filter(f => !f.needsHighlight || theme.value.highlight === 'marker')
+    .map(f => ({ ...f, options: f.options?.filter(o => !/^tint\d$/.test(o.value) || Number(o.value.slice(4)) <= (theme.value.tints?.length ?? 0)) })))
 const items = computed(() => (props.block.props.items as Record<string, string>[] | undefined) ?? [])
 
 // Picking from the library also fills in the matching description field if it's empty

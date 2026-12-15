@@ -10,9 +10,10 @@
     flex-direction: column;
     gap: 20px;
     margin: 0 auto;
-    max-width: 1120px;
-    padding: 0 24px;
+    max-width: var(--site-width, 1120px);
+    padding: 0 var(--site-gutter, 24px);
 }
+@media (max-width: 720px) { .blk-inner { padding: 0 var(--site-gutter-phone, 24px); } }
 
 .blk h2 {
     color: var(--site-heading);
@@ -21,7 +22,7 @@
     font-weight: var(--site-heading-weight, 800);
     text-transform: var(--site-heading-case, none);
     letter-spacing: var(--site-heading-tracking, -.03em);
-    line-height: 1.1;
+    line-height: var(--site-h2-leading, 1.1);
     margin: 0;
 }
 
@@ -39,12 +40,14 @@
     padding: 14px 24px;
     text-decoration: none;
     text-transform: var(--site-button-case, none);
+    /* Theme › Button outline draws a ring (a shadow, so buttons stay the same size); none by default */
+    box-shadow: var(--btn-ring, 0 0 #0000);
     transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 /* Buttons: colours for each kind and state come from Theme › Buttons (siteThemeVars sets --btn-*), and the
    movement (lift or grow) from Theme › Button hover. Dark and coloured sections swap in their own set below. */
-.blk-btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
+.blk-btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-ring, 0 0 #0000), var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
 .blk-btn:active { transform: none; }
 .blk-btn:focus-visible { outline: 2px solid var(--site-heading); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .blk-btn { transition: none; } .blk-btn:hover { transform: none; } }
@@ -84,20 +87,28 @@ mark.hl::after { content: var(--site-mark-close, '=='); }
 .blk-btn.outline { background: transparent; box-shadow: inset 0 0 0 2px currentcolor; color: var(--btn-outline, var(--site-heading)); }
 .blk-btn.outline:hover { background: var(--btn-outline-hover-bg, transparent); box-shadow: inset 0 0 0 2px currentcolor, var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-outline-hover-text, var(--site-heading)); }
 .blk-btns { display: flex; flex-wrap: wrap; gap: 12px; }
-.blk-card { background: var(--site-bg); border-radius: var(--site-card-radius); box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 6%); }
+.blk-card { background: var(--site-bg); border-radius: var(--site-card-radius); box-shadow: var(--site-card-ring, 0 1px 2px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 6%)); }
 
 /* Section wrapper (every block): background, spacing, fade-in */
-.sec { --blk-pad: 72px; position: relative; }
+.sec { --blk-pad: var(--site-pad, 72px); position: relative; }
+/* Theme › Tilted stickers: --site-tilt is 1 when on; flat on phones and for people who'd rather not have movement */
+@media (max-width: 700px), (prefers-reduced-motion: reduce) { .sec { --site-tilt: 0; } }
 .sec.space-compact { --blk-pad: 40px; }
 .sec.space-roomy { --blk-pad: 112px; }
 .sec.space-none { --blk-pad: 0px; }
 /* Phones: about two-thirds of the desktop gap between sections */
-@media (max-width: 600px) { .sec { --blk-pad: 48px; } .sec.space-compact { --blk-pad: 28px; } .sec.space-roomy { --blk-pad: 72px; } .sec.space-none { --blk-pad: 0px; } }
+@media (max-width: 600px) { .sec { --blk-pad: var(--site-pad-phone, 48px); } .sec.space-compact { --blk-pad: 28px; } .sec.space-roomy { --blk-pad: 72px; } .sec.space-none { --blk-pad: 0px; } }
 .sec[data-bg] > .blk, .sec[data-bg] > section { background: transparent !important; }
 .sec.bg-soft { background: var(--site-surface); --site-primary-ink: var(--site-primary-ink-soft); }
 .sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --site-surface: rgb(255 255 255 / 8%); --site-bg: rgb(255 255 255 / 6%); --site-primary-ink: var(--site-primary); }
 .sec.bg-dark { background: var(--site-dark); --site-heading: var(--site-on-dark); --site-text: var(--site-on-dark); --site-muted: var(--site-on-dark); --site-primary: var(--site-on-dark); --site-primary-text: var(--site-dark); color: var(--site-on-dark); }
 .sec.bg-primary { background: var(--theme-primary); --site-heading: var(--theme-primary-text); --site-text: var(--theme-primary-text); --site-muted: var(--theme-primary-text); --site-primary: var(--theme-primary-text); --site-primary-text: var(--theme-primary); color: var(--theme-primary-text); }
+/* Tinted sections (Theme › Extra colours): words in the colours siteThemeVars works out for each tint */
+.sec.bg-tint1, .sec.bg-tint2, .sec.bg-tint3, .sec.bg-tint4 { --site-primary-ink: var(--site-primary-ink-soft); }
+.sec.bg-tint1 { background: var(--site-tint-1, var(--site-surface)); --site-heading: var(--site-tint-1-heading); --site-text: var(--site-tint-1-body); --site-muted: var(--site-tint-1-muted); color: var(--site-tint-1-body); }
+.sec.bg-tint2 { background: var(--site-tint-2, var(--site-surface)); --site-heading: var(--site-tint-2-heading); --site-text: var(--site-tint-2-body); --site-muted: var(--site-tint-2-muted); color: var(--site-tint-2-body); }
+.sec.bg-tint3 { background: var(--site-tint-3, var(--site-surface)); --site-heading: var(--site-tint-3-heading); --site-text: var(--site-tint-3-body); --site-muted: var(--site-tint-3-muted); color: var(--site-tint-3-body); }
+.sec.bg-tint4 { background: var(--site-tint-4, var(--site-surface)); --site-heading: var(--site-tint-4-heading); --site-text: var(--site-tint-4-body); --site-muted: var(--site-tint-4-muted); color: var(--site-tint-4-body); }
 .sec.bg-accent { background: var(--site-accent); --site-heading: var(--site-accent-text); --site-text: var(--site-accent-text); --site-muted: var(--site-accent-text); --site-primary: var(--site-accent-text); --site-primary-text: var(--site-accent); color: var(--site-accent-text); }
 /* Buttons on dark and coloured sections: Theme › Buttons › “On dark or coloured backgrounds” where chosen, else
    a light button that reads on that colour. Outline buttons take the section's text colour, with a faint tint. */

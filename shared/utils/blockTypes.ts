@@ -79,7 +79,7 @@ const columns: BlockField = { key: 'columns', label: 'Columns', kind: 'select', 
 
 /** On every block: how its section sits on the page */
 export const SECTION_FIELDS: BlockField[] = [
-    { key: 'sectionBg', label: 'Background', kind: 'select', options: opts(['', 'Page'], ['soft', 'Soft'], ['dark', 'Dark'], ['primary', 'Main colour'], ['accent', 'Accent colour']) },
+    { key: 'sectionBg', label: 'Background', kind: 'select', options: opts(['', 'Page'], ['soft', 'Soft'], ['dark', 'Dark'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['tint1', 'Tint 1'], ['tint2', 'Tint 2'], ['tint3', 'Tint 3'], ['tint4', 'Tint 4']) },
     { key: 'sectionSpace', label: 'Space above and below', kind: 'select', options: opts(['', 'Normal'], ['compact', 'Less'], ['roomy', 'More'], ['none', 'None']) },
     { key: 'sectionReveal', label: 'Fade in when scrolled to', kind: 'select', options: opts(['', 'No'], ['fade', 'Yes']) },
     { key: 'sectionMark', label: 'Highlighter colour', kind: 'select', needsHighlight: true, help: 'For ==highlighted words== in this section. Tints are set in Theme › Colours.', options: opts(['', 'Theme colour'], ['tint1', 'Tint 1'], ['tint2', 'Tint 2'], ['tint3', 'Tint 3'], ['tint4', 'Tint 4']) },

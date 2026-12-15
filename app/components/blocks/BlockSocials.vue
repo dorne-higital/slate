@@ -49,8 +49,8 @@ const links = computed(() => SOCIAL_NETWORKS.filter(n => socials.value?.[n]).map
 
 /* Cards: icon, name and account name */
 .st-cards li { flex: 1 1 240px; max-width: 340px; }
-.st-cards .item { align-items: center; background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; gap: 16px; height: 100%; padding: 16px 18px; text-align: left; transition: transform .2s, box-shadow .2s; }
-.st-cards a.item:hover { box-shadow: 0 10px 28px rgb(0 0 0 / 10%); transform: translateY(-2px); }
+.st-cards .item { align-items: center; background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; gap: 16px; height: 100%; padding: 16px 18px; text-align: left; transition: transform .2s, box-shadow .2s; box-shadow: var(--site-card-ring, none); }
+.st-cards a.item:hover { box-shadow: var(--site-card-ring, 0 10px 28px rgb(0 0 0 / 10%)); filter: var(--site-hover-filter, none); transform: var(--site-hover-move, translateY(-2px)); }
 .st-cards .tile { border-radius: calc(var(--site-card-radius) + 4px); height: 52px; width: 52px; }
 .words { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .words b { color: var(--site-heading); font-size: 17px; }
