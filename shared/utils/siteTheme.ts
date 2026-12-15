@@ -91,8 +91,19 @@ export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
     { name: 'Workshop green', theme: { primary: '#2F5D50', accent: '#C9794A', dark: '#23302C', soft: '#F1EDE4', text: '#4A544F', background: '#FFFFFF', headingFont: 'Fraunces', bodyFont: 'Schibsted Grotesk', corners: 'soft' } },
     { name: 'Harbour blue', theme: { primary: '#1F5FA8', accent: '#F07B5B', dark: '#14243A', soft: '#EEF3F9', text: '#3E4A5C', background: '#FFFFFF', headingFont: 'DM Sans', bodyFont: 'DM Sans', corners: 'round' } },
     { name: 'Terracotta', theme: { primary: '#B4532A', accent: '#8FA37E', dark: '#3A2219', soft: '#F8EFE8', text: '#5A4A42', background: '#FFFCFA', headingFont: 'Playfair Display', bodyFont: 'Lora', corners: 'square' } },
-    { name: 'Clinic', theme: { primary: '#2A7D7B', accent: '#E6A38B', dark: '#173B3A', soft: '#EEF6F5', text: '#475957', background: '#FFFFFF', headingFont: 'Manrope', bodyFont: 'Inter', corners: 'round' } }
+    { name: 'Clinic', theme: { primary: '#2A7D7B', accent: '#E6A38B', dark: '#173B3A', soft: '#EEF6F5', text: '#475957', background: '#FFFFFF', headingFont: 'Manrope', bodyFont: 'Inter', corners: 'round' } },
+    // Warm paper, ink, an orange-red main colour with ink words on it, four pastel tints, mono labels and a highlighter
+    { name: 'Tea Break', theme: { primary: '#FF5B1F', accent: '#FFE066', dark: '#16150F', soft: '#E9E4D6', text: '#16150F', background: '#F3F0E8', headingFont: 'Bricolage Grotesque', bodyFont: 'Instrument Sans', labelFont: 'JetBrains Mono', corners: 'round', tints: ['#9BE7C4', '#FFC9DD', '#D9D2FF', '#FFE066'], onPrimary: 'dark', labelStyle: 'mono', titleSize: 'giant', headingSpacing: 'tight', highlight: 'marker', highlightColour: '#FFE066', cardStyle: 'outlined', buttonBorder: 'ink', tilt: 'playful', width: 'wide', sectionSpace: 'roomy' } }
 ]
+
+/** The look options added with Tea Break. Picking any preset resets these first, so one preset's extras don't stay behind. */
+export const PRESET_RESET_KEYS = ['tints', 'onPrimary', 'labelFont', 'labelFontCss', 'labelFontKind', 'headingSpacing', 'highlight', 'highlightColour', 'cardStyle', 'buttonBorder', 'tilt', 'width', 'sectionSpace'] as const
+
+/** A preset applied over a theme: the Tea Break-era look options back to their defaults, then the preset's own values */
+export function withPreset(theme: SiteTheme, preset: SiteTheme): SiteTheme {
+    const reset = Object.fromEntries(PRESET_RESET_KEYS.map(k => [k, DEFAULT_THEME[k] ?? ''])) as SiteTheme
+    return { ...theme, ...reset, ...preset }
+}
 
 const HEX = /^#[0-9a-f]{6}$/i
 

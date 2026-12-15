@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { categoryTint, linkLines, lines, moreProjects, tintClass } from '../../shared/utils/tints'
-import { cleanTheme } from '../../shared/utils/siteTheme'
+import { THEME_PRESETS, cleanTheme, withPreset } from '../../shared/utils/siteTheme'
 
 describe('tints', () => {
     it('hands tints out in turn unless an item picks one', () => {
@@ -47,5 +47,17 @@ describe('project page theme options', () => {
         expect(bad.projectHeader).toBeUndefined()
         expect(bad.projectMore).toBeUndefined()
         expect(bad.projectAskUrl).toBe('')
+    })
+})
+
+describe('the Tea Break preset', () => {
+    const tea = THEME_PRESETS.find(p => p.name === 'Tea Break')!.theme
+    it('survives cleaning unchanged', () => {
+        expect(cleanTheme(tea)).toEqual(tea)
+    })
+    it('leaves nothing behind when another preset is picked', () => {
+        const clinic = THEME_PRESETS.find(p => p.name === 'Clinic')!.theme
+        const after = withPreset(withPreset({ headerStrip: true }, tea), clinic)
+        expect(after).toMatchObject({ ...clinic, tints: [], cardStyle: 'flat', tilt: 'none', labelFont: '', highlight: 'none', headerStrip: true })
     })
 })

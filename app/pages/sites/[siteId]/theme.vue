@@ -41,7 +41,7 @@ const corners = [
 
 // Presets change colours, fonts and corners only; logo, sizes and layout stay as they are
 function applyPreset(preset: SiteTheme) {
-    theme.value = { ...theme.value, ...preset }
+    theme.value = withPreset(theme.value, preset) as typeof theme.value
     for (const key of FONT_KEYS) {
         const f = findGoogleFont(theme.value[key])
         if (f) setFont(key, f)
