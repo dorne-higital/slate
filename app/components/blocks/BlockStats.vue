@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, align?: string, size?: string, items?: { value?: string, label?: string }[] }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, align?: string, size?: string, style?: string, items?: { value?: string, label?: string }[] }>()
+const band = computed(() => choice('stats', 'style', props.style) === 'band')
 const centre = computed(() => choice('stats', 'align', props.align) === 'centre')
 const small = computed(() => choice('stats', 'size', props.size) === 'small')
 </script>
@@ -8,10 +9,10 @@ const small = computed(() => choice('stats', 'size', props.size) === 'small')
     <section class="blk">
         <div class="blk-inner">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" :centre="centre" />
-            <dl class="stats" :class="{ centre, small }">
+            <dl class="stats" :class="{ centre, small, band }">
                 <div v-for="(s, i) in items" :key="i" class="stat">
                     <dt class="blk-muted">{{ s.label }}</dt>
-                    <dd class="num">{{ s.value }}</dd>
+                    <dd class="num" :class="band && `t${(i % 4) + 1}`">{{ s.value }}</dd>
                 </div>
             </dl>
         </div>
@@ -27,4 +28,20 @@ dt { font-size: 16px; font-weight: 600; }
 .small .stat { gap: 12px; }
 .centre .stat { align-items: center; text-align: center; }
 .centre dt { font-weight: 500; }
+/* Band: the number beside its words; on a dark section the numbers take your tints in turn */
+.band { gap: 24px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.band .stat { align-items: center; flex-direction: row-reverse; gap: 16px; justify-content: flex-end; }
+.band .num { font-size: clamp(40px, 4.4vw, 52px); }
+.band dt { font-size: 15px; font-weight: 500; line-height: 1.35; max-width: 10em; opacity: .85; }
+.band.centre .stat { justify-content: center; text-align: left; }
+:global(.sec.bg-dark .band .num.t1) { color: var(--site-tint-1, var(--site-primary)); }
+:global(.sec.bg-dark .band .num.t2) { color: var(--site-tint-2, var(--site-primary)); }
+:global(.sec.bg-dark .band .num.t3) { color: var(--site-tint-3, var(--site-primary)); }
+:global(.sec.bg-dark .band .num.t4) { color: var(--site-tint-4, var(--site-primary)); }
+@media (max-width: 600px) {
+    .band { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+    .band .stat { align-items: center; flex-direction: column-reverse; gap: 4px; text-align: center; }
+    .band .num { font-size: 38px; }
+    .band dt { font-size: 12px; }
+}
 </style>

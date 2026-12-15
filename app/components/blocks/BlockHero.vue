@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, imageStyle?: string, badgeTitle?: string, badgeText?: string, tag?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, imageStyle?: string, badgeTitle?: string, badgeText?: string, tag?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string, button3Label?: string, button3Url?: string, chips?: string, chatName?: string, chatStatus?: string, chatAvatar?: string, chatMessages?: string, chatReplies?: string, sticker?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
 const photo = computed(() => layout.value === 'photo')
 const height = computed(() => choice('hero', 'height', props.height))
@@ -17,24 +17,60 @@ const light = computed(() => photo.value && choice('hero', 'overlay', props.over
 const inset = computed(() => (photo.value ? choice('hero', 'inset', props.inset) : 'none'))
 // Side picture: as it is, or a rounded photo filling a tall frame (with an optional badge and tag over it)
 const rounded = computed(() => choice('hero', 'imageStyle', props.imageStyle) === 'rounded')
+const circle = computed(() => choice('hero', 'imageStyle', props.imageStyle) === 'circle')
+// Tags under the buttons, and the chat preview (Layout › chat)
+const chipList = computed(() => lines(props.chips, 8))
+const chat = computed(() => layout.value === 'chat')
+const messages = computed(() => lines(props.chatMessages, 6))
+const replies = computed(() => linkLines(props.chatReplies, 6))
+const initial = computed(() => (props.chatName || '').trim().charAt(0).toUpperCase())
 const preview = inject<boolean>('blockPreview', false)
 </script>
 
 <template>
     <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, `inset-${inset}`, { 'h-screen': height === 'screen', 'ov-light': light, 'on-colour': layout === 'banner' || (photo && !light) }]" :style="photo ? overlayVars : undefined">
         <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
-        <div class="blk-inner" :class="{ split: layout === 'split' }">
+        <div class="blk-inner" :class="{ split: layout === 'split' || chat }">
             <div class="words">
+                <span v-if="sticker && layout === 'centred'" class="blk-sticker blk-tint-3 top-sticker">{{ sticker }}</span>
                 <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
                 <h1><MarkText :text="heading" /></h1>
                 <RichText :text="text" :full="false" class="blk-muted lead" />
-                <div v-if="buttonLabel || button2Label" class="blk-btns">
+                <div v-if="buttonLabel || button2Label || button3Label" class="blk-btns">
                     <a v-if="buttonLabel" class="blk-btn" :href="buttonUrl || '#'">{{ buttonLabel }}</a>
                     <a v-if="button2Label" class="blk-btn outline" :href="button2Url || '#'">{{ button2Label }}</a>
+                    <a v-if="button3Label" class="blk-btn dark" :href="button3Url || '#'">{{ button3Label }}</a>
+                </div>
+                <ul v-if="chipList.length" class="blk-chips hero-chips">
+                    <li v-for="(c, i) in chipList" :key="i" class="blk-chip" :class="tintClass(i)">{{ c }}</li>
+                </ul>
+            </div>
+            <!-- Chat preview: a taste of the contact chat, with quick replies that link on. Left out on phones. -->
+            <div v-if="chat" class="art hc">
+                <span v-if="tag" class="blk-sticker blk-tint-2 hc-sticker">{{ tag }}</span>
+                <div class="hc-card">
+                    <div class="hc-h">
+                        <img v-if="chatAvatar" :src="chatAvatar" alt="" class="ava">
+                        <span v-else class="ava" aria-hidden="true">{{ initial }}</span>
+                        <span class="who"><b v-if="chatName">{{ chatName }}</b><small v-if="chatStatus">{{ chatStatus }}</small></span>
+                    </div>
+                    <div class="hc-b">
+                        <p v-for="(m, i) in messages" :key="i" class="msg">{{ m }}</p>
+                        <div v-if="replies.length" class="quick">
+                            <a v-for="(r, i) in replies" :key="i" class="blk-chip" :class="tintClass(i)" :href="r.url || '#'">{{ r.label }}</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div v-if="layout === 'split'" class="art" :class="{ rounded }">
-                <div v-if="rounded" class="frame">
+            <div v-if="layout === 'split'" class="art" :class="{ rounded, circle }">
+                <!-- Round portrait: the tag and badge become tilted stickers on it -->
+                <div v-if="circle" class="circ">
+                    <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
+                    <span v-else class="circ-empty" aria-hidden="true">{{ preview ? 'Picture' : '' }}</span>
+                    <span v-if="tag" class="blk-sticker blk-tint-1 st-a">{{ tag }}</span>
+                    <span v-if="badgeTitle" class="blk-sticker st-b">{{ badgeTitle }}</span>
+                </div>
+                <div v-else-if="rounded" class="frame">
                     <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
                     <span v-else class="frame-empty" aria-hidden="true">{{ preview ? 'Picture' : '' }}</span>
                     <p v-if="tag" class="tag">{{ tag }}</p>
@@ -69,6 +105,34 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .badge b { color: #1D2230; color: var(--site-dark); font-family: var(--site-heading-font); font-size: 24px; font-weight: var(--site-heading-weight, 800); line-height: 1.15; }
 .badge span { color: #464D5F; font-size: 14px; line-height: 1.4; }
 .tag { background: var(--site-dark); border-radius: 999px; color: var(--site-on-dark); font-size: 14px; font-weight: 700; padding: 8px 16px; right: -12px; top: 24px; }
+/* Round portrait with stickers */
+.circle { justify-self: center; max-width: 420px; position: relative; width: 100%; }
+.circ { aspect-ratio: 1; position: relative; }
+.circ > img, .circ-empty { aspect-ratio: 1; background: var(--site-tint-3, var(--site-surface)); border: var(--site-card-border, 0); border-radius: 50%; display: block; height: 100%; max-height: none; object-fit: cover; width: 100%; }
+.circ-empty { align-items: center; color: var(--site-heading); display: flex; justify-content: center; }
+.circ .blk-sticker { position: absolute; }
+.st-a { --tilt: 5deg; left: -2%; top: 4%; }
+.st-b { --tilt: -6deg; bottom: 6%; right: -2%; }
+/* Sticker above a centred heading (a 404 page, say) */
+.words .top-sticker { --tilt: -4deg; align-self: center; font-family: var(--site-heading-font); font-size: 22px; font-weight: var(--site-heading-weight, 800); margin-bottom: 2px; }
+/* Tags under the buttons */
+.hero-chips { margin-top: 6px; }
+.l-centred .hero-chips { justify-content: center; }
+.blk-btn.dark { --btn-bg: var(--site-dark); --btn-text: var(--site-on-dark); --btn-hover-bg: var(--site-primary); --btn-hover-text: var(--site-primary-text); }
+/* Chat preview */
+.hc { padding: 24px 12px 12px 0; position: relative; }
+.hc-sticker { --tilt: 6deg; position: absolute; right: 0; top: 0; z-index: 1; }
+.hc-card { background: var(--site-bg); border: var(--site-card-border, 1.5px solid color-mix(in srgb, var(--site-text) 18%, transparent)); border-radius: calc(var(--site-card-radius) + 10px); box-shadow: var(--site-shadow, 0 18px 40px rgb(0 0 0 / 10%)); overflow: hidden; }
+.hc-h { align-items: center; background: var(--site-surface); border-bottom: var(--site-card-border, 1.5px solid color-mix(in srgb, var(--site-text) 12%, transparent)); display: flex; gap: 12px; padding: 14px 18px; }
+.hc .ava { align-items: center; background: var(--site-tint-3, var(--site-accent)); border-radius: 50%; color: var(--site-tint-3-text, var(--site-accent-text)); display: grid; flex: none; font-weight: 700; height: 40px; object-fit: cover; place-items: center; width: 40px; }
+.who { display: flex; flex-direction: column; }
+.who b { color: var(--site-heading); font-size: 16px; }
+.who small { color: var(--site-muted); font-size: 13px; }
+.hc-b { display: flex; flex-direction: column; gap: 10px; padding: 20px 18px; }
+.msg { align-self: flex-start; background: var(--site-surface); border-radius: 16px 16px 16px 4px; font-size: 15px; line-height: 1.5; max-width: 85%; padding: 10px 14px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+/* Short: an intro at the top of a page */
+.h-short { padding: 48px 0 32px; }
 .art-empty { align-items: center; aspect-ratio: 4 / 3; background: var(--site-surface); border-radius: var(--site-card-radius); color: var(--site-muted); display: flex; justify-content: center; }
 .l-centred .words { align-items: center; margin: 0 auto; text-align: center; }
 .l-centred h1, .l-centred :deep(.lead) { margin-left: auto; margin-right: auto; }
@@ -116,6 +180,8 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
     .badge b { font-size: 20px; }
     .tag { right: -8px; top: 16px; }
     .h-normal.l-photo { min-height: 380px; }
+    .l-chat .hc { display: none; }
+    .circle { max-width: 320px; }
     .inset-small { margin: 8px; }
     .inset-large { margin: 14px; }
 }

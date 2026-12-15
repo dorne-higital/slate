@@ -54,6 +54,8 @@ const buttonLabel: BlockField = { key: 'buttonLabel', label: 'Button text', kind
 const buttonUrl: BlockField = { key: 'buttonUrl', label: 'Button goes to', kind: 'url', help: 'A page like /get-a-quote, or a full web address.', max: 500 }
 const button2Label: BlockField = { key: 'button2Label', label: 'Second button text', kind: 'text', help: 'Optional, shown as an outline button.', max: 60 }
 const button2Url: BlockField = { key: 'button2Url', label: 'Second button goes to', kind: 'url', max: 500 }
+/** An item's colour from the theme's tints (Theme › Colours); Automatic takes the next one in turn */
+const tintField: BlockField = { key: 'tint', label: 'Colour', kind: 'select', options: opts(['', 'Automatic (next tint in turn)'], ['tint1', 'Tint 1'], ['tint2', 'Tint 2'], ['tint3', 'Tint 3'], ['tint4', 'Tint 4'], ['white', 'White']) }
 const image = (key = 'imageUrl', label = 'Image'): BlockField => ({ key, label, kind: 'image', help: 'Choose from your media library, or paste an image address.', max: 1000 })
 const alt = (key = 'imageAlt'): BlockField => ({ key, label: 'Describe the image', kind: 'text', help: 'For people using screen readers. Leave empty for decoration.', max: 200 })
 // App blocks: store links set on the block, so each app can have its own
@@ -96,21 +98,30 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Hero',
         desc: 'Big heading at the top of a page, with buttons and an optional picture',
         fields: [
-            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo']) },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo'], ['chat', 'Words, with a chat preview on the right']) },
             eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 }, buttonLabel, buttonUrl, button2Label, button2Url,
+            { key: 'button3Label', label: 'Third button text', kind: 'text', help: 'Optional, shown as a dark button.', max: 60 },
+            { key: 'button3Url', label: 'Third button goes to', kind: 'url', max: 500 },
+            { key: 'chips', label: 'Tags under the buttons', kind: 'textarea', max: 300, help: 'Optional. One per line, like “New builds”. Each takes the next of your tints (Theme › Colours).' },
+            { key: 'chatName', label: 'Name in the chat preview', kind: 'text', max: 60, help: 'e.g. Dan Horne', showIf: { key: 'layout', is: ['chat'] } },
+            { key: 'chatStatus', label: 'Words under the name', kind: 'text', max: 80, help: 'e.g. Usually replies the same day', showIf: { key: 'layout', is: ['chat'] } },
+            { ...image('chatAvatar', 'Photo beside the name (optional)'), showIf: { key: 'layout', is: ['chat'] } },
+            { key: 'chatMessages', label: 'Messages', kind: 'textarea', max: 600, help: 'One message per line, shown as chat bubbles.', showIf: { key: 'layout', is: ['chat'] } },
+            { key: 'chatReplies', label: 'Quick replies', kind: 'textarea', max: 400, help: 'One per line, as words | where they go, like “A new website | /contact”.', showIf: { key: 'layout', is: ['chat'] } },
             image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
-            { key: 'imageStyle', label: 'Side picture style', kind: 'select', options: opts(['plain', 'As it is'], ['rounded', 'Rounded photo, filling a tall frame']), help: 'For words and picture side by side. Rounded suits a portrait or a photo.' },
+            { key: 'imageStyle', label: 'Side picture style', kind: 'select', options: opts(['plain', 'As it is'], ['rounded', 'Rounded photo, filling a tall frame'], ['circle', 'Round portrait, with stickers']), help: 'For words and picture side by side. Rounded suits a portrait or a photo. Round shows the tag and badge as stickers on it.' },
             { key: 'badgeTitle', label: 'Badge on the picture', kind: 'text', help: 'Optional. A short fact on a white card at the bottom left of the picture, like “7+ years”.', max: 30 },
             { key: 'badgeText', label: 'Badge small print', kind: 'text', help: 'Under the badge, like “building for the web”.', max: 50 },
-            { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right, like a place name.', max: 30 },
+            { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right of a rounded photo, like a place name. A sticker on a round portrait or a chat preview.', max: 30 },
+            { key: 'sticker', label: 'Sticker above the heading', kind: 'text', max: 30, help: 'Optional. A short word on a tinted sticker, like “404”.', showIf: { key: 'layout', is: ['centred'] } },
             { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'For words over a photo: a stronger overlay makes the words easier to read.' },
             { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']) },
             { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']) },
             { key: 'inset', label: 'Space around the photo', kind: 'select', options: opts(['none', 'None, edge to edge'], ['small', 'A little'], ['large', 'More']), help: 'For a photo: a gap around it, so it sits on the page like a framed picture.' },
-            { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen']) },
+            { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen'], ['short', 'Short, for an intro at the top of a page']) },
             { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), help: 'For a coloured band or a photo.' }
         ],
-        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', imageStyle: 'plain', badgeTitle: '', badgeText: '', tag: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '' }
+        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', imageStyle: 'plain', badgeTitle: '', badgeText: '', tag: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '', button3Label: '', button3Url: '', chips: '', chatName: '', chatStatus: '', chatAvatar: '', chatMessages: '', chatReplies: '', sticker: '' }
     },
     {
         type: 'cta',
@@ -389,7 +400,7 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Show what you do',
         name: 'Numbers',
         desc: 'A row of big numbers, like 40+ sites built',
-        fields: [eyebrow, heading, { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'Centred']) }, { key: 'size', label: 'Number size', kind: 'select', options: opts(['large', 'Large'], ['small', 'Smaller']) }],
+        fields: [eyebrow, heading, { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'Centred']) }, { key: 'size', label: 'Number size', kind: 'select', options: opts(['large', 'Large'], ['small', 'Smaller']) }, { key: 'style', label: 'Style', kind: 'select', help: 'Band suits a dark section (Section › Background › Dark): numbers in your tints, words beside them.', options: opts(['plain', 'Number above the words'], ['band', 'Band: number beside the words']) }],
         items: { label: 'Number', max: 6, fields: [{ key: 'value', label: 'Number', kind: 'text', help: 'e.g. 40+, 7 years, 100%', max: 20 }, { key: 'label', label: 'What it is', kind: 'text', max: 80 }] },
         defaults: { eyebrow: '', heading: '', items: [{ value: '40+', label: 'Websites built' }, { value: '7', label: 'Years doing this' }, { value: '100%', label: 'Happy clients' }] }
     },
