@@ -42,12 +42,56 @@ const corners = [
 // Presets change colours, fonts and corners only; logo, sizes and layout stay as they are
 function applyPreset(preset: SiteTheme) {
     theme.value = { ...theme.value, ...preset }
-    for (const key of ['headingFont', 'bodyFont'] as const) {
+    for (const key of FONT_KEYS) {
         const f = findGoogleFont(theme.value[key])
         if (f) setFont(key, f)
     }
 }
 const sizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'huge', label: 'Huge' }] as const
+const titleSizes = [...sizes, { key: 'giant', label: 'Giant' }] as const
+const labelStyles = [{ key: 'colour', label: 'Bold, main colour' }, { key: 'plain', label: 'Plain' }, { key: 'mono', label: 'Code style' }] as const
+
+// Simple two- or three-way choices, grouped by the panel they sit in
+type Choice = { key: 'onPrimary' | 'headingSpacing' | 'cardStyle' | 'tilt' | 'buttonBorder' | 'width' | 'sectionSpace', label: string, help?: string, options: readonly (readonly [string, string])[] }
+const choices: Record<'colours' | 'shapes' | 'buttons' | 'layout', Choice[]> = {
+    colours: [
+        { key: 'onPrimary', label: 'Words on the main colour', help: 'Automatic picks whichever reads better. Choose Dark for bright colours like orange or yellow.', options: [['auto', 'Automatic'], ['dark', 'Dark'], ['light', 'White']] }
+    ],
+    shapes: [
+        { key: 'headingSpacing', label: 'Heading spacing', help: 'Tight sets lines and letters of big headings close together, like a poster.', options: [['normal', 'Normal'], ['tight', 'Tight']] },
+        { key: 'cardStyle', label: 'Cards', help: 'Outlined cards have a dark outline and no shadows.', options: [['flat', 'Soft shadows'], ['outlined', 'Outlined']] },
+        { key: 'tilt', label: 'Stickers and quote cards', help: 'Playful tilts them a little on bigger screens. Phones and people who turn off motion see them straight.', options: [['none', 'Straight'], ['playful', 'Playful']] }
+    ],
+    buttons: [
+        { key: 'buttonBorder', label: 'Button outline', options: [['none', 'None'], ['ink', 'Dark outline']] }
+    ],
+    layout: [
+        { key: 'width', label: 'Page width', help: 'Wide gives pages more room on big screens.', options: [['normal', 'Normal'], ['wide', 'Wide']] },
+        { key: 'sectionSpace', label: 'Space between sections', help: 'Sections can still set their own space.', options: [['normal', 'Normal'], ['roomy', 'More']] }
+    ]
+}
+function setChoice(key: Choice['key'], value: string) {
+    (theme.value as Record<string, unknown>)[key] = value
+}
+
+// Extra colours (tints). Always replaced as a new list, so the saved copy stays as it was until Save.
+function setTint(i: number, value: string) {
+    const v = value.trim().startsWith('#') ? value.trim() : `#${value.trim()}`
+    if (/^#[0-9a-f]{6}$/i.test(v)) theme.value.tints = theme.value.tints.map((t, j) => (j === i ? v.toUpperCase() : t))
+}
+const TINT_STARTERS = ['#9BE7C4', '#FFC9DD', '#FFE066', '#D9D2FF']
+function addTint() {
+    if (theme.value.tints.length < 4) theme.value.tints = [...theme.value.tints, TINT_STARTERS.find(c => !theme.value.tints.includes(c)) ?? '#F4F5F7']
+}
+function removeTint(i: number) {
+    theme.value.tints = theme.value.tints.filter((_, j) => j !== i)
+}
+function setHighlightColour(value: string) {
+    const v = value.trim().startsWith('#') ? value.trim() : `#${value.trim()}`
+    if (!value.trim()) theme.value.highlightColour = ''
+    else if (/^#[0-9a-f]{6}$/i.test(v)) theme.value.highlightColour = v.toUpperCase()
+}
+const markColour = computed(() => theme.value.highlightColour || theme.value.tints[0] || theme.value.accent)
 const navSizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }] as const
 const cases = [{ key: 'none', label: 'As typed' }, { key: 'capitalize', label: 'Title Case' }, { key: 'uppercase', label: 'CAPITALS' }] as const
 const caseFields = [{ key: 'headingCase', label: 'Headings' }, { key: 'navCase', label: 'Menu links' }, { key: 'buttonCase', label: 'Buttons' }] as const
@@ -70,13 +114,14 @@ async function save() {
     }
 }
 
-const sample: Block[] = [
-    { id: 's1', type: 'hero', props: { heading: 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: 'See our work', button2Url: '' } },
-    { id: 's2', type: 'services', props: { heading: 'What we do', intro: '', items: [{ title: 'First service', text: 'Short description.' }, { title: 'Second service', text: 'Short description.' }, { title: 'Third service', text: 'Short description.' }] } },
+// With the highlighter on, the sample headline shows it
+const sample = computed<Block[]>(() => [
+    { id: 's1', type: 'hero', props: { heading: theme.value.highlight === 'marker' ? 'A headline that ==says what you do==' : 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: 'See our work', button2Url: '' } },
+    { id: 's2', type: 'services', props: { eyebrow: '01 Services', heading: 'What we do', intro: '', items: [{ title: 'First service', text: 'Short description.' }, { title: 'Second service', text: 'Short description.' }, { title: 'Third service', text: 'Short description.' }] } },
     { id: 's3', type: 'cta', props: { heading: 'Ready to start?', text: '', buttonLabel: 'Book a call', buttonUrl: '' } }
-]
+])
 
-function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
+function setFont(key: FontKey, f: GoogleFont) {
     theme.value[key] = f.name
     theme.value[`${key}Css`] = fontCss(f)
     theme.value[`${key}Kind`] = f.kind
@@ -163,6 +208,21 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                         <span class="c-text"><b>{{ c.name }}</b><span class="muted">{{ c.help }}</span></span>
                         <input class="hex" type="text" :value="theme[c.key]" :aria-label="`${c.name} colour code`" maxlength="7" @change="setHex(c.key, ($event.target as HTMLInputElement).value)">
                     </div>
+                    <div class="field tints">
+                        <span class="lb">Extra colours (tints)</span>
+                        <span class="help">Up to four soft colours for cards, chips and section backgrounds. Words on them are picked to read well.</span>
+                        <div v-for="(t, i) in theme.tints" :key="i" class="colour">
+                            <label class="swatch" :style="{ background: t }">
+                                <span class="visually-hidden">Change tint {{ i + 1 }}</span>
+                                <input type="color" :value="t" @input="setTint(i, ($event.target as HTMLInputElement).value)">
+                            </label>
+                            <span class="c-text"><b>Tint {{ i + 1 }}</b></span>
+                            <input class="hex" type="text" :value="t" :aria-label="`Tint ${i + 1} colour code`" maxlength="7" @change="setTint(i, ($event.target as HTMLInputElement).value)">
+                            <button class="btn btn-plain btn-sm" type="button" :aria-label="`Remove tint ${i + 1}`" @click="removeTint(i)">Remove</button>
+                        </div>
+                        <button v-if="theme.tints.length < 4" class="btn btn-ghost btn-sm add-tint" type="button" @click="addTint">Add a colour</button>
+                    </div>
+                    <ThemeChoice v-for="c in choices.colours" :key="c.key" :choice="c" :value="String(theme[c.key])" @pick="setChoice(c.key, $event)" />
                 </section>
 
                 <section class="panel box" aria-labelledby="t-h">
@@ -170,9 +230,14 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                     <FontPicker id="fh" label="Headings font" :model-value="theme.headingFont" @pick="setFont('headingFont', $event)" />
                     <FontPicker id="fb" label="Paragraphs font" :model-value="theme.bodyFont" @pick="setFont('bodyFont', $event)" />
                     <div class="field">
+                        <FontPicker id="fl" label="Labels font (optional)" :model-value="theme.labelFont" @pick="setFont('labelFont', $event)" />
+                        <span class="help">For the small labels above headings. A monospace font suits code style labels.</span>
+                        <button v-if="theme.labelFont" class="btn btn-plain btn-sm clear" type="button" @click="theme.labelFont = ''; theme.labelFontCss = ''; theme.labelFontKind = ''">Use the paragraphs font</button>
+                    </div>
+                    <div class="field">
                         <span class="lb">Page titles (the big heading at the top)</span>
                         <div class="seg" role="group" aria-label="Page title size">
-                            <button v-for="z in sizes" :key="z.key" type="button" :class="{ on: theme.titleSize === z.key }" :aria-pressed="theme.titleSize === z.key" @click="theme.titleSize = z.key">{{ z.label }}</button>
+                            <button v-for="z in titleSizes" :key="z.key" type="button" :class="{ on: theme.titleSize === z.key }" :aria-pressed="theme.titleSize === z.key" @click="theme.titleSize = z.key">{{ z.label }}</button>
                         </div>
                     </div>
                     <div class="field">
@@ -191,8 +256,24 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                     <div class="field">
                         <span class="lb">Labels above headings</span>
                         <div class="seg" role="group" aria-label="Labels above headings">
-                            <button type="button" :class="{ on: theme.labelStyle !== 'plain' }" :aria-pressed="theme.labelStyle !== 'plain'" @click="theme.labelStyle = 'colour'">Bold, main colour</button>
-                            <button type="button" :class="{ on: theme.labelStyle === 'plain' }" :aria-pressed="theme.labelStyle === 'plain'" @click="theme.labelStyle = 'plain'">Plain</button>
+                            <button v-for="l in labelStyles" :key="l.key" type="button" :class="{ on: theme.labelStyle === l.key }" :aria-pressed="theme.labelStyle === l.key" @click="theme.labelStyle = l.key">{{ l.label }}</button>
+                        </div>
+                        <span v-if="theme.labelStyle === 'mono'" class="help">Shows labels as [ Label ]. Start one with a number, like “01 What I do”, for [ 01 ] — What I do.</span>
+                    </div>
+                    <div class="field">
+                        <span class="lb">Highlighter</span>
+                        <div class="seg" role="group" aria-label="Highlighter">
+                            <button type="button" :class="{ on: theme.highlight !== 'marker' }" :aria-pressed="theme.highlight !== 'marker'" @click="theme.highlight = 'none'">Off</button>
+                            <button type="button" :class="{ on: theme.highlight === 'marker' }" :aria-pressed="theme.highlight === 'marker'" @click="theme.highlight = 'marker'">Marker</button>
+                        </div>
+                        <span class="help">Highlight words in headings and text with the Highlight button in the page editor.</span>
+                        <div v-if="theme.highlight === 'marker'" class="colour">
+                            <label class="swatch" :style="{ background: markColour }">
+                                <span class="visually-hidden">Change highlighter colour</span>
+                                <input type="color" :value="markColour" @input="setHighlightColour(($event.target as HTMLInputElement).value)">
+                            </label>
+                            <span class="c-text"><b>Highlighter colour</b><span class="muted">{{ theme.highlightColour ? 'Your own colour' : 'Leave empty to use your first tint, or the accent colour' }}</span></span>
+                            <input class="hex" type="text" :value="theme.highlightColour" placeholder="Auto" aria-label="Highlighter colour code" maxlength="7" @change="setHighlightColour(($event.target as HTMLInputElement).value)">
                         </div>
                     </div>
                     <div class="field">
@@ -220,6 +301,7 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                             <button type="button" :class="{ on: theme.cardCorners === 'round' }" :aria-pressed="theme.cardCorners === 'round'" @click="theme.cardCorners = 'round'">Very rounded</button>
                         </div>
                     </div>
+                    <ThemeChoice v-for="c in choices.shapes" :key="c.key" :choice="c" :value="String(theme[c.key])" @pick="setChoice(c.key, $event)" />
                 </section>
 
                 <section class="panel box" aria-labelledby="btn-h">
@@ -230,7 +312,13 @@ function setFont(key: 'headingFont' | 'bodyFont', f: GoogleFont) {
                             <button v-for="h in hovers" :key="h.key" type="button" :class="{ on: (theme.buttonHover === 'none' ? 'darken' : theme.buttonHover) === h.key }" :aria-pressed="(theme.buttonHover === 'none' ? 'darken' : theme.buttonHover) === h.key" @click="theme.buttonHover = h.key">{{ h.label }}</button>
                         </div>
                     </div>
+                    <ThemeChoice v-for="c in choices.buttons" :key="c.key" :choice="c" :value="String(theme[c.key])" @pick="setChoice(c.key, $event)" />
                     <ThemeButtons :theme="theme" @change="theme.buttons = $event" />
+                </section>
+
+                <section class="panel box" aria-labelledby="pl-h">
+                    <h2 id="pl-h">Page layout</h2>
+                    <ThemeChoice v-for="c in choices.layout" :key="c.key" :choice="c" :value="String(theme[c.key])" @pick="setChoice(c.key, $event)" />
                 </section>
             </div>
 
@@ -273,6 +361,8 @@ h2 { font-size: 18px; margin: 0; }
 .c-text b { font-size: 15px; font-weight: 600; }
 .hex { border: 1.5px solid var(--line); border-radius: var(--radius); color: var(--text-body); font-family: ui-monospace, monospace; font-size: 13px; height: 34px; padding: 0 8px; width: 92px; }
 .hex:focus { border-color: var(--quarry); outline: none; }
+.tints { gap: 8px; }
+.add-tint, .clear { align-self: flex-start; }
 
 .field label, .lb { font-size: 14px; font-weight: 600; }
 .inp { font-size: 15px; height: 42px; }
