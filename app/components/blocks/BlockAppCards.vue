@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A card per app or product: icon, name, a small line, description, ticked points and its own store links.
-type App = { iconUrl?: string, title?: string, subtitle?: string, text?: string, points?: string, appStoreUrl?: string, googlePlayUrl?: string, linkLabel?: string, linkUrl?: string }
+type App = { iconUrl?: string, title?: string, subtitle?: string, text?: string, points?: string, appStoreUrl?: string, googlePlayUrl?: string, linkLabel?: string, linkUrl?: string, screenUrl?: string, screenAlt?: string, tint?: string }
 const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, columns?: string, style?: string, items?: App[] }>()
 const preview = inject<boolean>('blockPreview', false)
 const cols = computed(() => choice('appCards', 'columns', props.columns))
@@ -17,13 +17,14 @@ const list = computed(() => (props.items ?? []).map(a => ({ ...a, lines: (a.poin
                 <RichText :text="intro" :full="false" class="blk-muted" />
             </div>
             <ul class="grid" :class="[`c-${cols}`, `s-${look}`]">
-                <li v-for="(a, i) in list" :key="i" class="card" :class="`t-${i % 3}`">
+                <li v-for="(a, i) in list" :key="i" class="card" :class="[`t-${i % 3}`, look === 'tints' && tintClass(i, a.tint), { 'has-screen': look === 'tints' && a.screenUrl }]">
+                    <img v-if="look === 'tints' && a.screenUrl" :src="a.screenUrl" :alt="a.screenAlt || ''" class="screen" loading="lazy">
                     <div class="top">
                         <img v-if="a.iconUrl" class="icon" :src="a.iconUrl" alt="" loading="lazy">
                         <span v-else-if="preview" class="icon empty" aria-hidden="true">Icon</span>
                         <div class="name">
                             <h3 v-if="a.title">{{ a.title }}</h3>
-                            <span v-if="a.subtitle" class="sub">{{ a.subtitle }}</span>
+                            <span v-if="a.subtitle" class="sub" :class="look === 'tints' && 'blk-chip sub-chip'">{{ a.subtitle }}</span>
                         </div>
                     </div>
                     <RichText :text="a.text" :full="false" class="desc" />
@@ -53,6 +54,11 @@ const list = computed(() => (props.items ?? []).map(a => ({ ...a, lines: (a.poin
 .s-tinted .t-2 { background: #ECE8F8; }
 .s-plain .card { background: #F3F3F6; }
 .s-outline .card { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentcolor 18%, transparent); }
+/* Your tints: outlined, a tilted phone screenshot on the right */
+.s-tints .card { --site-heading: var(--site-dark); border: var(--site-card-border, 0); box-shadow: var(--site-card-ring, none); overflow: hidden; position: relative; }
+.s-tints .card.has-screen { padding-right: 44%; min-height: 380px; }
+.screen { aspect-ratio: 9 / 19.5; background: var(--site-dark); border: 6px solid var(--site-dark); border-radius: 28px; object-fit: cover; object-position: top; position: absolute; right: 6%; top: 36px; transform: rotate(calc(var(--site-tilt, 0) * 6deg)); width: 34%; }
+.sub-chip { align-self: flex-start; background: var(--site-bg); font-size: 13px; margin-top: 4px; padding: 3px 11px; }
 .top { align-items: center; display: flex; gap: 18px; }
 .icon { background: #fff; border-radius: 22%; box-shadow: var(--site-shadow, 0 4px 14px rgb(0 0 0 / 8%)); flex: none; height: 72px; object-fit: cover; width: 72px; }
 .icon.empty { align-items: center; color: #6b6f80; display: flex; font-size: 12px; justify-content: center; }
@@ -74,5 +80,7 @@ h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
     .card, .c-3 .card { padding: 26px; }
     h3 { font-size: 24px; }
     .icon { height: 60px; width: 60px; }
+    .s-tints .card.has-screen { min-height: 0; padding-bottom: 0; padding-right: 26px; }
+    .screen { display: block; margin: 4px auto -60px; position: static; transform: rotate(calc(var(--site-tilt, 0) * 4deg)); width: 56%; }
 }
 </style>

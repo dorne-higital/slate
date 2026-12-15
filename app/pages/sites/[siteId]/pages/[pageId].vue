@@ -423,7 +423,7 @@ async function deletePage() {
                         <NuxtLink class="tag" :to="`/sites/${siteId}/menus`">Header, shared on every page. Edit in Menus</NuxtLink>
                     </div>
                     <div v-if="loaded?.kind === 'project' && loaded.project" class="shared">
-                        <ProjectHeader :title="page.title" :project="loaded.project" :path="loaded.path" />
+                        <ProjectHeader :title="page.title" :project="loaded.project" :path="loaded.path" :theme="(site?.theme ?? {}) as SiteTheme" />
                         <NuxtLink class="tag" :to="`/sites/${siteId}/projects`">Project details. Edit in Projects</NuxtLink>
                     </div>
 

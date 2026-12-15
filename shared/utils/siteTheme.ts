@@ -79,7 +79,11 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headerCurrent: 'none',
     headerButton: 'main',
     mobileMenu: 'plain',
-    closing: false
+    closing: false,
+    projectHeader: 'classic',
+    projectMore: false,
+    projectAskLabel: '',
+    projectAskUrl: ''
 }
 
 export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
@@ -133,7 +137,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('footerStyle', ['simple', 'columns', 'details'])
     pick('headerColour', COLOUR_CHOICES)
     pick('footerColour', COLOUR_CHOICES)
-    for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails', 'headerStrip', 'headerStripDot', 'closing'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
+    for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails', 'headerStrip', 'headerStripDot', 'closing', 'projectMore'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
     // Images: our own media addresses or https only (safeUrl also refuses javascript: etc.)
     for (const key of ['logo', 'logoOnDark', 'footerLogo', 'favicon'] as const) {
         if (typeof t[key] === 'string') {
@@ -154,6 +158,9 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('headerCurrent', ['none', 'marker'])
     pick('headerButton', ['main', 'dark'])
     pick('mobileMenu', ['plain', 'tinted'])
+    pick('projectHeader', ['classic', 'strip'])
+    if (typeof t.projectAskLabel === 'string') out.projectAskLabel = t.projectAskLabel.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 60)
+    if (typeof t.projectAskUrl === 'string') out.projectAskUrl = safeUrl(t.projectAskUrl.trim().slice(0, 500))
     for (const key of ['headerStripLeft', 'headerStripRight'] as const) {
         if (typeof t[key] === 'string') out[key] = t[key].replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80)
     }

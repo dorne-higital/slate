@@ -46,7 +46,10 @@ export default defineEventHandler(async (event) => {
     const postsWanted = Math.max(0, ...all.filter(b => b.type === 'latestPosts').map(b => Math.min(12, Number.parseInt(String(b.props.count ?? '3')) || 3)))
     const posts = postsWanted ? await livePosts(site.id, { limit: postsWanted }) : []
     // Projects blocks need the project cards
-    const projects = all.some(b => b.type === 'projects') ? await liveProjectCards(site.id) : []
+    // …and so do project pages with "More like this" or the strip header (its category chip takes the category's tint)
+    const theme = (site.theme ?? {}) as SiteTheme
+    const projectPage = page.kind === 'project' && (theme.projectMore || theme.projectHeader === 'strip')
+    const projects = all.some(b => b.type === 'projects') || projectPage ? await liveProjectCards(site.id) : []
     // Menu blocks need the site's food and drink menus
     const foodMenus = all.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
     // Portfolio blocks need the starred and categorised pictures

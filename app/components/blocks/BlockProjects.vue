@@ -1,9 +1,14 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, layout?: string, cards?: string, filters?: string, which?: string, count?: string, buttonLabel?: string, buttonUrl?: string }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, layout?: string, cards?: string, filters?: string, which?: string, count?: string, buttonLabel?: string, buttonUrl?: string, counts?: string }>()
 const all = inject<Ref<ProjectCard[]>>('siteProjects', ref([]))
 const preview = inject<boolean>('blockPreview', false)
 const layout = computed(() => choice('projects', 'layout', props.layout))
 const tinted = computed(() => choice('projects', 'cards', props.cards) === 'tinted')
+const outlined = computed(() => choice('projects', 'cards', props.cards) === 'outlined')
+const counts = computed(() => choice('projects', 'counts', props.counts) === 'show')
+const howMany = (c: string) => chosen.value.filter(p => p.category === c).length
+// Outlined cards: each category keeps its tint everywhere on the site (projects page, project pages)
+const catTint = (c: string) => categoryTint(c, source.value)
 
 const sample: ProjectCard[] = [
     { title: 'Your first project', path: '#', category: 'New build', summary: 'Add projects in Projects and they show here.', cover: '', coverAlt: '', year: '2025', featured: true },
@@ -33,12 +38,12 @@ const link = (p: ProjectCard) => (preview ? undefined : p.path)
         <div class="blk-inner">
             <div class="top">
                 <BlockHeading :eyebrow="eyebrow" :heading="heading" :intro="intro" />
-                <a v-if="buttonLabel" class="more" :href="buttonUrl || '#'">{{ buttonLabel }} →</a>
+                <a v-if="buttonLabel" :class="outlined ? 'blk-btn outline small-btn' : 'more'" :href="buttonUrl || '#'">{{ buttonLabel }} →</a>
             </div>
 
-            <div v-if="showFilters" class="chips" role="group" aria-label="Filter projects">
-                <button type="button" :class="{ on: !active }" :aria-pressed="!active" @click="active = ''">All</button>
-                <button v-for="c in categories" :key="c" type="button" :class="{ on: active === c }" :aria-pressed="active === c" @click="active = c">{{ c }}</button>
+            <div v-if="showFilters" class="chips" :class="{ 'chips-ol': outlined }" role="group" aria-label="Filter projects">
+                <button type="button" :class="{ on: !active }" :aria-pressed="!active" @click="active = ''">All<span v-if="counts" class="cnt">{{ chosen.length }}</span></button>
+                <button v-for="c in categories" :key="c" type="button" :class="[{ on: active === c }, outlined && active !== c && catTint(c)]" :aria-pressed="active === c" @click="active = c">{{ c }}<span v-if="counts" class="cnt">{{ howMany(c) }}</span></button>
             </div>
 
             <ul v-if="layout === 'rows'" class="rows">
@@ -57,9 +62,24 @@ const link = (p: ProjectCard) => (preview ? undefined : p.path)
             </ul>
 
             <div v-else :class="layout === 'carousel' ? 'car' : ''">
-                <ul ref="track" :class="[layout === 'carousel' ? 'track' : 'grid', { tinted }]">
+                <ul ref="track" :class="[layout === 'carousel' ? 'track' : 'grid', { tinted, outlined }]">
                     <li v-for="(p, i) in shown" :key="p.path + i">
-                        <component :is="link(p) ? 'a' : 'div'" :href="link(p)" class="card" :class="tinted && `tint-${i % 3}`">
+                        <!-- Outlined: picture inset, name, the category as a tinted chip, year, and a "View project" line -->
+                        <component :is="link(p) ? 'a' : 'div'" v-if="outlined" :href="link(p)" class="card ocard">
+                            <span class="card-img">
+                                <img v-if="p.cover" :src="p.cover" :alt="p.coverAlt" loading="lazy">
+                                <span v-else class="ph" aria-hidden="true" />
+                            </span>
+                            <span class="o-body">
+                                <b class="o-name">{{ p.title }}</b>
+                                <span class="o-meta">
+                                    <span v-if="p.category" class="blk-chip o-chip" :class="catTint(p.category)">{{ p.category }}</span>
+                                    <span v-if="p.year" class="o-year">{{ p.year }}</span>
+                                </span>
+                                <span class="o-view">View project →</span>
+                            </span>
+                        </component>
+                        <component :is="link(p) ? 'a' : 'div'" v-else :href="link(p)" class="card" :class="tinted && `tint-${i % 3}`">
                             <span class="card-img">
                                 <img v-if="p.cover" :src="p.cover" :alt="p.coverAlt" loading="lazy">
                                 <span v-else class="ph" aria-hidden="true" />
@@ -111,6 +131,24 @@ a.card:hover .card-img img { transform: scale(1.04); }
 .tinted .card-foot { padding: 16px 22px 20px; }
 .card-name { display: flex; flex-direction: column; gap: 4px; }
 .cat.small { font-size: 12px; }
+/* Outlined cards */
+.outlined .card { border-radius: calc(var(--site-card-radius) + 8px); }
+.outlined .card-img { aspect-ratio: 16 / 10; border: var(--site-card-border, 0); border-radius: var(--site-card-radius); margin: 10px 10px 0; }
+.o-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 20px; }
+.o-name { font-family: var(--site-heading-font); font-size: 24px; font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.02em); line-height: 1.1; }
+.o-meta { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.o-chip { font-size: 13px; padding: 3px 11px; }
+.o-year { color: var(--site-muted); font-family: var(--site-eyebrow-font, inherit); font-size: 13px; }
+.o-view { font-size: 14px; font-weight: 700; margin-top: auto; padding-top: 4px; }
+.small-btn { min-height: 44px; padding: 10px 18px; font-size: 15px; }
+.cnt { font-family: var(--site-eyebrow-font, inherit); font-size: 12px; margin-left: 8px; opacity: .75; }
+.chips-ol button { border: 1.5px solid var(--site-heading); min-height: 44px; }
+.chips-ol button.on { background: var(--site-dark); border-color: var(--site-dark); color: var(--site-on-dark); }
+.chips-ol button:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 3px; }
+.chips-ol button.blk-tint-1 { background: var(--site-tint-1, var(--site-bg)); }
+.chips-ol button.blk-tint-2 { background: var(--site-tint-2, var(--site-bg)); }
+.chips-ol button.blk-tint-3 { background: var(--site-tint-3, var(--site-bg)); }
+.chips-ol button.blk-tint-4 { background: var(--site-tint-4, var(--site-bg)); }
 .car { display: flex; flex-direction: column; gap: 16px; }
 .track { display: grid; gap: 24px; grid-auto-columns: minmax(min(280px, 85%), calc((100% - 48px) / 3)); grid-auto-flow: column; list-style: none; margin: 0; overflow-x: auto; padding: 0 0 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .track li { scroll-snap-align: start; }

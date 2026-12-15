@@ -118,6 +118,13 @@ export interface SiteTheme {
     mobileMenu?: 'plain' | 'tinted'
     /** Show the Closing section system page above the footer on every page without a form */
     closing?: boolean
+    /** Top of project pages: classic (cover beside the details) or strip (chip, big title, a strip of facts, buttons, then a wide cover) */
+    projectHeader?: 'classic' | 'strip'
+    /** "More like this": three other projects at the bottom of each project page */
+    projectMore?: boolean
+    /** A button on every project page, like "Want one like this?" (empty = none) */
+    projectAskLabel?: string
+    projectAskUrl?: string
 }
 
 /** main: solid buttons (and the header button) · outline: second buttons · light: buttons on dark or coloured backgrounds */

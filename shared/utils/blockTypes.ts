@@ -190,8 +190,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Showcase',
         name: 'Feature grid',
         desc: 'Features as cards with an icon each',
-        fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards'], ['tiles', 'Rounded cards, each icon on its own colour']), help: 'Colour icons take the main colour, the accent, a pale teal and white in turn.' }],
-        items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'rich', max: 450 }] },
+        fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards'], ['tiles', 'Rounded cards, each icon on its own colour'], ['tints', 'Tint cards, numbered instead of an icon']), help: 'Colour icons take the main colour, the accent, a pale teal and white in turn. Tint cards take your tints (Theme › Colours) and scroll sideways on phones.' }],
+        items: { label: 'Feature', max: 12, fields: [{ key: 'icon', label: 'Icon', kind: 'select', options: SHOWCASE_ICONS.map(i => ({ value: i.key, label: i.label })) }, { key: 'title', label: 'Name', kind: 'text', max: 80 }, { key: 'text', label: 'Description', kind: 'rich', max: 450 }, { ...tintField, help: 'For tint cards.' }] },
         defaults: { eyebrow: '', heading: 'Everything you need', intro: '', columns: '3', style: 'cards', items: [{ icon: 'bolt', title: 'Fast', text: 'A line about it.' }, { icon: 'heart', title: 'Friendly', text: 'A line about it.' }, { icon: 'shield', title: 'Safe', text: 'A line about it.' }] }
     },
     {
@@ -202,9 +202,9 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             eyebrow, heading, intro,
             { key: 'columns', label: 'Columns', kind: 'select', options: opts(['2', '2'], ['3', '3'], ['1', '1']) },
-            { key: 'style', label: 'Cards', kind: 'select', options: opts(['tinted', 'Soft colours, a different one per card'], ['plain', 'Light grey'], ['outline', 'Outlined']) }
+            { key: 'style', label: 'Cards', kind: 'select', options: opts(['tinted', 'Soft colours, a different one per card'], ['plain', 'Light grey'], ['outline', 'Outlined'], ['tints', 'Your tints, with a phone screenshot']), help: 'Your tints come from Theme › Colours. The small line under the name shows as a chip.' }
         ],
-        items: { label: 'App', max: 9, fields: storeItemFields },
+        items: { label: 'App', max: 9, fields: [...storeItemFields, { ...image('screenUrl', 'Phone screenshot (optional)'), help: 'For your tints style: shown in a phone frame, tilted a little.' }, alt('screenAlt'), { ...tintField, help: 'For your tints style.' }] },
         defaults: {
             eyebrow: '', heading: 'Our apps', intro: '', columns: '2', style: 'tinted',
             items: [
@@ -271,8 +271,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Text and images',
         name: 'Big statement',
         desc: 'One sentence, set large, to make a point',
-        fields: [eyebrow, { key: 'text', label: 'Statement', kind: 'textarea', max: 300 }, { key: 'byline', label: 'Who said it', kind: 'text', help: 'Optional.', max: 100 }],
-        defaults: { eyebrow: '', text: 'Good websites don’t need to be complicated. They need to work.', byline: '' }
+        fields: [eyebrow, { key: 'text', label: 'Statement', kind: 'textarea', max: 300 }, { key: 'byline', label: 'Who said it', kind: 'text', help: 'Optional.', max: 100 }, { key: 'style', label: 'Style', kind: 'select', options: opts(['plain', 'Plain, big words'], ['card', 'On a tinted card, label at the top']) }, { ...tintField, label: 'Card colour', showIf: { key: 'style', is: ['card'] } }],
+        defaults: { eyebrow: '', text: 'Good websites don’t need to be complicated. They need to work.', byline: '', style: 'plain', tint: '' }
     },
     {
         type: 'details',
@@ -293,13 +293,14 @@ export const BLOCK_TYPES: BlockType[] = [
         fields: [
             eyebrow, heading, intro,
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Grid of cards'], ['rows', 'Big rows, alternating sides'], ['carousel', 'Carousel']) },
-            { key: 'cards', label: 'Cards', kind: 'select', options: opts(['plain', 'White, category on the picture'], ['tinted', 'Very rounded, a soft colour behind each picture, category above the name']), help: 'For the grid and carousel. Soft colours take pale teal, yellow and lilac in turn.' },
+            { key: 'cards', label: 'Cards', kind: 'select', options: opts(['plain', 'White, category on the picture'], ['tinted', 'Very rounded, a soft colour behind each picture, category above the name'], ['outlined', 'Outlined, picture inset, category chip and year']), help: 'For the grid and carousel. Soft colours take pale teal, yellow and lilac in turn. Outlined colours each category with one of your tints (Theme › Colours).' },
             { key: 'filters', label: 'Category filters', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'counts', label: 'Numbers on the filters', kind: 'select', options: opts(['hide', 'Hide'], ['show', 'Show how many in each, like “Redesign 3”']) },
             { key: 'which', label: 'Which projects', kind: 'select', options: opts(['all', 'All'], ['featured', 'Only featured ones']) },
             { key: 'count', label: 'How many', kind: 'text', help: 'A number, or leave empty for all.', max: 3 },
             buttonLabel, buttonUrl
         ],
-        defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', cards: 'plain', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '' }
+        defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', cards: 'plain', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '', counts: 'hide' }
     },
     {
         type: 'portfolio',
@@ -327,17 +328,17 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Portfolio',
         name: 'Gallery',
         desc: 'Images in a grid; click one to see it large',
-        fields: [eyebrow, heading, columns, { key: 'shape', label: 'Image shape', kind: 'select', options: opts(['natural', 'As uploaded'], ['square', 'Square'], ['wide', 'Wide (16:10)'], ['phone', 'Tall (phone screenshots)']) }],
+        fields: [eyebrow, heading, columns, { key: 'shape', label: 'Image shape', kind: 'select', options: opts(['natural', 'As uploaded'], ['square', 'Square'], ['wide', 'Wide (16:10)'], ['phone', 'Tall (phone screenshots)'], ['phoneFrame', 'Phone screenshots in a phone frame']) }, { key: 'captions', label: 'Captions', kind: 'select', options: opts(['normal', 'Normal'], ['labels', 'Small capitals, in the labels font']) }],
         items: { label: 'Image', max: 40, fields: [image('url', 'Image'), alt('alt'), { key: 'caption', label: 'Caption', kind: 'text', max: 160 }] },
-        defaults: { eyebrow: '', heading: '', columns: '3', shape: 'natural', items: [] }
+        defaults: { eyebrow: '', heading: '', columns: '3', shape: 'natural', captions: 'normal', items: [] }
     },
     {
         type: 'beforeAfter',
         group: 'Portfolio',
         name: 'Before and after',
         desc: 'Drag a slider to compare two pictures',
-        fields: [eyebrow, heading, image('before', 'Before'), image('after', 'After'), { key: 'beforeLabel', label: 'Before label', kind: 'text', max: 30 }, { key: 'afterLabel', label: 'After label', kind: 'text', max: 30 }],
-        defaults: { eyebrow: '', heading: '', before: '', after: '', beforeLabel: 'Before', afterLabel: 'After' }
+        fields: [eyebrow, heading, image('before', 'Before'), image('after', 'After'), { key: 'beforeLabel', label: 'Before label', kind: 'text', max: 30 }, { key: 'afterLabel', label: 'After label', kind: 'text', max: 30 }, { key: 'labelStyle', label: 'Labels', kind: 'select', options: opts(['dark', 'Dark pills at the bottom'], ['chips', 'Tinted chips at the top']) }],
+        defaults: { eyebrow: '', heading: '', before: '', after: '', beforeLabel: 'Before', afterLabel: 'After', labelStyle: 'dark' }
     },
 
     // ── Show what you do ──
@@ -409,8 +410,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Show what you do',
         name: 'Logos and tools',
         desc: 'A strip of logos, or names as tags',
-        fields: [eyebrow, heading, { key: 'style', label: 'Show as', kind: 'select', options: opts(['tags', 'Name tags'], ['logos', 'Logos'], ['scroll', 'Logos scrolling past']) }],
-        items: { label: 'Logo or name', max: 30, fields: [{ key: 'name', label: 'Name', kind: 'text', max: 60 }, image('logo', 'Logo (optional)'), { key: 'url', label: 'Links to (optional)', kind: 'url', max: 500 }] },
+        fields: [eyebrow, heading, { key: 'style', label: 'Show as', kind: 'select', options: opts(['tags', 'Name tags'], ['logos', 'Logos'], ['scroll', 'Logos scrolling past'], ['tinted', 'Tinted tags in the labels font']) }],
+        items: { label: 'Logo or name', max: 30, fields: [{ key: 'name', label: 'Name', kind: 'text', max: 60 }, image('logo', 'Logo (optional)'), { key: 'url', label: 'Links to (optional)', kind: 'url', max: 500 }, { ...tintField, help: 'For tinted tags.' }] },
         defaults: { eyebrow: '', heading: 'What I use', style: 'tags', items: [{ name: 'Nuxt', logo: '', url: '' }, { name: 'Vue', logo: '', url: '' }, { name: 'GitHub', logo: '', url: '' }] }
     },
     {
@@ -429,9 +430,12 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Proof and people',
         name: 'Reviews',
         desc: 'Quotes from customers',
-        fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Cards'], ['feature', 'One big quote at a time'], ['stack', 'Stacked list'], ['slider', 'One at a time, centred, with arrows']) }],
-        items: { label: 'Review', max: 12, fields: [{ key: 'quote', label: 'What they said', kind: 'textarea', max: 1200 }, { key: 'name', label: 'Who said it', kind: 'text', max: 100 }, { key: 'role', label: 'Their role or company', kind: 'text', max: 100 }, image('photo', 'Photo (optional)')] },
-        defaults: { eyebrow: '', heading: 'What customers say', layout: 'grid', items: [{ quote: 'Paste a review from a happy customer here.', name: 'Their name', role: 'Where they’re from', photo: '' }] }
+        fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Cards'], ['feature', 'One big quote at a time'], ['stack', 'Stacked list'], ['slider', 'One at a time, centred, with arrows'], ['cards', 'Tinted cards (one review shows big)']), help: 'Tinted cards take your tints (Theme › Colours) and tilt a little when Theme › Tilted stickers is on.' },
+            { key: 'note', label: 'Words beside the review', kind: 'rich', max: 600, help: 'Optional, for tinted cards with one review.', showIf: { key: 'layout', is: ['cards'] } },
+            { ...buttonLabel, help: 'Optional, under the words beside the review.', showIf: { key: 'layout', is: ['cards'] } },
+            { ...buttonUrl, showIf: { key: 'layout', is: ['cards'] } }],
+        items: { label: 'Review', max: 12, fields: [{ key: 'quote', label: 'What they said', kind: 'textarea', max: 1200 }, { key: 'name', label: 'Who said it', kind: 'text', max: 100 }, { key: 'role', label: 'Their role or company', kind: 'text', max: 100 }, image('photo', 'Photo (optional)'), { ...tintField, help: 'For tinted cards.' }] },
+        defaults: { eyebrow: '', heading: 'What customers say', layout: 'grid', note: '', buttonLabel: '', buttonUrl: '', items: [{ quote: 'Paste a review from a happy customer here.', name: 'Their name', role: 'Where they’re from', photo: '' }] }
     },
     {
         type: 'team',

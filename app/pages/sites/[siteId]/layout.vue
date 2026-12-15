@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -195,6 +195,25 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     <p class="help">A call to action you write once, shown at the bottom of every page and project. Pages with a form (like Contact) leave it out.</p>
                     <p v-if="layout.closing && closingPage && saved.closing" class="help"><NuxtLink :to="`/sites/${siteId}/pages/${closingPage.id}`">Edit the closing section</NuxtLink></p>
                     <p v-else-if="layout.closing" class="help">Save to create it. It starts with a sample you can change in Pages › Closing section.</p>
+                </section>
+
+                <section class="panel box" aria-labelledby="pp-h">
+                    <h2 id="pp-h">Project pages</h2>
+                    <fieldset class="field">
+                        <legend class="lb">Top of each project</legend>
+                        <label class="check"><input v-model="layout.projectHeader" type="radio" value="classic" :disabled="!canEdit"> Classic: the cover beside the details and links</label>
+                        <label class="check"><input v-model="layout.projectHeader" type="radio" value="strip" :disabled="!canEdit"> Strip: category chip, big title, the details in a strip, buttons, then a wide cover</label>
+                    </fieldset>
+                    <label class="check"><input v-model="layout.projectMore" type="checkbox" :disabled="!canEdit"> Show “More like this” at the bottom: three other projects, the same category first</label>
+                    <div class="field">
+                        <label for="pp-l" class="lb">Button on every project (optional)</label>
+                        <input id="pp-l" v-model="layout.projectAskLabel" class="inp" type="text" maxlength="60" placeholder="Want one like this?" :disabled="!canEdit">
+                        <span class="help">For the strip layout. Leave empty for no button.</span>
+                    </div>
+                    <div v-if="layout.projectAskLabel" class="field">
+                        <label for="pp-u" class="lb">The button goes to</label>
+                        <input id="pp-u" v-model="layout.projectAskUrl" class="inp" type="text" maxlength="500" placeholder="/contact" :disabled="!canEdit">
+                    </div>
                 </section>
             </div>
 
