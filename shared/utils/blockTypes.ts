@@ -375,8 +375,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Show what you do',
         name: 'Services',
         desc: 'A grid of things you offer',
-        fields: [eyebrow, heading, intro, columns],
-        items: { label: 'Service', max: 12, fields: [{ key: 'title', label: 'Name', kind: 'text', max: 100 }, { key: 'text', label: 'Description', kind: 'rich', max: 600 }, image('icon', 'Icon or picture (optional)')] },
+        fields: [eyebrow, heading, intro, columns, { key: 'style', label: 'Style', kind: 'select', help: 'Tint cards are numbered, each in one of your tints (Theme › Colours), with a link at the bottom. On phones they scroll sideways.', options: opts(['plain', 'Plain cards'], ['tints', 'Tint cards, numbered, with a link']) }],
+        items: { label: 'Service', max: 12, fields: [{ key: 'title', label: 'Name', kind: 'text', max: 100 }, { key: 'text', label: 'Description', kind: 'rich', max: 600 }, image('icon', 'Icon or picture (optional)'), { ...tintField, help: 'For tint cards.' }, { key: 'linkLabel', label: 'Link text', kind: 'text', max: 40, help: 'For tint cards, like “Ask about this →”.' }, { key: 'url', label: 'Link goes to', kind: 'url', max: 500, help: 'For tint cards. The whole card links here.' }] },
         defaults: {
             eyebrow: '', heading: 'What we do', intro: '', columns: '3',
             items: [
@@ -391,8 +391,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Show what you do',
         name: 'Steps',
         desc: 'How you work, as numbered steps',
-        fields: [eyebrow, heading, intro],
-        items: { label: 'Step', max: 8, fields: [{ key: 'title', label: 'Step', kind: 'text', max: 100 }, { key: 'text', label: 'What happens', kind: 'rich', max: 600 }] },
+        fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', help: 'Ruled: a dark line across the top, small tinted number tags and thin lines between the steps.', options: opts(['plain', 'Big numbers'], ['ruled', 'Ruled, with number tags']) }],
+        items: { label: 'Step', max: 8, fields: [{ key: 'title', label: 'Step', kind: 'text', max: 100 }, { key: 'text', label: 'What happens', kind: 'rich', max: 600 }, { ...tintField, label: 'Number tag colour', help: 'For the ruled style.' }] },
         defaults: { eyebrow: 'How it works', heading: 'From first chat to launch', intro: '', items: [{ title: 'Chat', text: 'We talk about what you need.' }, { title: 'Build', text: 'I design and build it, showing you as I go.' }, { title: 'Launch', text: 'It goes live, and I’m here if you need a hand.' }] }
     },
     {

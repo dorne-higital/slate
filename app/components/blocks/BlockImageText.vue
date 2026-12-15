@@ -34,7 +34,7 @@ const style = computed(() => choice('imageText', 'imageStyle', props.imageStyle)
 .s-tilted { perspective: 1400px; }
 .s-tilted .pic { box-shadow: var(--site-shadow, 0 30px 60px rgb(0 0 0 / 18%)); object-fit: cover; object-position: top; transform: rotateY(-12deg) rotateX(4deg); }
 .img-right .s-tilted .pic { transform: rotateY(12deg) rotateX(4deg); }
-.s-round .pic { aspect-ratio: 1; border-radius: 50%; margin: 0 auto; max-width: 420px; }
+.s-round .pic { aspect-ratio: 1; border: var(--site-card-border, 0); border-radius: 50%; margin: 0 auto; max-width: 420px; }
 .placeholder { align-items: center; background: var(--site-surface); color: var(--site-muted); display: flex; font-size: 14px; justify-content: center; }
 .words { align-items: flex-start; display: flex; flex-direction: column; gap: 18px; }
 .words.right { align-items: flex-end; text-align: right; }

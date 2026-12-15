@@ -6,7 +6,7 @@ const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, 
 <template>
     <div v-if="eyebrow || heading || intro" class="blk-head" :class="{ centre }">
         <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
-        <component :is="tag ?? 'h2'" v-if="heading">{{ heading }}</component>
+        <component :is="tag ?? 'h2'" v-if="heading"><MarkText :text="heading" /></component>
         <RichText :text="intro" :full="false" class="blk-muted" />
     </div>
 </template>
