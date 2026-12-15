@@ -80,7 +80,8 @@ h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
     .card, .c-3 .card { padding: 26px; }
     h3 { font-size: 24px; }
     .icon { height: 60px; width: 60px; }
-    .s-tints .card.has-screen { min-height: 0; padding-bottom: 0; padding-right: 26px; }
-    .screen { display: block; margin: 4px auto -60px; position: static; transform: rotate(calc(var(--site-tilt, 0) * 4deg)); width: 56%; }
+    /* Phones: a small screenshot at the top right, beside the name */
+    .s-tints .card.has-screen { min-height: 0; padding-right: 118px; }
+    .screen { border-width: 4px; border-radius: 16px; right: 18px; top: 22px; width: 84px; }
 }
 </style>
