@@ -17,7 +17,7 @@ const details = computed(() => {
     return d.address.length || d.phone || d.email || d.hours.length ? d : null
 })
 // On a dark or coloured footer, use the light version of the logo if there is one
-const logo = computed(() => t.value.footerLogo || (t.value.footerColour !== 'page' && t.value.footerColour !== 'soft' && t.value.logoOnDark) || t.value.logo)
+const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value.footerColour) && t.value.logoOnDark) || t.value.logo)
 </script>
 
 <template>

@@ -165,3 +165,18 @@ describe('Tea Break theme options', () => {
         expect(themeFontsHref({})).not.toContain('Mono')
     })
 })
+
+describe('Tea Break site frame options', () => {
+    it('keeps the header strip words as short plain text', () => {
+        const t = cleanTheme({ headerStrip: true, headerStripLeft: '  Warrington, UK\n', headerStripRight: 'x'.repeat(120), headerStripDot: 'yes' })
+        expect(t.headerStrip).toBe(true)
+        expect(t.headerStripLeft).toBe('Warrington, UK')
+        expect(t.headerStripRight).toHaveLength(80)
+        expect(t).not.toHaveProperty('headerStripDot')
+    })
+    it('keeps the header and menu choices only as known values', () => {
+        expect(cleanTheme({ headerCurrent: 'marker', headerButton: 'dark', mobileMenu: 'tinted', closing: true })).toMatchObject({ headerCurrent: 'marker', headerButton: 'dark', mobileMenu: 'tinted', closing: true })
+        const bad = cleanTheme({ headerCurrent: 'glow', headerButton: 'pink', mobileMenu: 'fancy', closing: 'on' })
+        for (const k of ['headerCurrent', 'headerButton', 'mobileMenu', 'closing']) expect(bad).not.toHaveProperty(k)
+    })
+})

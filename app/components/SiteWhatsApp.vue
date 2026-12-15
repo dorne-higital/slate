@@ -19,7 +19,7 @@ const href = computed(() => `https://wa.me/${props.number}?text=${encodeURICompo
     background: #25d366;
     border-radius: 999px;
     bottom: 20px;
-    box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+    box-shadow: var(--site-card-ring, 0 6px 24px rgb(0 0 0 / 22%));
     color: #fff;
     display: inline-flex;
     font-family: var(--site-body-font);
@@ -33,7 +33,7 @@ const href = computed(() => `https://wa.me/${props.number}?text=${encodeURICompo
     transition: transform .15s ease, box-shadow .15s ease;
     z-index: 40;
 }
-.wa:hover { box-shadow: 0 10px 30px rgb(0 0 0 / 28%); transform: translateY(-2px); }
+.wa:hover { box-shadow: var(--site-card-ring, 0 10px 30px rgb(0 0 0 / 28%)); filter: var(--site-hover-filter, none); transform: var(--site-hover-move, translateY(-2px)); }
 .wa:focus-visible { outline: 3px solid #128c7e; outline-offset: 3px; }
 @media (max-width: 560px) {
     .wa { bottom: 16px; padding: 14px; right: 16px; }

@@ -115,8 +115,8 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Headers and banners',
         name: 'Call to action',
         desc: 'A band that asks people to get in touch',
-        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right'], ['colourCard', 'Main colour card, button on the right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl],
-        defaults: { style: 'band', eyebrow: '', heading: 'Ready to start?', text: '', buttonLabel: 'Get in touch', buttonUrl: '' }
+        fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right'], ['colourCard', 'Main colour card, button on the right'], ['split', 'Dark band, big heading left, buttons right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl, button2Label, button2Url],
+        defaults: { style: 'band', eyebrow: '', heading: 'Ready to start?', text: '', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '' }
     },
     {
         type: 'marquee',

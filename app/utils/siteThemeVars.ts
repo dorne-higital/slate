@@ -114,7 +114,7 @@ function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, text: string
         // Tints a section can pick for its highlighter (Section › Highlighter colour)
         t.tints.forEach((tint, i) => (v[`--site-mark-t${i + 1}`] = tint))
     }
-    if (t.cardStyle === 'outlined') Object.assign(v, { '--site-card-border': `2px solid ${c.heading}`, '--site-card-ring': `inset 0 0 0 2px ${c.heading}`, '--site-shadow': 'none', '--site-hover-move': 'none', '--site-hover-filter': 'brightness(.95)' })
+    if (t.cardStyle === 'outlined') Object.assign(v, { '--site-card-border': `2px solid ${c.heading}`, '--site-card-ring': `inset 0 0 0 2px ${c.heading}`, '--site-shadow': 'none', '--site-hover-move': 'none', '--site-hover-filter': 'brightness(.95)', '--site-panel-radius': 'calc(var(--site-card-radius) + 8px)', '--site-panel-btn-border': c.heading, '--site-panel-tap': '44px' })
     if (t.buttonBorder === 'ink') v['--btn-ring'] = `inset 0 0 0 2px ${c.heading}`
     if (t.tilt === 'playful') v['--site-tilt'] = '1'
     if (t.width === 'wide') Object.assign(v, { '--site-width': '1240px', '--site-gutter': '40px', '--site-gutter-phone': '18px' })

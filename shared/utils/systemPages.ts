@@ -9,6 +9,8 @@ export interface SystemPageInfo {
     title: string
     desc: string
     blocks: () => Block[]
+    /** Only made when the site switches it on (so other sites' page lists don't change) */
+    optional?: boolean
 }
 
 export const SYSTEM_PAGES: SystemPageInfo[] = [
@@ -46,6 +48,25 @@ export const SYSTEM_PAGES: SystemPageInfo[] = [
                 buttonUrl: ''
             })
             return [hero]
+        }
+    },
+    {
+        key: 'closing',
+        path: '/_closing',
+        title: 'Closing section',
+        desc: 'Shown above the footer on every page and project, except pages with a form. Switch it on or off in Layout.',
+        optional: true,
+        blocks: () => {
+            const cta = newBlock('cta')
+            Object.assign(cta.props, {
+                style: 'split',
+                eyebrow: 'Got something in mind?',
+                heading: 'Let’s talk about it',
+                text: 'Tell us what you need and we’ll get back to you.',
+                buttonLabel: 'Get in touch',
+                buttonUrl: '/contact'
+            })
+            return [cta]
         }
     }
 ]

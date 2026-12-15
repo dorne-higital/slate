@@ -71,7 +71,15 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     buttonBorder: 'none',
     tilt: 'none',
     width: 'normal',
-    sectionSpace: 'normal'
+    sectionSpace: 'normal',
+    headerStrip: false,
+    headerStripLeft: '',
+    headerStripRight: '',
+    headerStripDot: false,
+    headerCurrent: 'none',
+    headerButton: 'main',
+    mobileMenu: 'plain',
+    closing: false
 }
 
 export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
@@ -125,7 +133,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('footerStyle', ['simple', 'columns', 'details'])
     pick('headerColour', COLOUR_CHOICES)
     pick('footerColour', COLOUR_CHOICES)
-    for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
+    for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails', 'headerStrip', 'headerStripDot', 'closing'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
     // Images: our own media addresses or https only (safeUrl also refuses javascript: etc.)
     for (const key of ['logo', 'logoOnDark', 'footerLogo', 'favicon'] as const) {
         if (typeof t[key] === 'string') {
@@ -143,6 +151,12 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('tilt', ['none', 'playful'])
     pick('width', ['normal', 'wide'])
     pick('sectionSpace', ['normal', 'roomy'])
+    pick('headerCurrent', ['none', 'marker'])
+    pick('headerButton', ['main', 'dark'])
+    pick('mobileMenu', ['plain', 'tinted'])
+    for (const key of ['headerStripLeft', 'headerStripRight'] as const) {
+        if (typeof t[key] === 'string') out[key] = t[key].replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80)
+    }
     if (typeof t.logoHeight === 'number' && t.logoHeight >= 20 && t.logoHeight <= 96) out.logoHeight = Math.round(t.logoHeight)
     return out
 }
@@ -187,6 +201,17 @@ function luminance(hex: string): number {
 export function contrastRatio(a: string, b: string): number {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/** Whether a header or footer colour is dark enough to need the light logo. Pale tints count as light. */
+export function isDarkChoice(theme: SiteTheme | null | undefined, choice: ThemeColourChoice): boolean {
+    const t = { ...DEFAULT_THEME, ...theme }
+    if (choice === 'page' || choice === 'soft') return false
+    if (choice.startsWith('tint')) {
+        const tint = t.tints[Number(choice.slice(4)) - 1]
+        return !!tint && readableOn(tint) === '#FFFFFF'
+    }
+    return true
 }
 
 /** Words on the main colour: worked out from it (auto), the Dark colour, or white. */

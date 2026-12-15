@@ -52,5 +52,6 @@ provide('sitePortfolio', computed(() => data.value?.portfolio ?? []))
     <SiteShell v-if="data" :site="data.site" :menus="data.menus">
         <ProjectHeader v-if="data.page.project" :title="data.page.title" :project="data.page.project" :path="data.page.path" />
         <BlockRenderer :blocks="data.page.blocks" />
+        <BlockRenderer v-if="data.closing?.length" :blocks="data.closing" />
     </SiteShell>
 </template>

@@ -104,6 +104,20 @@ export interface SiteTheme {
     width?: 'normal' | 'wide'
     /** Space between sections: normal (72px) or more (96px) */
     sectionSpace?: 'normal' | 'roomy'
+    /** A thin strip of small text above the header, e.g. "Warrington, UK" and "Replies usually the same day" */
+    headerStrip?: boolean
+    headerStripLeft?: string
+    headerStripRight?: string
+    /** A dot in the main colour before the right-hand text */
+    headerStripDot?: boolean
+    /** The current page's menu link: underlined (none) or marked with the highlighter */
+    headerCurrent?: 'none' | 'marker'
+    /** The header button in the main colour (as before) or the dark colour */
+    headerButton?: 'main' | 'dark'
+    /** Phone menu: plain links, or links as coloured blocks on a dark panel (uses the tints) */
+    mobileMenu?: 'plain' | 'tinted'
+    /** Show the Closing section system page above the footer on every page without a form */
+    closing?: boolean
 }
 
 /** main: solid buttons (and the header button) · outline: second buttons · light: buttons on dark or coloured backgrounds */

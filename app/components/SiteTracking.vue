@@ -77,9 +77,11 @@ useHead(() => {
 .consent {
     align-items: center;
     background: var(--site-bg);
-    border-radius: 10px;
+    /* Outlined cards (Theme): a dark outline and rounder corners instead of the shadow */
+    border: var(--site-card-border, 0);
+    border-radius: var(--site-panel-radius, 10px);
     bottom: 16px;
-    box-shadow: 0 8px 32px rgb(0 0 0 / 18%);
+    box-shadow: var(--site-shadow, 0 8px 32px rgb(0 0 0 / 18%));
     color: var(--site-text);
     display: flex;
     flex-wrap: wrap;
@@ -93,6 +95,7 @@ useHead(() => {
 }
 .consent p { flex: 1 1 260px; font-size: 15px; line-height: 1.5; margin: 0; }
 .consent-actions { display: flex; gap: 8px; }
-.c-btn { background: transparent; border: 1.5px solid currentcolor; border-radius: var(--site-radius); color: var(--site-heading); cursor: pointer; font: inherit; font-weight: 700; padding: 9px 16px; }
-.c-btn.primary { background: var(--site-primary); border-color: var(--site-primary); color: var(--site-primary-text); }
+.c-btn { background: transparent; border: 1.5px solid currentcolor; border-radius: var(--site-radius); color: var(--site-heading); cursor: pointer; font: inherit; font-weight: 700; min-height: var(--site-panel-tap, 0); padding: 9px 16px; }
+.c-btn.primary { background: var(--site-primary); border-color: var(--site-panel-btn-border, var(--site-primary)); color: var(--site-primary-text); }
+.c-btn:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 3px; }
 </style>

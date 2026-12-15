@@ -27,8 +27,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 // Previews (editor, Layout) show the solid header: there's no real first section behind it there
 const clear = computed(() => overlay.value && !props.preview && !scrolled.value && !open.value)
 // On a dark or coloured header (or light text over the first section), use the light version of the logo if there is one
-const onDark = computed(() => clear.value ? t.value.headerOverlayText === 'light' : t.value.headerColour !== 'page' && t.value.headerColour !== 'soft')
+const onDark = computed(() => clear.value ? t.value.headerOverlayText === 'light' : isDarkChoice(t.value, t.value.headerColour))
 const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo)
+// Layout › Header strip: small words above the header (the left ones are left out on phones)
+const strip = computed(() => t.value.headerStrip && !!(t.value.headerStripLeft || t.value.headerStripRight))
+// Layout › Mark the current page: a project page (/work/x) marks Work too
+const route = useRoute()
+function isCurrent(url: string) {
+    if (t.value.headerCurrent !== 'marker' || props.preview || !isInternal(url) || url === '/' || url.includes('#')) return false
+    const base = url.replace(/\/$/, '')
+    return route.path === base || route.path.startsWith(`${base}/`)
+}
 
 // The phone menu covers the screen: stop the page scrolling behind it, close on Esc or when the window gets wide
 function onKey(e: KeyboardEvent) {
@@ -59,7 +68,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <header class="sh" :class="[`style-${t.headerStyle}`, { pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
+    <header class="sh" :class="[`style-${t.headerStyle}`, {
+        'cur-marker': t.headerCurrent === 'marker', 'hb-dark': t.headerButton === 'dark', 'mm-tinted': t.mobileMenu === 'tinted', 'has-strip': strip, 'ink-line': t.cardStyle === 'outlined', pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
+        <div v-if="strip" class="sh-strip">
+            <div class="sh-strip-in">
+                <span v-if="t.headerStripLeft" class="sh-strip-l">{{ t.headerStripLeft }}</span>
+                <span v-if="t.headerStripRight" class="sh-strip-r"><i v-if="t.headerStripDot" class="sh-dot" aria-hidden="true" />{{ t.headerStripRight }}</span>
+            </div>
+        </div>
         <div class="sh-bar">
             <component :is="preview ? 'span' : nuxtLink" to="/" class="sh-name" :aria-label="logo ? name : undefined">
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
@@ -71,7 +87,7 @@ onBeforeUnmount(() => {
             <nav v-if="!compact" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
                 <div v-for="item in links" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
-                    <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button }" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
+                    <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button, 'is-current': isCurrent(item.url) }" :aria-current="isCurrent(item.url) ? 'page' : undefined" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
                     <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
                     <div v-if="item.children.length" class="sh-sub">
                         <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>
@@ -128,6 +144,20 @@ onBeforeUnmount(() => {
 .sh-link.btn { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .sh-link.btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
 .sh-link:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+/* Layout › Button outline (Theme) reaches the header button too; nothing shows without it */
+.sh-link.btn { box-shadow: var(--btn-ring, 0 0 #0000); }
+.sh-link.btn:hover { box-shadow: var(--btn-ring, 0 0 #0000), var(--btn-hover-shadow, 0 0 #0000); }
+/* Layout › Header button: the dark colour, turning to the main colour when pointed at */
+.hb-dark { --btn-bg: var(--site-dark); --btn-text: var(--site-on-dark); --btn-hover-bg: var(--site-primary); --btn-hover-text: var(--site-primary-text); }
+/* Layout › Mark the current page: the highlighter swipe behind the link (the theme's marker, else the first tint, else the accent) */
+.cur-marker .sh-link.is-current:not(.btn), .cur-marker .sh-link.router-link-exact-active:not(.btn) { background: linear-gradient(100deg, transparent 0 3%, var(--site-mark, var(--site-tint-1, var(--site-accent))) 3% 97%, transparent 97%) 0 70% / 100% 60% no-repeat; color: inherit; text-decoration: none; }
+/* Outlined cards (Theme): the header's bottom line is a firm dark one, if it has one */
+.sh.ink-line:not(.no-line):not(.clear) { border-bottom: 2px solid var(--site-heading); }
+/* Header strip: small capitals in the labels font, a line underneath */
+.sh-strip { border-bottom: 1px solid color-mix(in srgb, currentcolor 18%, transparent); font-family: var(--site-eyebrow-font, var(--site-body-font)); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.sh-strip-in { display: flex; gap: 16px; justify-content: space-between; margin: 0 auto; max-width: var(--site-width, 1120px); opacity: .8; padding: 10px var(--site-gutter, 24px); }
+.sh-strip-r { margin-left: auto; }
+.sh-dot { background: var(--site-primary); border-radius: 50%; display: inline-block; height: 8px; margin-right: 8px; vertical-align: 1px; width: 8px; }
 @media (prefers-reduced-motion: reduce) { .sh-link.btn { transition: none; } .sh-link.btn:hover { transform: none; } }
 .drop > .sh-link::after { content: ' ▾'; font-size: 11px; }
 .sh-sub { background: var(--site-bg); border-radius: 8px; box-shadow: var(--site-card-ring, 0 8px 24px rgb(0 0 0 / 12%)); color: var(--site-heading); display: none; flex-direction: column; left: -12px; min-width: 200px; padding: 8px; position: absolute; top: 100%; z-index: 10; }
@@ -204,5 +234,25 @@ onBeforeUnmount(() => {
     .sh-end .sh-soc :deep(.soc-link) { height: 48px; width: 48px; }
     .sh-end .sh-soc :deep(svg) { height: 24px; width: 24px; }
     @media (prefers-reduced-motion: reduce) { .sh-nav, .sh-nav.open { transform: none; transition: none; } }
+    /* Header strip on phones: just the right-hand words, and the menu panel starts below it */
+    .sh-strip-l { display: none; }
+    .sh-strip-r { margin-left: 0; }
+    .has-strip { --sh-strip-h: 35px; }
+    .has-strip .sh-nav, .has-strip.pill .sh-nav { padding-top: calc(88px + var(--sh-strip-h)); }
+    /* Layout › Phone menu › Coloured blocks: a dark panel under the header bar, each link a block in the next tint
+       (the soft colour if there are no tints), and the button a full-width pill in the main colour */
+    /* The panel sits behind the header bar, so its top keeps the header colour and the dark starts below the bar */
+    .mm-tinted .sh-nav, .mm-tinted.pill .sh-nav { background: linear-gradient(var(--site-header-bg, var(--site-bg)) 0 calc(72px + var(--sh-strip-h, 0px)), var(--site-dark) 0); color: var(--site-on-dark); gap: 8px; padding-left: 18px; padding-right: 18px; }
+    .mm-tinted.menu-open .sh-strip { position: relative; z-index: 3; }
+    .mm-tinted .sh-nav > .sh-item { border: 0; }
+    .mm-tinted .sh-nav > .sh-item > .sh-link:not(.btn), .mm-tinted.pill .sh-nav > .sh-item > .sh-link:not(.btn) { background: var(--site-tint-1, var(--site-surface)); border-radius: 16px; color: var(--site-tint-1-heading, var(--site-heading)); font-weight: var(--site-heading-weight, 800); line-height: 1.1; padding: 14px 18px; text-decoration: none; }
+    .mm-tinted .sh-nav > .sh-item:nth-child(4n+2) > .sh-link:not(.btn) { background: var(--site-tint-2, var(--site-surface)); color: var(--site-tint-2-heading, var(--site-heading)); }
+    .mm-tinted .sh-nav > .sh-item:nth-child(4n+3) > .sh-link:not(.btn) { background: var(--site-tint-3, var(--site-surface)); color: var(--site-tint-3-heading, var(--site-heading)); }
+    .mm-tinted .sh-nav > .sh-item:nth-child(4n+4) > .sh-link:not(.btn) { background: var(--site-tint-4, var(--site-surface)); color: var(--site-tint-4-heading, var(--site-heading)); }
+    .mm-tinted .sh-nav > .sh-item > .sh-link:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 3px; }
+    .mm-tinted .sh-sub { padding-top: 8px; }
+    .mm-tinted .sh-sublink { color: var(--site-on-dark); }
+    .mm-tinted .sh-end { padding-top: 16px; }
+    .mm-tinted .sh-end .sh-link.btn { --btn-bg: var(--site-primary); --btn-text: var(--site-primary-text); --btn-hover-bg: var(--site-primary); --btn-hover-text: var(--site-primary-text); border-radius: 999px; }
 }
 </style>

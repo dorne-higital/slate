@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -36,9 +36,14 @@ const colourChoices = computed(() => {
         { key: 'soft', name: 'Soft', colour: t.soft },
         { key: 'dark', name: 'Dark', colour: t.dark },
         { key: 'primary', name: 'Main', colour: t.primary },
-        { key: 'accent', name: 'Accent', colour: t.accent }
-    ] as const
+        { key: 'accent', name: 'Accent', colour: t.accent },
+        // Extra colours from Theme, as far as there are any
+        ...t.tints.map((colour, i) => ({ key: `tint${i + 1}` as ThemeColourChoice, name: `Tint ${i + 1}`, colour }))
+    ] as { key: ThemeColourChoice, name: string, colour: string }[]
 })
+// The Closing section's page, to link to its editor once it exists
+const { data: pageList, refresh: refreshPages } = await useAsyncData(`layout-pages-${siteId}`, () => fetcher<PageListItem[]>(`/api/sites/${siteId}/pages`, { query: { projects: '1' } }).catch(() => []))
+const closingPage = computed(() => pageList.value?.find(p => p.path === '/_closing'))
 const footerStyles = [
     { key: 'simple', name: 'Simple', desc: 'Your links in a single row' },
     { key: 'columns', name: 'Columns', desc: 'Each top-level footer link heads a column of the links nested under it in Menus' },
@@ -52,7 +57,7 @@ async function save() {
         saved.value = pickLayout({ ...DEFAULT_THEME, ...res })
         layout.value = { ...saved.value }
         status.value = 'saved'
-        await refreshSite()
+        await Promise.all([refreshSite(), refreshPages()])
     } catch {
         status.value = 'error'
     }
@@ -120,6 +125,38 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     <p v-if="layout.headerGlass && !layout.headerSticky" class="help">Glass shows best with the header kept at the top while scrolling.</p>
                     <label class="check"><input v-model="layout.headerSocials" type="checkbox" :disabled="!canEdit"> Show social media icons in the header</label>
                     <p v-if="layout.headerSocials && !hasSocials" class="help">Add your social links in <NuxtLink :to="`/sites/${siteId}/settings`">Settings</NuxtLink> first.</p>
+                    <label class="check"><input v-model="layout.headerCurrent" type="checkbox" true-value="marker" false-value="none" :disabled="!canEdit"> Mark the page you’re on with a highlighter swipe</label>
+                    <div class="field">
+                        <span class="lb">Header button colour</span>
+                        <div class="swatches" role="radiogroup" aria-label="Header button colour">
+                            <button type="button" role="radio" class="sw" :class="{ on: layout.headerButton !== 'dark' }" :aria-checked="layout.headerButton !== 'dark'" :disabled="!canEdit" @click="layout.headerButton = 'main'"><i :style="{ background: full.primary }" />Main colour</button>
+                            <button type="button" role="radio" class="sw" :class="{ on: layout.headerButton === 'dark' }" :aria-checked="layout.headerButton === 'dark'" :disabled="!canEdit" @click="layout.headerButton = 'dark'"><i :style="{ background: full.dark }" />Dark</button>
+                        </div>
+                        <span class="help">For a button you’ve added to the header in Menus, like “Get in touch”.</span>
+                    </div>
+                    <fieldset class="field modes">
+                        <legend class="lb">Menu on phones</legend>
+                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="plain" :disabled="!canEdit"> Plain: big links on the header colour</label>
+                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="tinted" :disabled="!canEdit"> Coloured blocks: each link a block in one of your tints, on a dark panel</label>
+                    </fieldset>
+                    <p v-if="layout.mobileMenu === 'tinted' && !full.tints.length" class="help">Add tints in <NuxtLink :to="`/sites/${siteId}/theme`">Theme › Colours</NuxtLink>. Until then the blocks use your Soft colour.</p>
+                </section>
+
+                <section class="panel box" aria-labelledby="st-h">
+                    <h2 id="st-h">Strip above the header</h2>
+                    <label class="check"><input v-model="layout.headerStrip" type="checkbox" :disabled="!canEdit"> Show a thin strip of small text above the header</label>
+                    <template v-if="layout.headerStrip">
+                        <div class="field">
+                            <label for="st-l" class="lb">Left-hand words</label>
+                            <input id="st-l" v-model="layout.headerStripLeft" class="inp" type="text" maxlength="80" placeholder="Warrington, UK — Independent web developer" :disabled="!canEdit">
+                            <span class="help">Left out on phones, where there’s only room for one side.</span>
+                        </div>
+                        <div class="field">
+                            <label for="st-r" class="lb">Right-hand words</label>
+                            <input id="st-r" v-model="layout.headerStripRight" class="inp" type="text" maxlength="80" placeholder="Replies usually the same day" :disabled="!canEdit">
+                        </div>
+                        <label class="check"><input v-model="layout.headerStripDot" type="checkbox" :disabled="!canEdit"> A dot in your main colour before the right-hand words</label>
+                    </template>
                 </section>
 
                 <section class="panel box" aria-labelledby="fs-h">
@@ -142,7 +179,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         <span class="lb">Footer logo</span>
                         <div class="img-row">
                             <img v-if="layout.footerLogo" :src="layout.footerLogo" alt="" class="logo-prev" :style="{ background: colourChoices.find(c => c.key === layout.footerColour)?.colour }">
-                            <span v-else class="muted">{{ full.logo ? (full.logoOnDark && layout.footerColour !== 'page' && layout.footerColour !== 'soft' ? 'Using your logo for dark backgrounds (from Theme).' : 'Using your main logo (from Theme).') : 'No logo: your site name shows.' }}</span>
+                            <span v-else class="muted">{{ full.logo ? (full.logoOnDark && isDarkChoice(theme, layout.footerColour) ? 'Using your logo for dark backgrounds (from Theme).' : 'Using your main logo (from Theme).') : 'No logo: your site name shows.' }}</span>
                             <MediaPicker v-if="canEdit" :site-id="siteId" @pick="layout.footerLogo = $event.url" />
                             <button v-if="layout.footerLogo && canEdit" class="btn btn-plain btn-sm" type="button" @click="layout.footerLogo = ''">Use the Theme logo</button>
                         </div>
@@ -150,6 +187,14 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     </div>
                     <label class="check"><input v-model="layout.footerDetails" type="checkbox" :disabled="!canEdit"> Show your address, phone, email and opening hours</label>
                     <p class="help">They come from <NuxtLink :to="`/sites/${siteId}/settings`">Settings › Business details</NuxtLink>. Social icons show in the footer whenever you’ve added links there too.</p>
+                </section>
+
+                <section class="panel box" aria-labelledby="cl-h">
+                    <h2 id="cl-h">Closing section</h2>
+                    <label class="check"><input v-model="layout.closing" type="checkbox" :disabled="!canEdit"> Show a closing section above the footer on every page</label>
+                    <p class="help">A call to action you write once, shown at the bottom of every page and project. Pages with a form (like Contact) leave it out.</p>
+                    <p v-if="layout.closing && closingPage && saved.closing" class="help"><NuxtLink :to="`/sites/${siteId}/pages/${closingPage.id}`">Edit the closing section</NuxtLink></p>
+                    <p v-else-if="layout.closing" class="help">Save to create it. It starts with a sample you can change in Pages › Closing section.</p>
                 </section>
             </div>
 
@@ -202,4 +247,5 @@ h2 { font-size: 17px; margin: 0; }
 .logo-prev { border-radius: 4px; height: 40px; max-width: 200px; object-fit: contain; padding: 6px; }
 .modes { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .modes legend { margin-bottom: 6px; padding: 0; }
+.inp { font-size: 15px; height: 42px; }
 </style>

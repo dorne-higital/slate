@@ -31,22 +31,26 @@ export default defineEventHandler(async (event) => {
     const notFound = !found
     const offline = !!offlinePage
 
-    // The forms this page's Form blocks use
     const blocks = page.publishedBlocks ?? []
-    const formIds = [...new Set(blocks.filter(b => b.type === 'form').map(b => String(b.props.formId ?? '')).filter(isUuid))]
+    // Layout › Closing section: above the footer on ordinary pages and projects, but not on system pages or
+    // pages that already hold a form (like Contact)
+    const closing = page.kind !== 'system' && !blocks.some(b => b.type === 'form') ? await closingBlocks(site) : []
+    // The forms this page's Form blocks use
+    const all = [...blocks, ...closing]
+    const formIds = [...new Set(all.filter(b => b.type === 'form').map(b => String(b.props.formId ?? '')).filter(isUuid))]
     const formRows = formIds.length
         ? await useDb().select().from(schema.forms).where(and(eq(schema.forms.siteId, site.id), inArray(schema.forms.id, formIds)))
         : []
 
     // Latest posts blocks need the newest posts
-    const postsWanted = Math.max(0, ...blocks.filter(b => b.type === 'latestPosts').map(b => Math.min(12, Number.parseInt(String(b.props.count ?? '3')) || 3)))
+    const postsWanted = Math.max(0, ...all.filter(b => b.type === 'latestPosts').map(b => Math.min(12, Number.parseInt(String(b.props.count ?? '3')) || 3)))
     const posts = postsWanted ? await livePosts(site.id, { limit: postsWanted }) : []
     // Projects blocks need the project cards
-    const projects = blocks.some(b => b.type === 'projects') ? await liveProjectCards(site.id) : []
+    const projects = all.some(b => b.type === 'projects') ? await liveProjectCards(site.id) : []
     // Menu blocks need the site's food and drink menus
-    const foodMenus = blocks.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
+    const foodMenus = all.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
     // Portfolio blocks need the starred and categorised pictures
-    const portfolio = blocks.some(b => b.type === 'portfolio') ? await portfolioLibrary(site.id) : []
+    const portfolio = all.some(b => b.type === 'portfolio') ? await portfolioLibrary(site.id) : []
 
     setResponseHeader(event, 'cache-control', 'public, max-age=30, stale-while-revalidate=300')
     return {
@@ -68,7 +72,8 @@ export default defineEventHandler(async (event) => {
             kind: page.kind,
             project: page.kind === 'project' ? { ...cleanProjectMeta({}), ...(page.project ?? {}) } : null,
             blocks
-        }
+        },
+        closing
     }
 })
 
