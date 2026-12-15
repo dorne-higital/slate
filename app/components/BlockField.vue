@@ -14,6 +14,40 @@ const props = defineProps<{
 const emit = defineEmits<{ input: [value: string], pick: [item: MediaItem] }>()
 const val = computed(() => String(props.value ?? (props.field.kind === 'select' ? props.field.options?.[0]?.value ?? '' : '')))
 const read = (e: Event) => (e.target as HTMLInputElement).value
+// Highlight button on heading fields, only when the site's theme has the highlighter on
+const theme = inject<Ref<SiteTheme>>('siteTheme', ref({}))
+const canMark = computed(() => props.field.kind === 'text' && (props.field.mark || props.field.key === 'heading') && theme.value.highlight === 'marker')
+const input = ref<HTMLInputElement | null>(null)
+/** Wraps the selected words in ==…== (or takes the marks off if they're already highlighted) */
+function highlight() {
+    const el = input.value
+    if (!el) return
+    const s = el.selectionStart ?? 0
+    const e = el.selectionEnd ?? 0
+    const v = el.value
+    let next: string
+    let from = s
+    let to = e
+    if (v.slice(s - 2, s) === '==' && v.slice(e, e + 2) === '==') {
+        next = v.slice(0, s - 2) + v.slice(s, e) + v.slice(e + 2)
+        from = s - 2
+        to = e - 2
+    }
+    else {
+        // Leave spaces outside the marks, or they won't count as a highlight
+        while (from < to && v[from] === ' ') from++
+        while (to > from && v[to - 1] === ' ') to--
+        if (from === to) return
+        next = `${v.slice(0, from)}==${v.slice(from, to)}==${v.slice(to)}`
+        from += 2
+        to += 2
+    }
+    emit('input', next)
+    nextTick(() => {
+        el.focus()
+        el.setSelectionRange(from, to)
+    })
+}
 // Menu blocks pick one of the site's food menus; Portfolio blocks one of its picture categories (both provided by the editor)
 const foodMenus = inject<Ref<FoodMenu[]>>('siteFoodMenus', ref([]))
 const library = inject<Ref<PortfolioImage[]>>('sitePortfolio', ref([]))
@@ -53,7 +87,12 @@ const categories = computed(() => {
             <NuxtLink v-if="siteId" class="help" :to="`/sites/${siteId}/media`">Put pictures in categories in Media</NuxtLink>
         </template>
         <template v-else>
-            <input :id="id" class="inp" type="text" :value="val" :list="field.kind === 'url' ? `${id}-pages` : undefined" @input="emit('input', read($event))">
+            <span v-if="canMark" class="mark-row">
+                <input :id="id" ref="input" class="inp" type="text" :value="val" @input="emit('input', read($event))">
+                <button class="btn btn-ghost btn-sm mark-btn" type="button" :aria-describedby="`${id}-mark-help`" @mousedown.prevent @click="highlight">Highlight</button>
+            </span>
+            <span v-if="canMark" :id="`${id}-mark-help`" class="help">Select words and press Highlight. They show with a marker swipe, as set in Theme.</span>
+            <input v-else :id="id" class="inp" type="text" :value="val" :list="field.kind === 'url' ? `${id}-pages` : undefined" @input="emit('input', read($event))">
             <datalist v-if="field.kind === 'url'" :id="`${id}-pages`">
                 <option v-for="p in pages" :key="p.path" :value="p.path">{{ p.title }}</option>
             </datalist>
@@ -71,6 +110,9 @@ const categories = computed(() => {
 .field label { font-size: 14px; }
 .inp { font-size: 15px; height: 42px; }
 textarea.inp { height: auto; line-height: 1.5; min-height: 84px; padding: 10px 12px; resize: vertical; }
+.mark-row { display: flex; gap: 8px; }
+.mark-row .inp { flex: 1; min-width: 0; }
+.mark-btn { flex: none; min-height: 42px; }
 .img-row { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .img-thumb { border-radius: 4px; height: 40px; object-fit: cover; width: 56px; }
 </style>

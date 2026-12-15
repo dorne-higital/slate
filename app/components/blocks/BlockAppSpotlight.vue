@@ -26,7 +26,7 @@ const pointCols = computed(() => Math.min(Math.max(points.value.length, 1), 4))
                     <img v-if="iconUrl" class="icon" :src="iconUrl" alt="" loading="lazy">
                     <span v-else-if="preview" class="icon empty" aria-hidden="true">Icon</span>
                     <div class="words">
-                        <h2 v-if="heading">{{ heading }}</h2>
+                        <h2 v-if="heading"><MarkText :text="heading" /></h2>
                         <RichText :text="text" :full="false" class="blk-muted" />
                     </div>
                 </div>

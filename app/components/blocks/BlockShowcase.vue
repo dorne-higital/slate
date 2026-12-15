@@ -20,9 +20,9 @@ const stars = computed(() => {
             <div class="words">
                 <div v-if="logoUrl || eyebrow" class="top">
                     <img v-if="logoUrl" :src="logoUrl" alt="" class="logo">
-                    <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
+                    <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
                 </div>
-                <h1>{{ heading }}</h1>
+                <h1><MarkText :text="heading" /></h1>
                 <RichText :text="text" :full="false" class="blk-muted lead" />
                 <ShowcaseButtons
                     :kind="buttonStyle" :button-label="buttonLabel" :button-url="buttonUrl" :button2-label="button2Label" :button2-url="button2Url"

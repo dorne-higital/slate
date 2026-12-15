@@ -12,8 +12,8 @@ const frame = computed(() => choice('showcaseCta', 'frame', props.frame))
         <div class="blk-inner">
             <div class="cta-panel" :class="[`f-${frame}`, { 'has-pic': imageUrl }]">
                 <div class="words">
-                    <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-                    <h2>{{ heading }}</h2>
+                    <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+                    <h2><MarkText :text="heading" /></h2>
                     <RichText :text="text" :full="false" class="lead" />
                     <ShowcaseButtons
                         :kind="buttonStyle" :button-label="buttonLabel" :button-url="buttonUrl" :button2-label="button2Label" :button2-url="button2Url"

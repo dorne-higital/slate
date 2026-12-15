@@ -25,8 +25,8 @@ const preview = inject<boolean>('blockPreview', false)
         <img v-if="photo && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div class="blk-inner" :class="{ split: layout === 'split' }">
             <div class="words">
-                <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-                <h1>{{ heading }}</h1>
+                <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+                <h1><MarkText :text="heading" /></h1>
                 <RichText :text="text" :full="false" class="blk-muted lead" />
                 <div v-if="buttonLabel || button2Label" class="blk-btns">
                     <a v-if="buttonLabel" class="blk-btn" :href="buttonUrl || '#'">{{ buttonLabel }}</a>

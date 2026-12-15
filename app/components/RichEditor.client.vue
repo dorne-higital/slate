@@ -1,12 +1,19 @@
 <script setup lang="ts">
-// A formatted-text box: headings, lists, bold, italics and links, typed straight in. Stores the simple text format
+// A formatted-text box: headings, lists, bold, italics, highlights and links, typed straight in. Stores the simple text format
 // in shared/utils/richText (what pages render), so old plain text opens as it was. `full` false: bold, italics and
 // links only (short descriptions, quotes).
-import { EditorContent, useEditor } from '@tiptap/vue-3'
+import { EditorContent, Mark, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 
 const props = withDefaults(defineProps<{ modelValue: string, full?: boolean, label: string, id?: string, minHeight?: number }>(), { full: true, id: undefined, minHeight: 96 })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+// Highlighted words (stored as ==words==). They only show on the site when Theme › Highlighter is on.
+const Highlight = Mark.create({
+    name: 'highlight',
+    parseHTML: () => [{ tag: 'mark' }],
+    renderHTML: () => ['mark', { class: 'rte-mark' }, 0]
+})
 
 let last = props.modelValue ?? ''
 const editor = useEditor({
@@ -24,7 +31,7 @@ const editor = useEditor({
         strike: false,
         underline: false,
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https', isAllowedUri: url => !!safeUrl(url) }
-    })],
+    }), Highlight],
     editorProps: { attributes: { 'class': 'rte-body', 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': props.label, ...(props.id ? { id: props.id } : {}) } },
     onUpdate: ({ editor: e }) => {
         last = docToRich(e.getJSON() as DocNode)
@@ -77,6 +84,7 @@ const run = (fn: (c: ReturnType<NonNullable<typeof editor.value>['chain']>) => {
             </template>
             <button type="button" class="rb" :class="{ on: is('bold') }" :aria-pressed="is('bold')" title="Bold" aria-label="Bold" @click="run(c => c.toggleBold())"><b>B</b></button>
             <button type="button" class="rb" :class="{ on: is('italic') }" :aria-pressed="is('italic')" title="Italics" aria-label="Italics" @click="run(c => c.toggleItalic())"><i>I</i></button>
+            <button type="button" class="rb mk" :class="{ on: is('highlight') }" :aria-pressed="is('highlight')" title="Highlight (shows when Theme › Highlighter is on)" aria-label="Highlight" @click="run(c => c.toggleMark('highlight'))"><span>H</span></button>
             <button type="button" class="rb" :class="{ on: is('link') }" :aria-pressed="is('link')" title="Link" @click="startLink">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
                 <span class="sr-only">Link</span>
@@ -109,6 +117,9 @@ const run = (fn: (c: ReturnType<NonNullable<typeof editor.value>['chain']>) => {
 .rte-bar { align-items: center; border-bottom: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; }
 .rb { align-items: center; background: transparent; border: 0; border-radius: 6px; color: var(--quarry); cursor: pointer; display: inline-flex; font: inherit; font-size: 15px; font-weight: 700; height: 30px; justify-content: center; min-width: 30px; padding: 0 6px; }
 .rb.small { font-size: 12px; }
+/* Highlight button and highlighted words in the box: a yellow marker look, whatever the site's colours */
+.rb.mk span { background: linear-gradient(100deg, transparent 0 8%, #FFE066 8% 92%, transparent 92%) 0 70% / 100% 70% no-repeat; padding: 0 3px; }
+.rte :deep(.rte-mark) { background: #FFE066; border-radius: 2px; color: inherit; padding: 0 1px; }
 .rb:hover { background: var(--mist); }
 .rb.on { background: var(--mist); box-shadow: inset 0 0 0 1px var(--line); }
 .sep { background: var(--line-soft); height: 18px; margin: 0 4px; width: 1px; }

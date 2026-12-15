@@ -88,7 +88,8 @@ const preview = inject<boolean>('blockPreview', false)
 const p = computed(() => props.block.props as Record<string, string | undefined>)
 const classes = computed(() => [
     p.value.sectionBg ? `bg-${p.value.sectionBg}` : '',
-    p.value.sectionSpace ? `space-${p.value.sectionSpace}` : ''
+    p.value.sectionSpace ? `space-${p.value.sectionSpace}` : '',
+    p.value.sectionMark ? `mark-${p.value.sectionMark}` : ''
 ])
 
 // Fade-in: only for sections that start below the fold, only on the live site, never with reduced motion

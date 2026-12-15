@@ -1,16 +1,19 @@
 // Formatted text in block fields and blog posts: a small, safe Markdown-like format, stored as plain text.
 //   paragraphs on blank lines (a single line break stays a line break), "## " and "### " headings,
-//   "- " and "1. " lists, **bold**, *italic*, [link words](/address), and \* to type a character as itself.
+//   "- " and "1. " lists, **bold**, *italic*, ==highlight==, [link words](/address), and \* to type a character as itself.
+//   A highlight only shows when the site's theme has the highlighter on (see shared/utils/markText).
 // Old plain text reads the same as before. Pages render the parsed pieces as text (never as HTML), and links go
 // through safeUrl, so nothing typed can run a script. The editor (RichEditor) converts to and from Tiptap's
 // document shape with richToDoc and docToRich.
 import { safeUrl } from './blockTypes'
+import { findMarkClose } from './markText'
 
 export type RichInline =
     | { t: 'text', v: string }
     | { t: 'br' }
     | { t: 'b', c: RichInline[] }
     | { t: 'i', c: RichInline[] }
+    | { t: 'mark', c: RichInline[] }
     | { t: 'a', href: string, c: RichInline[] }
 
 export type RichList = { kind: 'ul' | 'ol', items: RichInline[][] }
@@ -22,7 +25,7 @@ export type RichBlock =
 const HEADING = /^(#{1,3})\s+(.*)$/
 const BULLET = /^[-*]\s+(.*)$/
 const NUMBER = /^\d+[.)]\s+(.*)$/
-const ESCAPABLE = '\\*[]#-.()_'
+const ESCAPABLE = '\\*[]#-.()_='
 
 /** Adds text to a list of pieces, joining it to the text before */
 function pushText(out: RichInline[], v: string) {
@@ -102,6 +105,14 @@ function parseInline(s: string): RichInline[] {
             pushText(out, '*'.repeat(run))
             i += run
             continue
+        }
+        if (ch === '=' && s[i + 1] === '=') {
+            const close = findMarkClose(s, i + 2)
+            if (close > 0) {
+                out.push({ t: 'mark', c: parseInline(s.slice(i + 2, close)) })
+                i = close + 2
+                continue
+            }
         }
         if (ch === '[') {
             const end = closeBracket(s, i)
@@ -194,7 +205,7 @@ function inlineToNodes(c: RichInline[], marks: Mark[] = []): DocNode[] {
     return c.flatMap((p): DocNode[] => {
         if (p.t === 'text') return [{ type: 'text', text: p.v, ...(marks.length ? { marks } : {}) }]
         if (p.t === 'br') return [{ type: 'hardBreak' }]
-        const mark: Mark = p.t === 'a' ? { type: 'link', attrs: { href: p.href } } : { type: p.t === 'b' ? 'bold' : 'italic' }
+        const mark: Mark = p.t === 'a' ? { type: 'link', attrs: { href: p.href } } : { type: p.t === 'b' ? 'bold' : p.t === 'mark' ? 'highlight' : 'italic' }
         return inlineToNodes(p.c, [...marks, mark])
     })
 }
@@ -211,8 +222,8 @@ export function richToDoc(text: string | null | undefined, full = true): DocNode
     return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
 }
 
-// Marks always open in this order (link outside bold outside italic), so they nest the same way every time
-const MARK_ORDER = ['link', 'bold', 'italic'] as const
+// Marks always open in this order (link outside bold outside italic outside highlight), so they nest the same way every time
+const MARK_ORDER = ['link', 'bold', 'italic', 'highlight'] as const
 type MarkKey = string
 
 function markKey(m: Mark): MarkKey | null {
@@ -220,12 +231,13 @@ function markKey(m: Mark): MarkKey | null {
         const href = safeUrl(String(m.attrs?.href ?? ''))
         return href ? `link:${href}` : null
     }
-    return m.type === 'bold' || m.type === 'italic' ? m.type : null
+    return m.type === 'bold' || m.type === 'italic' || m.type === 'highlight' ? m.type : null
 }
-const markRank = (k: MarkKey) => MARK_ORDER.indexOf(k.startsWith('link:') ? 'link' : k as 'bold' | 'italic')
-const openMark = (k: MarkKey) => (k.startsWith('link:') ? '[' : k === 'bold' ? '**' : '*')
-const closeMark = (k: MarkKey) => (k.startsWith('link:') ? `](${k.slice(5).replace(/\(/g, '%28').replace(/\)/g, '%29')})` : k === 'bold' ? '**' : '*')
-const escapeText = (s: string) => s.replace(/[\\*[\]]/g, m => `\\${m}`)
+const markRank = (k: MarkKey) => MARK_ORDER.indexOf(k.startsWith('link:') ? 'link' : k as 'bold' | 'italic' | 'highlight')
+const openMark = (k: MarkKey) => (k.startsWith('link:') ? '[' : k === 'bold' ? '**' : k === 'highlight' ? '==' : '*')
+const closeMark = (k: MarkKey) => (k.startsWith('link:') ? `](${k.slice(5).replace(/\(/g, '%28').replace(/\)/g, '%29')})` : k === 'bold' ? '**' : k === 'highlight' ? '==' : '*')
+// Equals signs are only escaped where they could start or end a highlight: in pairs, or at either end of a piece
+const escapeText = (s: string) => s.replace(/[\\*[\]]/g, m => `\\${m}`).replace(/=(?==)|(?<==)=|^=|=$/g, '\\=')
 
 /** One paragraph's (or heading's, or list item's) pieces back into text */
 function nodesToText(nodes: DocNode[] = []): string {

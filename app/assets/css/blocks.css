@@ -66,7 +66,18 @@
 .blk-link:hover { opacity: .75; }
 
 /* Label above a heading ("Recent work") */
-.blk-eyebrow { color: var(--site-primary); color: var(--site-eyebrow-colour, var(--site-primary-ink, var(--site-primary))); font-size: var(--site-eyebrow-size, 14px); font-weight: var(--site-eyebrow-weight, 700); letter-spacing: .08em; margin: 0 0 -8px; text-transform: uppercase; }
+.blk-eyebrow { color: var(--site-primary); color: var(--site-eyebrow-colour, var(--site-primary-ink, var(--site-primary))); font-family: var(--site-eyebrow-font, inherit); font-size: var(--site-eyebrow-size, 14px); font-weight: var(--site-eyebrow-weight, 700); letter-spacing: var(--site-eyebrow-tracking, .08em); margin: 0 0 -8px; text-transform: uppercase; }
+/* Code-style labels (Theme › Labels): "[ Label ]", or "[ 01 ] — Label" when it starts with a number (EyebrowText).
+   Without that theme option the variables are unset and nothing is added. */
+.eb-all::before, .eb-n::before { content: var(--site-eb-open, none); }
+.eb-all::after, .eb-n::after { content: var(--site-eb-close, none); }
+.eb-sep::after { content: var(--site-eb-sep, none); }
+
+/* Highlighted words (==like this==): a marker swipe when Theme › Highlighter is on. Off, the marker is clear and
+   the "==" the owner typed is put back, so the words read exactly as typed. */
+mark.hl { -webkit-box-decoration-break: clone; background: linear-gradient(100deg, transparent 0 3%, var(--site-mark, transparent) 3% 97%, transparent 97%) 0 62% / 100% 78% no-repeat; box-decoration-break: clone; color: var(--site-mark-ink, inherit); padding: 0 var(--site-mark-pad, 0); }
+mark.hl::before { content: var(--site-mark-open, '=='); }
+mark.hl::after { content: var(--site-mark-close, '=='); }
 .blk-head { display: flex; flex-direction: column; gap: 18px; }
 .blk-head.centre { align-items: center; text-align: center; }
 .blk-head.centre p { margin-left: auto; margin-right: auto; }
@@ -95,6 +106,13 @@
 .sec.bg-accent { --btn-bg: var(--site-accent-text); --btn-text: var(--site-accent); --btn-hover-bg: color-mix(in srgb, var(--site-accent-text) 82%, #000); --btn-hover-text: var(--site-accent); }
 .sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --btn-outline: var(--site-heading); --btn-outline-hover-text: var(--site-heading); --btn-outline-hover-bg: color-mix(in srgb, var(--site-heading) 12%, transparent); }
 .sec.bg-primary { --btn-outline-hover-bg: rgb(0 0 0 / 12%); }
+/* The highlighter on dark sections takes the main colour; a section can pick a tint instead (Highlighter colour).
+   These variables only exist when the theme's highlighter is on. */
+.sec.bg-dark { --site-mark: var(--site-mark-dark); --site-mark-ink: var(--site-mark-dark-ink); }
+.sec.mark-tint1 { --site-mark: var(--site-mark-t1); --site-mark-ink: var(--site-tint-1-text); }
+.sec.mark-tint2 { --site-mark: var(--site-mark-t2); --site-mark-ink: var(--site-tint-2-text); }
+.sec.mark-tint3 { --site-mark: var(--site-mark-t3); --site-mark-ink: var(--site-tint-3-text); }
+.sec.mark-tint4 { --site-mark: var(--site-mark-t4); --site-mark-ink: var(--site-tint-4-text); }
 .sec.reveal-wait { opacity: 0; transform: translateY(24px); }
 .sec.reveal-in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s ease; }
 @media (prefers-reduced-motion: reduce) { .sec.reveal-wait { opacity: 1; transform: none; } }

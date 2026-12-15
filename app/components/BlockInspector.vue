@@ -4,6 +4,9 @@ const props = defineProps<{ block: Block, pages: { title: string, path: string }
 const emit = defineEmits<{ change: [] }>()
 
 const def = computed(() => findBlockType(props.block.type))
+// Theme-only section options (the highlighter colour) stay out of the way on sites that don't use them
+const theme = inject<Ref<SiteTheme>>('siteTheme', ref({}))
+const sectionFields = computed(() => SECTION_FIELDS.filter(f => !f.needsHighlight || theme.value.highlight === 'marker'))
 const items = computed(() => (props.block.props.items as Record<string, string>[] | undefined) ?? [])
 
 // Picking from the library also fills in the matching description field if it's empty
@@ -102,7 +105,7 @@ function pickItemImage(i: number, key: string, item: MediaItem) {
         <details class="section-opts">
             <summary>Section: background, spacing, fade-in</summary>
             <BlockField
-                v-for="f in SECTION_FIELDS"
+                v-for="f in sectionFields"
                 :key="f.key"
                 :field="f"
                 :value="block.props[f.key]"

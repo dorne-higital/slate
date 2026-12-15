@@ -8,8 +8,8 @@ const look = computed(() => choice('cta', 'style', props.style))
         <div class="blk-inner">
             <div class="box" :class="{ 'on-colour': look === 'colourCard' }">
                 <div class="words">
-                    <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-                    <h2>{{ heading }}</h2>
+                    <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+                    <h2><MarkText :text="heading" /></h2>
                     <RichText :text="text" :full="false" class="text" />
                 </div>
                 <a v-if="buttonLabel" class="blk-btn" :class="{ outline: look === 'row' }" :href="buttonUrl || '#'">{{ buttonLabel }}</a>

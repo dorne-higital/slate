@@ -50,8 +50,8 @@ function update() {
         <div class="blk-inner">
             <div class="head">
                 <div class="blk-head">
-                    <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-                    <h2 v-if="heading">{{ heading }}</h2>
+                    <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+                    <h2 v-if="heading"><MarkText :text="heading" /></h2>
                     <RichText :text="intro" :full="false" class="blk-muted" />
                 </div>
                 <div v-if="list.length > 1" class="arrows">

@@ -31,6 +31,8 @@ const [{ data: site }, { data: loaded, error }, { data: allPages, refresh: refre
 const { data: forms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormDefinition[]>(`/api/sites/${siteId}/forms`))
 provide('siteForms', computed(() => Object.fromEntries((forms.value ?? []).map(f => [f.id, f]))))
 provide('blockPreview', true)
+// The editor shows theme-only tools (Highlight button, tinted backgrounds) only when the site's theme uses them
+provide('siteTheme', computed(() => (site.value?.theme ?? {}) as SiteTheme))
 provide('siteSocials', computed(() => ((site.value as { socials?: SiteSocials } | null)?.socials ?? {}) as SiteSocials))
 provide('siteBusiness', computed(() => (site.value as { business?: BusinessDetails } | null)?.business ?? null))
 const { data: projectCards } = await useAsyncData(`projects-${siteId}`, () => fetcher<{ title: string, path: string, status: string, project: ProjectMeta }[]>(`/api/sites/${siteId}/projects`))

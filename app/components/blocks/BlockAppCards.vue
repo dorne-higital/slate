@@ -12,8 +12,8 @@ const list = computed(() => (props.items ?? []).map(a => ({ ...a, lines: (a.poin
     <section class="blk">
         <div class="blk-inner">
             <div v-if="eyebrow || heading || intro" class="blk-head">
-                <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-                <h2 v-if="heading">{{ heading }}</h2>
+                <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+                <h2 v-if="heading"><MarkText :text="heading" /></h2>
                 <RichText :text="intro" :full="false" class="blk-muted" />
             </div>
             <ul class="grid" :class="[`c-${cols}`, `s-${look}`]">

@@ -22,6 +22,10 @@ export interface BlockField {
     full?: boolean
     /** For kind 'select': the choices; the first is the default */
     options?: { value: string, label: string }[]
+    /** For kind 'text': offer the Highlight button (==words==). Heading fields get it anyway. */
+    mark?: boolean
+    /** Only shown in the editor when the site's theme has the highlighter on */
+    needsHighlight?: boolean
 }
 
 export type BlockGroup = 'Headers and banners' | 'Showcase' | 'Text and images' | 'Portfolio' | 'Show what you do' | 'Proof and people' | 'Media' | 'Get in touch' | 'Blog'
@@ -78,6 +82,7 @@ export const SECTION_FIELDS: BlockField[] = [
     { key: 'sectionBg', label: 'Background', kind: 'select', options: opts(['', 'Page'], ['soft', 'Soft'], ['dark', 'Dark'], ['primary', 'Main colour'], ['accent', 'Accent colour']) },
     { key: 'sectionSpace', label: 'Space above and below', kind: 'select', options: opts(['', 'Normal'], ['compact', 'Less'], ['roomy', 'More'], ['none', 'None']) },
     { key: 'sectionReveal', label: 'Fade in when scrolled to', kind: 'select', options: opts(['', 'No'], ['fade', 'Yes']) },
+    { key: 'sectionMark', label: 'Highlighter colour', kind: 'select', needsHighlight: true, help: 'For ==highlighted words== in this section. Tints are set in Theme › Colours.', options: opts(['', 'Theme colour'], ['tint1', 'Tint 1'], ['tint2', 'Tint 2'], ['tint3', 'Tint 3'], ['tint4', 'Tint 4']) },
     { key: 'sectionAnchor', label: 'Link name', kind: 'text', help: 'Optional. Lets menus link straight here, e.g. “pricing” → /#pricing.', max: 40 }
 ]
 

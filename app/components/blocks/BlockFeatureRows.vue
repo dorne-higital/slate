@@ -18,7 +18,7 @@ const rows = computed(() => (props.items ?? []).map((r, i) => ({
                     <div class="frame"><ShowcaseFrame :kind="frame" :src="r.imageUrl" :alt="r.imageAlt" /></div>
                 </div>
                 <div class="words">
-                    <p v-if="r.label" class="blk-eyebrow">{{ r.label }}</p>
+                    <p v-if="r.label" class="blk-eyebrow"><EyebrowText :text="r.label" /></p>
                     <h2 v-if="r.title">{{ r.title }}</h2>
                     <RichText :text="r.text" :full="false" class="blk-muted" />
                     <ul v-if="r.tickList.length" class="ticks">

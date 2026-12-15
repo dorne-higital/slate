@@ -104,6 +104,8 @@ function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, surface: str
             '--site-mark-open': "''",
             '--site-mark-close': "''"
         })
+        // Tints a section can pick for its highlighter (Section › Highlighter colour)
+        t.tints.forEach((tint, i) => (v[`--site-mark-t${i + 1}`] = tint))
     }
     if (t.cardStyle === 'outlined') Object.assign(v, { '--site-card-border': `2px solid ${c.heading}`, '--site-card-ring': `inset 0 0 0 2px ${c.heading}`, '--site-shadow': 'none', '--site-hover-move': 'none', '--site-hover-filter': 'brightness(.95)' })
     if (t.buttonBorder === 'ink') v['--btn-ring'] = `inset 0 0 0 2px ${c.heading}`

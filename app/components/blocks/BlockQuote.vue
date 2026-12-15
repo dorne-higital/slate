@@ -5,8 +5,8 @@ defineProps<{ eyebrow?: string, text?: string, byline?: string }>()
 <template>
     <section class="blk">
         <figure class="blk-inner big">
-            <p v-if="eyebrow" class="blk-eyebrow">{{ eyebrow }}</p>
-            <blockquote>{{ text }}</blockquote>
+            <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
+            <blockquote><MarkText :text="text" /></blockquote>
             <figcaption v-if="byline" class="blk-muted">— {{ byline }}</figcaption>
         </figure>
     </section>

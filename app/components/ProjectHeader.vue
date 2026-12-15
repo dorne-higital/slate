@@ -9,8 +9,8 @@ const back = computed(() => (props.path ? props.path.slice(0, props.path.lastInd
     <section class="blk ph">
         <div class="blk-inner">
             <a :href="back" class="back">← All work</a>
-            <p v-if="project.category" class="blk-eyebrow">{{ project.category }}</p>
-            <h1>{{ title }}</h1>
+            <p v-if="project.category" class="blk-eyebrow"><EyebrowText :text="project.category" /></p>
+            <h1><MarkText :text="title" /></h1>
             <p v-if="project.summary" class="blk-muted lead">{{ project.summary }}</p>
             <div class="grid">
                 <div class="cover">

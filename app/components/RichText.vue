@@ -12,6 +12,8 @@ function inline(c: RichInline[]): VNodeChild[] {
         if (p.t === 'br') return h('br')
         if (p.t === 'b') return h('strong', inline(p.c))
         if (p.t === 'i') return h('em', inline(p.c))
+        // Highlighted words: a marker swipe when the theme has the highlighter on, else shown as typed (blocks.css .hl)
+        if (p.t === 'mark') return h('mark', { class: 'hl' }, inline(p.c))
         return h('a', { href: p.href, class: 'rich-a', ...(/^https?:\/\//.test(p.href) ? { rel: 'noopener' } : {}) }, inline(p.c))
     })
 }
