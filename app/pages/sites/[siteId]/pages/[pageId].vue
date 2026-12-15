@@ -28,6 +28,10 @@ const [{ data: site }, { data: loaded, error }, { data: allPages, refresh: refre
     useAsyncData(`pages-${siteId}`, () => fetcher<PageListItem[]>(`/api/sites/${siteId}/pages`)),
     useAsyncData(`menus-${siteId}`, () => fetcher(`/api/sites/${siteId}/menus`))
 ])
+// Layout › Closing section: shown above the footer on pages and projects without a form, as on the live site
+const { data: everyPage } = await useAsyncData(`pages-all-${siteId}`, () => fetcher<PageListItem[]>(`/api/sites/${siteId}/pages`, { query: { projects: '1' } }).catch(() => []))
+const closingRow = computed(() => (site.value?.theme as SiteTheme | undefined)?.closing ? everyPage.value?.find(p => p.path === '/_closing' && p.kind === 'system') : undefined)
+const { data: closingPage } = await useAsyncData(`closing-${siteId}`, () => (closingRow.value ? fetcher<EditorPageData>(`/api/sites/${siteId}/pages/${closingRow.value.id}`).catch(() => null) : Promise.resolve(null)), { watch: [closingRow] })
 const { data: forms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormDefinition[]>(`/api/sites/${siteId}/forms`))
 provide('siteForms', computed(() => Object.fromEntries((forms.value ?? []).map(f => [f.id, f]))))
 provide('blockPreview', true)
@@ -461,6 +465,11 @@ async function deletePage() {
                     <div v-if="!blocks.length" class="empty" :class="{ 'drop-here': dropAt === 0 }" @dragover="overEmpty" @drop.prevent="dropBlock">
                         <b>This page has no blocks yet</b>
                         <span>Pick one from Add a block on the left.</span>
+                    </div>
+
+                    <div v-if="closingPage?.blocks?.length && loaded?.kind !== 'system' && !blocks.some(b => b.type === 'form')" class="shared">
+                        <BlockRenderer :blocks="closingPage.blocks" />
+                        <NuxtLink class="tag" :to="`/sites/${siteId}/pages/${closingRow!.id}`">Closing section, shared on every page. Edit it here</NuxtLink>
                     </div>
 
                     <div class="shared foot">

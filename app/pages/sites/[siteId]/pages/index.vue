@@ -6,7 +6,7 @@ const siteRole = useSiteRole(siteId)
 const fetcher = useRequestFetch()
 const { me } = useMe()
 
-const { data: allRows } = await useAsyncData(`pages-${siteId}`, () => fetcher<PageListItem[]>(`/api/sites/${siteId}/pages`, { query: { projects: '1' } }))
+const { data: allRows } = await useAsyncData(`pages-screen-${siteId}`, () => fetcher<PageListItem[]>(`/api/sites/${siteId}/pages`, { query: { projects: '1' } }))
 // System pages (404…) get their own section; everything else is the tree
 const pages = computed({
     get: () => (allRows.value ?? []).filter(p => p.kind !== 'system'),
