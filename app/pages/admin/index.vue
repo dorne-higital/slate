@@ -97,6 +97,63 @@ async function restore(id: string) {
     await refresh()
     await useMe().refresh()
 }
+// Hand over: a site Slate built becomes the business's own (their account, owner, payer)
+const handing = ref<AdminSite | null>(null)
+const hand = reactive({ name: '', email: '', goLive: true, busy: false, error: '', done: null as null | { existing: boolean, link: string | null, emailed: boolean } })
+function startHandOver(s: AdminSite) {
+    handing.value = s
+    Object.assign(hand, { name: '', email: '', goLive: true, busy: false, error: '', done: null })
+}
+async function handOver() {
+    if (!handing.value) return
+    hand.busy = true
+    hand.error = ''
+    try {
+        hand.done = await $fetch(`/api/admin/sites/${handing.value.id}/hand-over`, { method: 'POST', body: { name: hand.name, email: hand.email, goLive: hand.goLive } })
+        await refresh()
+    } catch (e: any) {
+        hand.error = e?.data?.statusMessage ?? 'That didn’t work. Please try again.'
+    } finally {
+        hand.busy = false
+    }
+}
+const handCopied = ref(false)
+async function copyHandLink() {
+    if (!hand.done?.link) return
+    await navigator.clipboard.writeText(hand.done.link)
+    handCopied.value = true
+    setTimeout(() => { handCopied.value = false }, 2000)
+}
+
+// Delete: the same as an owner deleting it (restorable here for 30 days); typing the name confirms it
+const deleting = ref<AdminSite | null>(null)
+const del = reactive({ confirm: '', busy: false, error: '' })
+function startDelete(s: AdminSite) {
+    deleting.value = s
+    Object.assign(del, { confirm: '', busy: false, error: '' })
+}
+async function deleteSite() {
+    if (!deleting.value) return
+    del.busy = true
+    del.error = ''
+    try {
+        await $fetch(`/api/sites/${deleting.value.id}/delete`, { method: 'POST', body: { confirm: del.confirm } })
+        deleting.value = null
+        await refresh()
+    } catch (e: any) {
+        del.error = e?.data?.statusMessage ?? 'That didn’t work. Please try again.'
+    } finally {
+        del.busy = false
+    }
+}
+function closeDialogs() {
+    handing.value = null
+    deleting.value = null
+}
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeDialogs() }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
 const linkFor = (address: string) => `${address.includes('localhost') ? 'http' : 'https'}://${address}`
 </script>
 
@@ -231,8 +288,16 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                                 <div class="row-actions">
                                     <button v-if="s.deletedAt" class="btn btn-ghost btn-sm" type="button" @click="restore(s.id)">Restore</button>
                                     <template v-else>
+                                        <button v-if="s.mine && !s.isGuides && s.billing.status === 'comped'" class="btn btn-ghost btn-sm" type="button" :aria-label="`Hand ${s.name} over to its business`" @click="startHandOver(s)">Hand over</button>
                                         <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`" :aria-label="`Billing for ${s.name}`">Billing</NuxtLink>
-                                        <NuxtLink class="btn btn-dark btn-sm" :to="`/sites/${s.id}`" :aria-label="`Open ${s.name} in the CMS`">Open <span aria-hidden="true">→</span></NuxtLink>
+                                        <button v-if="!s.isGuides" class="btn btn-ghost btn-sm icon-btn del-btn" type="button" :aria-label="`Delete ${s.name}`" title="Delete" @click="startDelete(s)">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                                            <span class="phone-only">Delete</span>
+                                        </button>
+                                        <NuxtLink class="btn btn-dark btn-sm icon-btn" :to="`/sites/${s.id}`" :aria-label="`Open ${s.name} in the CMS`" title="Open in the CMS">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                                            <span class="phone-only">Open</span>
+                                        </NuxtLink>
                                     </template>
                                 </div>
                             </td>
@@ -242,6 +307,51 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 </table>
                 <TablePager :table="table" noun="sites" />
             </section>
+
+            <!-- Hand a site over to the business it's for -->
+            <div v-if="handing" class="back" @click.self="closeDialogs">
+                <form class="dlg panel" role="dialog" aria-modal="true" aria-labelledby="ho-h" @submit.prevent="handOver">
+                    <template v-if="!hand.done">
+                        <h2 id="ho-h">Hand over {{ handing.name }}</h2>
+                        <p class="muted">They become its owner and pay for it, starting with the 14-day free trial. You stay on the site as an admin until you remove yourself.</p>
+                        <label class="fld"><span>Their name</span><input v-model="hand.name" class="inp" required autocomplete="off"></label>
+                        <label class="fld"><span>Their email</span><input v-model="hand.email" class="inp" type="email" required autocomplete="off"></label>
+                        <label class="check"><input v-model="hand.goLive" type="checkbox"> Take off the preview strip and let Google find the pages</label>
+                        <p v-if="hand.error" class="err" role="alert">{{ hand.error }}</p>
+                        <div class="dlg-btns">
+                            <button class="btn btn-ghost" type="button" @click="closeDialogs">Cancel</button>
+                            <button class="btn btn-dark" type="submit" :disabled="hand.busy">{{ hand.busy ? 'Handing over…' : 'Hand over' }}</button>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <h2 id="ho-h">{{ handing.name }} is theirs</h2>
+                        <p v-if="hand.done.existing">They already have a Slate account, so there’s no login link. They’ll see the site when they next log in.</p>
+                        <template v-else>
+                            <p>{{ hand.done.emailed ? 'We’ve emailed them a link to choose a password (it works once and lasts 7 days). Here it is to send another way too:' : 'The email didn’t send. Send them this link to choose a password (it works once and lasts 7 days):' }}</p>
+                            <div class="link-row">
+                                <input class="inp" :value="hand.done.link ?? ''" readonly aria-label="Login link">
+                                <button class="btn btn-ghost btn-sm" type="button" @click="copyHandLink">{{ handCopied ? 'Copied' : 'Copy' }}</button>
+                            </div>
+                        </template>
+                        <p class="muted small">It also shows in Applications. Connect their domain from the site’s Domains page when they’re ready.</p>
+                        <div class="dlg-btns"><button class="btn btn-dark" type="button" @click="closeDialogs">Done</button></div>
+                    </template>
+                </form>
+            </div>
+
+            <!-- Delete a site -->
+            <div v-if="deleting" class="back" @click.self="closeDialogs">
+                <form class="dlg panel" role="dialog" aria-modal="true" aria-labelledby="del-h" @submit.prevent="deleteSite">
+                    <h2 id="del-h">Delete {{ deleting.name }}?</h2>
+                    <p class="muted">It goes offline for everyone straight away. You can restore it from this list for 30 days, then it’s gone for good.</p>
+                    <label class="fld"><span>Type <b>{{ deleting.name }}</b> to confirm</span><input v-model="del.confirm" class="inp" autocomplete="off" required></label>
+                    <p v-if="del.error" class="err" role="alert">{{ del.error }}</p>
+                    <div class="dlg-btns">
+                        <button class="btn btn-ghost" type="button" @click="closeDialogs">Cancel</button>
+                        <button class="btn btn-danger" type="submit" :disabled="del.busy || del.confirm.trim().toLowerCase() !== deleting.name.trim().toLowerCase()">{{ del.busy ? 'Deleting…' : 'Delete site' }}</button>
+                    </div>
+                </form>
+            </div>
         </main>
     </div>
 </template>
@@ -269,6 +379,18 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 /* Billing and Open side by side with room between them, never wrapping onto two lines */
 .row-actions { align-items: center; display: flex; gap: 8px; justify-content: flex-end; }
 .row-actions .btn { gap: 6px; white-space: nowrap; }
+.icon-btn { justify-content: center; min-width: 34px; padding-left: 0; padding-right: 0; }
+.del-btn:hover { color: var(--danger); }
+.back { align-items: center; background: rgb(20 24 33 / 45%); display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 50; }
+.dlg { border-radius: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; max-width: 480px; overflow: auto; padding: 22px 24px 24px; width: 100%; }
+.dlg h2 { font-size: 20px; }
+.dlg p { margin: 0; }
+.fld { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.check { align-items: center; display: flex; gap: 8px; font-size: 14px; }
+.err { color: var(--danger); font-size: 14px; }
+.dlg-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.btn-danger { background: var(--danger); color: var(--white); }
+.btn-danger:disabled { opacity: .5; }
 .phone-only { display: none; }
 /* Phones: each site is a card (name and status, owner and plan, pages and date, then the buttons full width) instead of a table to scroll sideways */
 @media (max-width: 760px) {
@@ -283,6 +405,8 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
     .c-created { font-size: 14px; grid-area: created; text-align: right; }
     .tbl .site-row .actions { grid-area: act; }
     .row-actions .btn { flex: 1; justify-content: center; min-height: 42px; }
+    .icon-btn { padding: 0 12px; }
+    .icon-btn svg { display: none; }
     .phone-only { display: inline; }
 }
 .name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
