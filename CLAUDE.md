@@ -36,7 +36,7 @@ yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and
 
 ## Closed for maintenance
 
-`NUXT_PUBLIC_MAINTENANCE` in `wrangler.jsonc` closes slatecms.co.uk (client sites stay up): everyone gets the enquiry landing page (`ClosedForMaintenance.vue`, asking the guides site's "Project enquiry" form as a chat; create it with `scripts/seed-enquiry-form.mjs`), every other page redirects home, the API answers 503 and sign-up is off. Log in and password reset stay open, and anyone signed in can use the CMS; platform admins see everything. Set the var back to "false" and deploy to reopen.
+`NUXT_PUBLIC_MAINTENANCE` in `wrangler.jsonc` closes slatecms.co.uk (client sites stay up): everyone gets the enquiry landing page (`ClosedForMaintenance.vue`, asking the guides site's "Project enquiry" form as a chat; create it with `scripts/seed-enquiry-form.mjs`), every other page redirects home, the API answers 503 and sign-up is off. Log in and password reset stay open, and anyone signed in can use the CMS; platform admins see every other page too. Set the var back to "false" and deploy to reopen.
 
 ## Databases
 

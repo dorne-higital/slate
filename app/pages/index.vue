@@ -6,8 +6,8 @@ const { comingSoon, maintenance } = useRuntimeConfig().public
 const { me, ensure } = useMe()
 await ensure()
 const admin = computed(() => !!me.value?.isPlatformAdmin)
-// Closed for maintenance (NUXT_PUBLIC_MAINTENANCE) wins over coming soon; admins still see the real site
-const closed = computed(() => maintenance && !admin.value)
+// Closed (NUXT_PUBLIC_MAINTENANCE) wins over coming soon, for everyone: the enquiry landing page
+const closed = computed(() => !!maintenance)
 const showFull = computed(() => !closed.value && (!comingSoon || admin.value))
 </script>
 

@@ -7,6 +7,7 @@ useHead({
 })
 
 const EMAIL = 'hello@slatecms.co.uk'
+const { me } = useMe()
 const { data } = await useFetch<{ available: boolean, form: FormDefinition | null }>('/api/marketing/enquiry')
 const answers = reactive<Record<string, string>>({})
 const website = ref('')
@@ -56,7 +57,8 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
     <div class="landing">
         <header class="top">
             <BrandMark />
-            <NuxtLink to="/login" class="btn btn-ghost btn-sm">Sign in</NuxtLink>
+            <NuxtLink v-if="me" to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
+            <NuxtLink v-else to="/login" class="btn btn-ghost btn-sm">Sign in</NuxtLink>
         </header>
 
         <main class="main">
