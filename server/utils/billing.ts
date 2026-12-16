@@ -7,6 +7,10 @@ const PAYING = new Set(['active', 'trialing'])
 
 export function accountStatus(account: Account | null | undefined, payerIsAdmin: boolean): BillingStatus {
     if (!account || payerIsAdmin) return 'comped'
+    // A record that never had a trial, a plan or a subscription was only made to hold a Stripe customer
+    // (a special price or a one-off invoice from admin): the site stays free, as with no record at all.
+    // An ended subscription sets the trial end to 1970, so it still counts as paused below.
+    if (!account.trialEndsAt && !account.status && !account.stripeSubscriptionId) return 'comped'
     if (account.status && PAYING.has(account.status)) return 'active'
     if (account.status === 'past_due') return 'past_due'
     if (account.trialEndsAt && account.trialEndsAt > new Date() && !account.stripeSubscriptionId) return 'trial'
