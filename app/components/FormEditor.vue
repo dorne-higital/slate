@@ -104,8 +104,10 @@ async function remove() {
                     <label :for="`o-${f.id}`">Choices, one per line</label>
                     <textarea :id="`o-${f.id}`" class="inp" rows="3" :value="optionsText(f)" @change="setOptions(f, ($event.target as HTMLTextAreaElement).value)" />
                 </div>
+                <label v-if="f.kind === 'date'" class="check"><input v-model="f.range" type="checkbox">Ask for an end date too, for stays or bookings over several days</label>
+                <p v-if="f.kind === 'date'" class="help">Visitors pick from a calendar, from today onwards.<template v-if="f.range"> The end date is optional, for one-day bookings.</template></p>
                 <p v-if="f.kind === 'files'" class="help">Visitors can attach up to 5 photos or PDFs, 10 MB each. They come with the reply email and stay with the reply in your inbox.</p>
-                <details v-if="f.kind !== 'files'" class="chat-q" :open="!!f.chatQuestion">
+                <details v-if="f.kind !== 'files' && f.kind !== 'date'" class="chat-q" :open="!!f.chatQuestion">
                     <summary>Wording in chat (optional)</summary>
                     <div class="field">
                         <label :for="`c-${f.id}`">How the chat asks this question</label>

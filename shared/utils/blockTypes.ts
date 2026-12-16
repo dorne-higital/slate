@@ -526,7 +526,7 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'labels', label: 'Question labels', kind: 'select', options: opts(['normal', 'Normal'], ['small', 'Small capitals']) },
             { key: 'box', label: 'Show the form', kind: 'select', options: opts(['none', 'On the page'], ['card', 'On a white card with a soft shadow']) },
             // Chat: the questions one at a time as message bubbles
-            { key: 'display', label: 'Show as', kind: 'select', help: 'A chat asks one question at a time. Visitors can switch to the normal form. Forms with a photos or files question always show as a normal form.', options: opts(['form', 'A normal form'], ['chat', 'A chat, one question at a time']) },
+            { key: 'display', label: 'Show as', kind: 'select', help: 'A chat asks one question at a time. Visitors can switch to the normal form. Forms with a photos, files or date question always show as a normal form.', options: opts(['form', 'A normal form'], ['chat', 'A chat, one question at a time']) },
             { key: 'chatName', label: 'Name at the top of the chat', kind: 'text', max: 60, help: 'e.g. Dan Horne', showIf: { key: 'display', is: ['chat'] } },
             { key: 'chatStatus', label: 'Words under the name', kind: 'text', max: 80, help: 'e.g. Usually replies the same day', showIf: { key: 'display', is: ['chat'] } },
             { ...image('chatAvatar', 'Photo beside the name (optional)'), showIf: { key: 'display', is: ['chat'] } },

@@ -169,6 +169,11 @@ every button row can be regular buttons or app store badges (links set once in S
 4. [x] A starter menu and Menu page for cafés, pubs and restaurants (the food template, Dec 2026). The feature page is /features and /websites-for/restaurants-and-pubs.
 5. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.
 
+## Pet care (asked 16 Dec 2026)
+
+1. [x] Pet care starting layout (dog walkers, sitters, boarders, groomers): trust tags under the hero (fully insured, DBS checked, pet first aid trained, licensed by the council: check with the client), services, about, photos of pets in their care, meet and greet steps, reviews, questions (insurance, licence, meet and greet, areas, reactive dogs), enquiry banner. Pages: Services, Prices, About, Enquire. The enquiry form asks what they need, the pet's name, breed and age, and the dates. "Dog groomer or walker" and "Pet sitter or boarding" use it. Starting photos need `scripts/starter-photos.ts --prod` once, or new pet sites start without photos.
+2. [x] Date questions on forms: visitors pick from a calendar, from today onwards. "Ask for an end date too" adds an optional To date for stays; the reply reads like "Sun 20 Dec 2026 to Sun 27 Dec 2026 (7 nights)". Forms with a date question show as a normal form, not a chat.
+
 ## Winning trades clients (asked 16 Dec 2026)
 
 1. [x] Trades starting layout, stronger: trust tags under the hero (fully insured, free written quotes, work guaranteed, local and recommended: check with the client), services, about, before and after (their own photos), recent work, how it works, reviews, questions, quote button. The quote form also asks for the job's postcode. Our work page leads with before and after.

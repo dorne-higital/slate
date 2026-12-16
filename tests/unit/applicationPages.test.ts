@@ -3,6 +3,7 @@ import { APPLICATION_PAGES } from '../../shared/utils/application'
 import { BUSINESS_TYPES, businessLayout, businessLabel } from '../../shared/utils/businessTypes'
 import { applicationPages } from '../../shared/utils/applicationPages'
 import { cleanBlocks, findBlockType } from '../../shared/utils/blockTypes'
+import { cleanFormInput } from '../../shared/utils/forms'
 import { STARTER_LAYOUTS } from '../../shared/utils/starterLayouts'
 import { SITE_TEMPLATES, findTemplate } from '../../shared/utils/siteTemplates'
 import { STARTER_PHOTOS } from '../../shared/utils/starterPhotos'
@@ -32,6 +33,8 @@ describe('kinds of business', () => {
         expect(businessLayout('accountant-or-bookkeeper')).toBe('professional')
         expect(businessLayout('photographer')).toBe('studio')
         expect(businessLayout('charity')).toBe('club')
+        expect(businessLayout('dog-groomer-or-walker')).toBe('pet')
+        expect(businessLayout('pet-sitter-or-boarding')).toBe('pet')
         // Older applications used the five broad groups
         expect(businessLayout('trades')).toBe('trade')
         expect(businessLayout('nope')).toBe('blank')
@@ -98,6 +101,19 @@ describe('templates', () => {
         expect(pages.find(p => p.title === 'Our work')!.blocks.map(b => b.type)).toEqual(['hero', 'beforeAfter', 'gallery', 'cta'])
         // The quote form asks where the job is
         expect(findTemplate('trade').formExtras.map(f => f.label)).toEqual(['Postcode of the job', 'Photos of the job'])
+    })
+
+    it('gives pet care a home page built to win an owner’s trust', () => {
+        const pages = templatePages({ template: findTemplate('pet'), name: 'Wag and Walk', label: 'Dog walker in Lowton', about: '', email: '', phone: '', town: '', formId: 'f', photos: photosFor('pet') }, ['Home', 'Services', 'Prices', 'Contact'])
+        expect(pages[0]!.blocks.map(b => b.type)).toEqual(['hero', 'logos', 'services', 'imageText', 'gallery', 'steps', 'reviews', 'faq', 'cta'])
+        // Insurance, DBS and licence as tags under the hero, to check with them
+        expect(JSON.stringify(pages[0]!.blocks[1]!.props)).toContain('DBS checked')
+        expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Prices', 'Enquire'])
+        // The enquiry asks what they need, about the pet, and for dates from a calendar (an end date for stays)
+        const dates = findTemplate('pet').formExtras.find(f => f.kind === 'date')
+        expect(dates).toMatchObject({ label: 'Dates needed', range: true })
+        expect(findTemplate('pet').formExtras.find(f => f.kind === 'select')?.options).toContain('Home boarding')
+        expect(cleanFormInput({ fields: findTemplate('pet').formExtras }).fields.map(f => f.kind)).toEqual(['select', 'text', 'date'])
     })
 
     it('leaves the other layouts’ home pages as they were', () => {

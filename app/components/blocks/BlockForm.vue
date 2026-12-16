@@ -26,7 +26,22 @@ const thanks = ref('')
 const route = useRoute()
 const uid = useId()
 
-onMounted(() => (startedAt.value = Date.now()))
+// The earliest day a date question offers: today, on the visitor's own clock (set after load, so the server's day doesn't show)
+const minDate = ref('')
+onMounted(() => {
+    startedAt.value = Date.now()
+    const d = new Date()
+    minDate.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+})
+// A date question's answer is "start" or "start/end" (shared/utils/forms.ts readDateAnswer)
+const datePart = (id: string, i: 0 | 1) => String(answers[id] ?? '').split('/')[i] ?? ''
+function setDatePart(id: string, i: 0 | 1, e: Event) {
+    const parts = [datePart(id, 0), datePart(id, 1)]
+    parts[i] = (e.target as HTMLInputElement).value
+    // An end date before a new start date is cleared rather than left wrong
+    if (i === 0 && parts[1] && parts[0] && parts[1] < parts[0]) parts[1] = ''
+    answers[id] = parts[1] ? parts.join('/') : parts[0]
+}
 
 // Steps: questions between step breaks. One step at a time; each step's answers are checked before moving on.
 const steps = computed(() => form.value ? formSteps(form.value.fields) : [])
@@ -46,6 +61,16 @@ function checkStep(i: number) {
     for (const f of steps.value[i]?.fields ?? []) {
         if (f.kind === 'files') {
             if (f.required && !(answers[f.id] ?? []).length) return { fieldId: f.id, message: `Please add at least one file to “${f.label}”.` }
+            continue
+        }
+        if (f.kind === 'date') {
+            const v = String(answers[f.id] ?? '').trim()
+            if (!datePart(f.id, 0)) {
+                if (f.required) return { fieldId: f.id, message: `Please fill in “${f.label}”.` }
+                continue
+            }
+            const read = readDateAnswer(v, !!f.range)
+            if (!read.ok) return { fieldId: f.id, message: read.message }
             continue
         }
         const v = String(answers[f.id] ?? '').trim()
@@ -166,6 +191,16 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
                     <label :for="`${uid}-${f.id}`">{{ f.label }}<span v-if="!f.required" class="opt"> (optional)</span></label>
                     <textarea v-if="f.kind === 'textarea'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" rows="5" :required="f.required" :aria-invalid="errorField === f.id" />
                     <FormFilesInput v-else-if="f.kind === 'files'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" v-model:busy="uploading" :form-id="form.id" :required="f.required" :invalid="errorField === f.id" :preview="preview" />
+                    <div v-else-if="f.kind === 'date'" class="dates" :class="{ range: f.range }">
+                        <span class="date-part">
+                            <small v-if="f.range" aria-hidden="true">From</small>
+                            <input :id="`${uid}-${f.id}`" type="date" :min="minDate || undefined" :value="datePart(f.id, 0)" :required="f.required" :aria-invalid="errorField === f.id" @input="setDatePart(f.id, 0, $event)">
+                        </span>
+                        <span v-if="f.range" class="date-part">
+                            <small aria-hidden="true">To <span class="opt">(if more than a day)</span></small>
+                            <input type="date" :min="datePart(f.id, 0) || minDate || undefined" :value="datePart(f.id, 1)" :aria-label="`${f.label}: end date, if more than a day`" :aria-invalid="errorField === f.id" @input="setDatePart(f.id, 1, $event)">
+                        </span>
+                    </div>
                     <select v-else-if="f.kind === 'select'" :id="`${uid}-${f.id}`" v-model="answers[f.id]" :required="f.required" :aria-invalid="errorField === f.id">
                         <option value="">Choose…</option>
                         <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
@@ -243,6 +278,10 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .fld input:focus, .fld textarea:focus, .fld select:focus { border-color: var(--site-primary); outline: 2px solid color-mix(in srgb, var(--site-primary) 30%, transparent); }
 .fld [aria-invalid="true"] { border-color: #a3261b; }
 .fld textarea { resize: vertical; }
+.dates.range { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.date-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.date-part small { color: var(--site-muted); font-size: 13px; }
+.fld input[type="date"] { min-height: 50px; width: 100%; }
 .hp { height: 1px; left: -10000px; overflow: hidden; position: absolute; width: 1px; }
 .err { color: #a3261b; font-size: 15px; }
 .progress { display: flex; flex-direction: column; gap: 8px; }

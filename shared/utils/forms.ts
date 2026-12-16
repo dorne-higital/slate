@@ -1,5 +1,5 @@
 /** 'step' isn't a question: it splits the form into steps, and its label is the next step's title */
-export type FormFieldKind = 'text' | 'email' | 'phone' | 'textarea' | 'select' | 'files' | 'step'
+export type FormFieldKind = 'text' | 'email' | 'phone' | 'textarea' | 'select' | 'files' | 'date' | 'step'
 
 export interface FormField {
     id: string
@@ -8,6 +8,8 @@ export interface FormField {
     required: boolean
     /** Choices for a select field */
     options?: string[]
+    /** A date question that also asks for an end date (stays and bookings over several days) */
+    range?: boolean
     /** How the question is asked when the form shows as a chat (empty = the label). {firstName} is the first short answer's first word. */
     chatQuestion?: string
 }
@@ -26,7 +28,8 @@ export const FIELD_KINDS: { kind: FormFieldKind, name: string }[] = [
     { kind: 'email', name: 'Email address' },
     { kind: 'phone', name: 'Phone number' },
     { kind: 'select', name: 'Pick from a list' },
-    { kind: 'files', name: 'Photos or files' }
+    { kind: 'files', name: 'Photos or files' },
+    { kind: 'date', name: 'Date' }
 ]
 
 export function defaultContactFields(): FormField[] {
@@ -60,6 +63,7 @@ export function cleanFormInput(input: unknown) {
         if (kind === 'select') {
             field.options = (Array.isArray(f.options) ? f.options : []).map(o => str(o, 100)).filter(Boolean).slice(0, 30)
         }
+        if (kind === 'date' && f.range === true) field.range = true
         return [field]
     })
     return {
@@ -93,6 +97,17 @@ export function validateSubmission(form: Pick<FormDefinition, 'fields'>, answers
             files.push(...ids)
             continue
         }
+        if (field.kind === 'date') {
+            const raw = typeof answers[field.id] === 'string' ? (answers[field.id] as string).trim() : ''
+            if (!raw.replace('/', '')) {
+                if (field.required) return { ok: false, fieldId: field.id, message: `Please fill in “${field.label}”.` }
+                continue
+            }
+            const read = readDateAnswer(raw, !!field.range)
+            if (!read.ok) return { ok: false, fieldId: field.id, message: read.message }
+            data[field.label] = read.text
+            continue
+        }
         const raw = answers[field.id]
         const value = typeof raw === 'string' ? raw.trim().slice(0, field.kind === 'textarea' ? 5000 : 300) : ''
         if (field.required && !value) return { ok: false, fieldId: field.id, message: `Please fill in “${field.label}”.` }
@@ -102,6 +117,36 @@ export function validateSubmission(form: Pick<FormDefinition, 'fields'>, answers
         if (value) data[field.label] = value
     }
     return { ok: true, data, files }
+}
+
+const DAY = 86400000
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
+/** A YYYY-MM-DD day as a UTC timestamp, or null when it isn't a real day */
+function isoDay(s: string): number | null {
+    const m = ISO_DAY.exec(s)
+    if (!m) return null
+    const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    return new Date(t).toISOString().slice(0, 10) === s ? t : null
+}
+const dayText = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/,/g, '')
+
+/**
+ * A date question's answer, checked and in words. The answer is "2026-12-20", or "2026-12-20/2026-12-27" when the
+ * question asks for an end date too (an empty or same end date means one day). Yesterday is allowed, for visitors
+ * whose day is behind ours.
+ */
+export function readDateAnswer(value: string, range: boolean, today = new Date()): { ok: true, text: string } | { ok: false, message: string } {
+    const [a = '', b = ''] = value.trim().split('/')
+    const start = isoDay(a)
+    const end = range && b ? isoDay(b) : start
+    if (start === null || end === null) return { ok: false, message: 'Please pick a date.' }
+    const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+    if (start < todayStart - DAY) return { ok: false, message: 'Please pick a date from today onwards.' }
+    if (end < start) return { ok: false, message: 'The end date is before the start date. Please check them.' }
+    const nights = Math.round((end - start) / DAY)
+    if (nights > 365) return { ok: false, message: 'Please pick dates less than a year apart.' }
+    if (!nights) return { ok: true, text: dayText(start) }
+    return { ok: true, text: `${dayText(start)} to ${dayText(end)} (${nights} ${nights === 1 ? 'night' : 'nights'})` }
 }
 
 /** A form's questions grouped into steps (a form with no step breaks is one step). */

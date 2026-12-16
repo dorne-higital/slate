@@ -72,5 +72,11 @@ export const STARTER_PHOTOS: StarterPhoto[] = [
     { template: 'club', name: 'work-1', pexelsId: '12585890', photographer: 'BOOM 💥 Photography', width: 1600, height: 1067, alt: 'A football on the white line of a grass pitch' },
     { template: 'club', name: 'work-2', pexelsId: '7475178', photographer: 'Mikhail Nilov', width: 1600, height: 1067, alt: 'A volunteer in a blue T-shirt holding seedlings in cupped hands' },
     { template: 'club', name: 'work-3', pexelsId: '16688911', photographer: 'Саша Алалыкин', width: 1600, height: 1067, alt: 'Badminton rackets and a shuttlecock' },
-    { template: 'club', name: 'work-4', pexelsId: '37482853', photographer: 'Peter Dyllong', width: 1600, height: 1067, alt: 'Bunting strung across a street between old houses' }
+    { template: 'club', name: 'work-4', pexelsId: '37482853', photographer: 'Peter Dyllong', width: 1600, height: 1067, alt: 'Bunting strung across a street between old houses' },
+    { template: 'pet', name: 'hero', pexelsId: '29137627', photographer: 'Ar kay', width: 1600, height: 1152, alt: 'A dog walker in a yellow coat with four small dogs on an autumn path' },
+    { template: 'pet', name: 'about', pexelsId: '4458432', photographer: 'Enrique', width: 1067, height: 1600, alt: 'A golden dog asleep on a cushion on the sofa' },
+    { template: 'pet', name: 'work-1', pexelsId: '35285296', photographer: 'Magda Ehlers', width: 1600, height: 1067, alt: 'A black and white collie resting in a leafy garden' },
+    { template: 'pet', name: 'work-2', pexelsId: '19145874', photographer: 'Goochie Poochie Grooming', width: 1600, height: 1068, alt: 'A curly grey poodle sitting calmly on a grooming table' },
+    { template: 'pet', name: 'work-3', pexelsId: '62379', photographer: 'Snapwire', width: 1600, height: 1064, alt: 'Someone walking four dogs along a woodland path' },
+    { template: 'pet', name: 'work-4', pexelsId: '6131161', photographer: 'Tima Miroshnichenko', width: 1067, height: 1600, alt: 'A small terrier being washed in the bath' }
 ]

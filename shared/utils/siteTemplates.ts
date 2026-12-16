@@ -6,7 +6,7 @@
  */
 import type { FormFieldKind } from './forms'
 
-export type TemplateKey = 'trade' | 'food' | 'shop' | 'beauty' | 'health' | 'professional' | 'studio' | 'club'
+export type TemplateKey = 'trade' | 'food' | 'shop' | 'beauty' | 'health' | 'professional' | 'studio' | 'club' | 'pet'
 
 /** What goes on the home page, in order, after the hero */
 export type HomeSection = 'intro' | 'services' | 'about' | 'work' | 'portfolio' | 'menu' | 'steps' | 'reviews' | 'hours' | 'posts' | 'cta' | 'trust' | 'beforeAfter' | 'faq'
@@ -38,7 +38,7 @@ export interface SiteTemplate {
     premises: boolean
     form: { name: string, heading: string, intro: string }
     /** Questions added to the contact form, after name, email and phone */
-    formExtras: { label: string, kind: FormFieldKind, required: boolean }[]
+    formExtras: { label: string, kind: FormFieldKind, required: boolean, options?: string[], range?: boolean }[]
     /** Short reasons to trust them, shown as tags under the hero ('trust' home section): to check with the owner */
     trust?: string[]
     /** Food: a menu made with the site, so the Menu block has something to show */
@@ -405,5 +405,54 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
         premises: false,
         form: { name: 'Get involved', heading: 'Get in touch', intro: 'Tell us how you’d like to get involved and we’ll be in touch.' },
         formExtras: []
+    },
+    {
+        key: 'pet',
+        name: 'Pet care',
+        blurb: 'Walks, sitting, boarding or grooming, with your insurance up front and an enquiry form',
+        pages: ['Home', 'Services', 'Prices', 'About', 'Contact'],
+        titles: { Contact: 'Enquire' },
+        heroText: 'Friendly, reliable care for your dog or cat while you’re at work or away. Local, insured, and happy to meet you first.',
+        about: 'We’re a local, animal-loving business looking after other people’s pets as if they were our own. Every new customer starts with a meet and greet, so you know exactly who’s caring for them, and we keep to their routine while you’re away.',
+        // Built to win enquiries from nervous owners: trust first, what they offer, who they are, pets in their care, how it works, reviews, questions
+        home: ['trust', 'services', 'about', 'work', 'steps', 'reviews', 'faq', 'cta'],
+        trust: ['Fully insured', 'DBS checked', 'Pet first aid trained', 'Licensed by the council'],
+        servicesHeading: 'How we can help',
+        services: [
+            { title: 'Dog walking', text: 'Solo or small group walks, on the days and at the times you need.' },
+            { title: 'Home boarding', text: 'A home from home while you’re away, keeping to their routine.' },
+            { title: 'Pet sitting', text: 'We stay in your home, so your pets stay in theirs.' },
+            { title: 'Drop-in visits', text: 'Feeding, fresh water, a cuddle and a clean litter tray for cats and small pets.' },
+            { title: 'Puppy and older dog care', text: 'Short, gentle visits for puppies learning the ropes and older dogs taking it easy.' },
+            { title: 'Grooming', text: 'A bath, brush and tidy, or a full groom. Say what you offer here.' }
+        ],
+        stepsHeading: 'From first message to first visit',
+        steps: [
+            { title: 'Tell us about your pet', text: 'Send an enquiry with their details and the dates or days you need.' },
+            { title: 'Meet and greet', text: 'We meet you and your pet, talk through their routine and answer your questions.' },
+            { title: 'Booked in', text: 'We confirm the dates, and your pet is in safe hands.' }
+        ],
+        faqs: [
+            { question: 'Are you insured and DBS checked?', answer: 'Give your insurance, DBS check and any pet first aid training here.' },
+            { question: 'Are you licensed?', answer: 'If you board dogs or run day care, give your council licence number and star rating.' },
+            { question: 'Can we meet you first?', answer: 'Say how your meet and greet works, and whether it’s free.' },
+            { question: 'Which areas do you cover?', answer: 'List the towns and areas you cover, so owners know you can come to them.' },
+            { question: 'What if my dog doesn’t get on with other dogs?', answer: 'Say whether you offer solo walks or stays, and how you look after nervous or reactive dogs.' }
+        ],
+        prices: [
+            { label: 'Group walk, 1 hour', value: 'From £12' },
+            { label: 'Solo walk, 1 hour', value: 'From £15' },
+            { label: 'Drop-in visit', value: 'From £10' },
+            { label: 'Home boarding, per night', value: 'From £30' }
+        ],
+        pricesNote: 'Discounts for regular walks and for more than one pet. Get in touch to check availability.',
+        cta: { heading: 'Need a hand with your pet?', text: 'Tell us about them and the dates you need, and we’ll arrange a meet and greet.', button: 'Send an enquiry' },
+        premises: false,
+        form: { name: 'Enquiry', heading: 'Tell us about your pet', intro: 'The more you tell us, the quicker we can say yes.' },
+        formExtras: [
+            { label: 'What do you need?', kind: 'select', required: false, options: ['Dog walking', 'Home boarding', 'Pet sitting', 'Drop-in visits', 'Grooming', 'Something else'] },
+            { label: 'Your pet’s name, breed and age', kind: 'text', required: false },
+            { label: 'Dates needed', kind: 'date', required: false, range: true }
+        ]
     }
 ]

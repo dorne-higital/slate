@@ -6,9 +6,9 @@ export function chatQuestions(fields: FormField[]): FormField[] {
     return fields.filter(f => f.kind !== 'step')
 }
 
-/** A chat can't attach files, so a form with a files question shows as the normal form */
+/** A chat can't attach files or show a date picker, so a form with a files or date question shows as the normal form */
 export function canChat(fields: FormField[]): boolean {
-    return !fields.some(f => f.kind === 'files')
+    return !fields.some(f => f.kind === 'files' || f.kind === 'date')
 }
 
 /** The question as the chat asks it: its chat wording or label, with {firstName} filled in (or left out, neatly) */
