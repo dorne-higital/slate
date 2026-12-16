@@ -282,7 +282,9 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .dates.range { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .date-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .date-part small { color: var(--site-muted); font-size: 13px; }
-.fld input[type="date"] { display: block; max-width: 100%; min-height: 50px; min-width: 0; width: 100%; }
+/* iPhone Safari gives date boxes a fixed natural width that ignores width: 100% unless its own styling is off */
+.fld input[type="date"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; max-width: 100%; min-height: 50px; min-width: 0; width: 100%; }
+.fld input[type="date"]::-webkit-date-and-time-value { min-height: 1.4em; text-align: left; }
 .hp { height: 1px; left: -10000px; overflow: hidden; position: absolute; width: 1px; }
 .err { color: #a3261b; font-size: 15px; }
 .progress { display: flex; flex-direction: column; gap: 8px; }
