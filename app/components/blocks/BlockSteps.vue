@@ -28,6 +28,13 @@ b { color: var(--site-heading); font-size: 20px; }
 .ruled li { border-top: 0; gap: 6px; padding: 24px 28px 0 0; }
 .ruled li + li { border-left: 1px solid color-mix(in srgb, var(--site-heading) 22%, transparent); padding-left: 28px; }
 .ruled .n { align-self: flex-start; color: var(--site-heading); border: 1.5px solid var(--site-heading); border-radius: 8px; font-family: var(--site-eyebrow-font, inherit); font-size: 13px; font-weight: 400; padding: 2px 8px; }
+/* Tinted tags keep the tint's own words colour, so they stay readable on dark and coloured sections */
+.ruled .n.blk-tint-1 { color: var(--site-tint-1-heading, var(--site-heading)); }
+.ruled .n.blk-tint-2 { color: var(--site-tint-2-heading, var(--site-heading)); }
+.ruled .n.blk-tint-3 { color: var(--site-tint-3-heading, var(--site-heading)); }
+.ruled .n.blk-tint-4 { color: var(--site-tint-4-heading, var(--site-heading)); }
+.ruled .n.blk-tint-white { color: var(--site-dark); }
+.ruled .n[class*='blk-tint-'] { border-color: currentcolor; }
 .ruled b { font-family: var(--site-heading-font); font-size: 28px; font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.02em); line-height: 1.1; margin-top: 8px; }
 @media (max-width: 700px) {
     .ruled { grid-template-columns: minmax(0, 1fr); }
