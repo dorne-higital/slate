@@ -138,7 +138,6 @@ h1 { font-size: clamp(40px, 5.6vw, 68px); font-weight: 900; letter-spacing: -.04
 }
 .chat-theme :deep(.chat) { box-shadow: var(--sheet-edge); }
 .chat-theme :deep(.send) { background: var(--lichen); border-radius: 999px; color: var(--quarry); }
-.chat-theme :deep(.chat-b) { min-height: 360px; }
 
 .card { background: var(--white); border: 1.5px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 28px; }
 form { display: flex; flex-direction: column; gap: 16px; }

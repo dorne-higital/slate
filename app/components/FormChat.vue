@@ -40,6 +40,12 @@ onMounted(() => {
     ask()
 })
 
+// The messages sit in a fixed-height box that scrolls: keep the newest one in view
+const body = ref<HTMLElement | null>(null)
+watch(() => [log.value.length, state.value], () => nextTick(() => {
+    if (body.value) body.value.scrollTop = body.value.scrollHeight
+}))
+
 function focusInput() {
     nextTick(() => input.value?.focus())
 }
@@ -102,7 +108,7 @@ const initial = computed(() => (props.name || '').trim().charAt(0).toUpperCase()
                 </span>
                 <span class="pg">{{ progress }}</span>
             </div>
-            <div class="chat-b" role="log" aria-live="polite" :aria-label="`Chat with ${name || 'us'}`">
+            <div ref="body" class="chat-b" role="log" aria-live="polite" :aria-label="`Chat with ${name || 'us'}`">
                 <p v-for="(b, i) in log" :key="i" class="msg" :class="{ me: b.me, skipped: b.skipped }">
                     <span class="visually-hidden">{{ b.me ? 'You:' : `${name || 'Us'}:` }} </span>{{ b.text }}
                 </p>
@@ -141,7 +147,7 @@ const initial = computed(() => (props.name || '').trim().charAt(0).toUpperCase()
 .who b { color: var(--site-heading); font-size: 16px; }
 .who small { color: var(--site-muted); font-size: 13px; }
 .pg { background: var(--site-bg); border: 1.5px solid color-mix(in srgb, var(--site-heading) 60%, transparent); border-radius: 999px; color: var(--site-heading); font-family: var(--site-eyebrow-font, inherit); font-size: 12px; margin-left: auto; padding: 3px 10px; white-space: nowrap; }
-.chat-b { display: flex; flex-direction: column; gap: 10px; min-height: 300px; padding: 20px 18px; }
+.chat-b { display: flex; flex-direction: column; gap: 10px; height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; scroll-behavior: smooth; }
 .msg { align-self: flex-start; background: var(--site-surface); border-radius: 16px 16px 16px 4px; font-size: 15px; line-height: 1.5; margin: 0; max-width: 82%; padding: 10px 14px; white-space: pre-wrap; }
 .msg.me { align-self: flex-end; background: var(--site-tint-3, var(--site-primary)); border: var(--site-card-border, 0); border-radius: 16px 16px 4px 16px; border-width: 1.5px; color: var(--site-tint-3-text, var(--site-primary-text)); }
 .msg.skipped { font-style: italic; opacity: .75; }
@@ -163,5 +169,5 @@ const initial = computed(() => (props.name || '').trim().charAt(0).toUpperCase()
 .send:disabled { cursor: default; opacity: .7; }
 .switch { font-size: 15px; margin: 0; }
 .linkbtn { background: none; border: 0; color: var(--site-heading); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .chip { transition: none; } .chat-b { scroll-behavior: auto; } }
 </style>
