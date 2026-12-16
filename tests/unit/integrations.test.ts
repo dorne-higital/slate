@@ -44,6 +44,21 @@ describe('cleanIntegrationValue', () => {
         expect(cleanIntegrationValue('timely', 'a b')).toBeNull()
     })
 
+    it('takes Fresha links from fresha.com only', () => {
+        expect(cleanIntegrationValue('fresha', 'https://www.fresha.com/a/the-beauty-lab-culcheth-po1rm8vw')).toBe('https://www.fresha.com/a/the-beauty-lab-culcheth-po1rm8vw')
+        expect(cleanIntegrationValue('fresha', 'fresha.com/book-now/the-beauty-lab-po1rm8vw/all-offer?pId=123#top')).toBe('https://fresha.com/book-now/the-beauty-lab-po1rm8vw/all-offer?pId=123')
+        expect(cleanIntegrationValue('fresha', 'https://www.fresha.com/')).toBeNull()
+        expect(cleanIntegrationValue('fresha', 'https://fresha.com.evil.example/a/x')).toBeNull()
+        expect(cleanIntegrationValue('fresha', 'javascript:alert(1)//fresha.com/a/x')).toBeNull()
+    })
+
+    it('takes Treatwell widget links and salon pages', () => {
+        expect(cleanIntegrationValue('treatwell', 'https://widget.treatwell.co.uk/place/12345/menu/')).toBe('https://widget.treatwell.co.uk/place/12345/menu/')
+        expect(cleanIntegrationValue('treatwell', 'www.treatwell.co.uk/place/natalias-skin-clinic/')).toBe('https://www.treatwell.co.uk/place/natalias-skin-clinic/')
+        expect(cleanIntegrationValue('treatwell', 'https://www.treatwell.ie/place/salon/')).toBe('https://www.treatwell.ie/place/salon/')
+        expect(cleanIntegrationValue('treatwell', 'https://treatwell.example.com/place/x')).toBeNull()
+    })
+
     it('only lets stats be switched off', () => {
         expect(cleanIntegrationValue('stats', 'off')).toBe('off')
         expect(cleanIntegrationValue('stats', 'on')).toBeNull()

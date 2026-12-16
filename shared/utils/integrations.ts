@@ -92,6 +92,11 @@ export const CATALOGUE: CatalogueItem[] = [
         fields: [{ label: 'Calendly link', placeholder: 'https://calendly.com/yourname/visit', help: 'Then add a Booking block to any page.' }] },
     { id: 'timely', key: 'timely', name: 'Timely', category: 'bookings', kind: 'id', desc: 'Show your Timely booking page for salons and clinics', mark: 'T', tile: '#1c1c3c',
         fields: [{ label: 'Timely booking link', placeholder: 'https://bookings.gettimely.com/yourbusiness/book', help: 'Your online booking link from Timely (Setup › Online bookings). Then add a Booking block to any page.' }] },
+    { id: 'fresha', key: 'fresha', name: 'Fresha', category: 'bookings', kind: 'id', desc: 'A Book now button to your Fresha booking page', mark: 'F', tile: '#0d0d0d',
+        fields: [{ label: 'Fresha booking link', placeholder: 'https://www.fresha.com/a/your-salon-…', help: 'In Fresha: Online booking › Link builder, or your page on fresha.com. Then add a Booking block, or a header menu link marked as a button.' }],
+        about: 'Visitors press Book now and book on Fresha as they do today, so your diary, payments and reminders stay in Fresha. Fresha doesn’t let its booking page show inside other sites, so it opens in a new tab.' },
+    { id: 'treatwell', key: 'treatwell', name: 'Treatwell', category: 'bookings', kind: 'id', desc: 'Your Treatwell booking widget or a Book now button', mark: 'TW', tile: '#ff5c39',
+        fields: [{ label: 'Treatwell link', placeholder: 'https://widget.treatwell.co.uk/place/…', help: 'In Treatwell Connect, copy your Book now widget link (it starts widget.treatwell.co.uk) to show it in the page, or paste your Treatwell salon page for a button. Then add a Booking block.' }] },
     { id: 'stripe', name: 'Stripe deposits', category: 'bookings', kind: 'soon', desc: 'Take deposits through your forms', mark: 'S', tile: '#635bff' },
 
     // Contact
@@ -120,6 +125,20 @@ export const INTEGRATIONS = CATALOGUE.filter(i => i.key) as (CatalogueItem & { k
 const tag = (raw: string, name: string) => raw.match(new RegExp(`name=["']${name}["'][^>]*content=["']([^"']+)["']`, 'i'))?.[1]
     ?? raw.match(new RegExp(`content=["']([^"']+)["'][^>]*name=["']${name}["']`, 'i'))?.[1]
     ?? raw
+
+/** A booking link on one of the host names allowed, as https with no fragment, or null. */
+function bookingLink(raw: string, hosts: RegExp) {
+    if (raw.length > 500) return null
+    let u: URL
+    try {
+        u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    } catch {
+        return null
+    }
+    const host = u.hostname.toLowerCase()
+    if (!hosts.test(host) || u.pathname.length < 2 || u.username || u.port) return null
+    return `https://${host}${u.pathname}${u.search}`
+}
 
 /** Normalises a UK or international phone number to WhatsApp's digits-only form. */
 function whatsappNumber(raw: string) {
@@ -155,6 +174,10 @@ export function cleanIntegrationValue(key: keyof SiteIntegrations, raw: unknown)
             v = v.toLowerCase().replace(/^https?:\/\//, '')
             if (v.startsWith('bookings.gettimely.com/')) v = v.split('/')[1] ?? ''
             return /^[a-z0-9][a-z0-9-]{1,60}$/.test(v) ? v : null
+        case 'fresha':
+            return bookingLink(v, /^(www\.)?fresha\.com$/)
+        case 'treatwell':
+            return bookingLink(v, /^(www\.|widget\.)?treatwell\.(co\.uk|ie)$/)
         case 'whatsapp':
             v = whatsappNumber(v)
             return /^[1-9]\d{7,14}$/.test(v) ? v : null

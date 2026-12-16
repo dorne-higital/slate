@@ -174,6 +174,10 @@ export interface SiteIntegrations {
     calendly?: string
     /** Timely account name, from bookings.gettimely.com/{name}/book, e.g. forbeautyssake */
     timely?: string
+    /** Fresha booking link, e.g. https://www.fresha.com/a/the-beauty-lab-culcheth-po1rm8vw (Fresha can't be shown inside a page, so it's a button) */
+    fresha?: string
+    /** Treatwell link: a widget.treatwell.co.uk address shows the widget in the page; any other Treatwell page is a button */
+    treatwell?: string
     /** WhatsApp number in international form, digits only, e.g. 447700900123 */
     whatsapp?: string
     /** Google Search Console verification code (the content of its meta tag) */

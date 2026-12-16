@@ -598,8 +598,10 @@ export const BLOCK_TYPES: BlockType[] = [
         type: 'booking',
         group: 'Get in touch',
         name: 'Booking',
-        desc: 'Your Calendly or Timely booking calendar',
-        fields: [eyebrow, heading, intro, { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ['calendly', 'Calendly'], ['timely', 'Timely']), help: 'Connect Calendly or Timely in Integrations first.' }],
+        desc: 'Your Calendly, Timely, Fresha or Treatwell booking',
+        fields: [eyebrow, heading, intro,
+            { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ['calendly', 'Calendly'], ['timely', 'Timely'], ['fresha', 'Fresha'], ['treatwell', 'Treatwell']), help: 'Connect one in Integrations first.' },
+            { key: 'button', label: 'Button text', kind: 'text', help: 'For Fresha, or a Treatwell salon page: they open as a button. Leave empty for “Book now”.', max: 40 }],
         defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.', calendar: 'auto' }
     },
 
