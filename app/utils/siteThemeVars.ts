@@ -1,8 +1,14 @@
 const RADIUS = { square: '0px', soft: '6px', round: '999px' } as const
 
 /** A site's theme as CSS variables. Shared by the public site, the editor canvas and the theme preview. */
-// Code-style labels: what goes before and after the words (or the number), and between the number and the words
-const LABEL_MARKS: Record<NonNullable<SiteTheme['labelMarks']>, Record<string, string>> = {
+/** The marks a theme's labels get: Auto means brackets with code style and none otherwise */
+export function labelMarksFor(t: Pick<SiteTheme, 'labelMarks' | 'labelStyle'>): Exclude<SiteTheme['labelMarks'], 'auto' | undefined> | null {
+    if (t.labelMarks && t.labelMarks !== 'auto') return t.labelMarks
+    return t.labelStyle === 'mono' ? 'brackets' : null
+}
+
+// Labels: what goes before and after the words (or the number), and between the number and the words
+const LABEL_MARKS: Record<Exclude<SiteTheme['labelMarks'], 'auto' | undefined>, Record<string, string>> = {
     brackets: { '--site-eb-open': "'[ '", '--site-eb-close': "' ]'", '--site-eb-sep': "'— '" },
     none: { '--site-eb-sep': "'— '" },
     slashes: { '--site-eb-open': "'// '", '--site-eb-sep': "'— '" },
@@ -77,13 +83,11 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
     }
 }
 
-// Label size: the style's usual size (14px bold, 13px plain or code style), scaled; medium sets nothing
-const LABEL_SCALE = { small: 0.85, medium: 1, large: 1.25, xlarge: 1.5 }
+// Label size: medium sets nothing, so labels stay as they've always been (17px in blocks)
+const LABEL_SIZE: Record<string, string> = { xsmall: '11px', small: '13px', large: '20px', xlarge: '24px' }
 function labelSizeVars(t: Required<SiteTheme>): Record<string, string> {
-    const scale = LABEL_SCALE[t.labelSize] ?? 1
-    if (scale === 1) return {}
-    const base = t.labelStyle === 'plain' || t.labelStyle === 'mono' ? 13 : 14
-    return { '--site-eyebrow-size': `${Math.round(base * scale)}px` }
+    const size = LABEL_SIZE[t.labelSize]
+    return size ? { '--site-label-size': size } : {}
 }
 
 /**
@@ -106,14 +110,17 @@ function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, text: string
     if (t.labelFont) v['--site-label-font'] = themeFontStack(t, 'labelFont')
     if (t.labelStyle === 'mono') {
         Object.assign(v, {
-            '--site-eyebrow-font': t.labelFont ? 'var(--site-label-font)' : 'ui-monospace, monospace',
+            '--site-eyebrow-font': 'ui-monospace, monospace',
             '--site-eyebrow-colour': 'currentcolor',
             '--site-eyebrow-weight': '400',
             '--site-eyebrow-size': '13px',
-            '--site-eyebrow-tracking': '.06em',
-            ...LABEL_MARKS[t.labelMarks || 'brackets']
+            '--site-eyebrow-tracking': '.06em'
         })
     }
+    // A labels font and marks work with any label style
+    if (t.labelFont) v['--site-eyebrow-font'] = 'var(--site-label-font)'
+    const marks = labelMarksFor(t)
+    if (marks) Object.assign(v, LABEL_MARKS[marks])
     if (t.headingSpacing === 'tight') Object.assign(v, { '--site-h1-leading': '.92', '--site-h2-leading': '.95', '--site-h1-tracking': '-.045em', '--site-heading-tracking': '-.04em' })
     if (t.highlight === 'marker') {
         const mark = t.highlightColour || t.tints[0] || t.accent

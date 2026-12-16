@@ -50,7 +50,9 @@ function applyPreset(preset: SiteTheme) {
 const sizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'huge', label: 'Huge' }] as const
 const titleSizes = [...sizes, { key: 'giant', label: 'Giant' }] as const
 const labelMarks = [{ key: 'brackets', label: '[ 01 ] — Label' }, { key: 'none', label: '01 — Label' }, { key: 'slashes', label: '// 01 — Label' }, { key: 'slash', label: '01 / Label' }] as const
-const labelSizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'xlarge', label: 'Extra large' }] as const
+const labelSizes = [{ key: 'xsmall', label: 'Extra small' }, { key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'xlarge', label: 'Extra large' }] as const
+// Auto shows as whichever marks it gives: brackets with code style, none otherwise
+const shownMarks = computed(() => labelMarksFor(theme.value) ?? 'none')
 const labelStyles = [{ key: 'colour', label: 'Bold, main colour' }, { key: 'plain', label: 'Plain' }, { key: 'mono', label: 'Code style' }] as const
 
 // Simple two- or three-way choices, grouped by the panel they sit in
@@ -116,12 +118,16 @@ async function save() {
     }
 }
 
-// With the highlighter on, the sample headline shows it
-const sample = computed<Block[]>(() => [
-    { id: 's1', type: 'hero', props: { heading: theme.value.highlight === 'marker' ? 'A headline that ==says what you do==' : 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: 'See our work', button2Url: '' } },
-    { id: 's2', type: 'services', props: { eyebrow: '01 Services', heading: 'What we do', intro: '', items: [{ title: 'First service', text: 'Short description.' }, { title: 'Second service', text: 'Short description.' }, { title: 'Third service', text: 'Short description.' }] } },
-    { id: 's3', type: 'cta', props: { heading: 'Ready to start?', text: '', buttonLabel: 'Book a call', buttonUrl: '' } }
-])
+// The sample shows every theme option somewhere: tinted chips and cards only once there are tints to show
+const sample = computed<Block[]>(() => {
+    const tinted = theme.value.tints.some(Boolean)
+    return [
+        { id: 's1', type: 'hero', props: { eyebrow: 'Welcome', heading: theme.value.highlight === 'marker' ? 'A headline that ==says what you do==' : 'A headline that says what you do', text: 'A sentence or two underneath, in your paragraph colour and font.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: 'See our work', button2Url: '', chips: tinted ? 'Friendly\nFast\nLocal' : '' } },
+        { id: 's2', type: 'services', props: { style: tinted ? 'tints' : 'plain', columns: '3', eyebrow: '01 Services', heading: 'What we do', intro: '', items: [{ title: 'First service', text: 'Short description.' }, { title: 'Second service', text: 'Short description.' }, { title: 'Third service', text: 'Short description.' }] } },
+        { id: 's3', type: 'reviews', props: { layout: 'cards', eyebrow: '02 Kind words', heading: '', note: '', buttonLabel: '', buttonUrl: '', items: [{ name: 'A happy customer', role: 'Owner, a local business', photo: '', quote: 'A short review, shown in a card.', tint: tinted ? 'tint4' : '' }] } },
+        { id: 's4', type: 'cta', props: { heading: 'Ready to start?', text: '', buttonLabel: 'Book a call', buttonUrl: '' } }
+    ]
+})
 
 function setFont(key: FontKey, f: GoogleFont) {
     theme.value[key] = f.name
@@ -260,15 +266,13 @@ function setFont(key: FontKey, f: GoogleFont) {
                         <div class="seg" role="group" aria-label="Labels above headings">
                             <button v-for="l in labelStyles" :key="l.key" type="button" :class="{ on: theme.labelStyle === l.key }" :aria-pressed="theme.labelStyle === l.key" @click="theme.labelStyle = l.key">{{ l.label }}</button>
                         </div>
-                        <template v-if="theme.labelStyle === 'mono'">
-                            <div class="seg" role="group" aria-label="Marks around labels">
-                                <button v-for="m in labelMarks" :key="m.key" type="button" :class="{ on: (theme.labelMarks ?? 'brackets') === m.key }" :aria-pressed="(theme.labelMarks ?? 'brackets') === m.key" @click="theme.labelMarks = m.key">{{ m.label }}</button>
-                            </div>
-                            <span class="help">Start a label with a number, like “01 What I do”, to number your sections.</span>
-                        </template>
+                        <div class="seg" role="group" aria-label="Marks around labels">
+                            <button v-for="m in labelMarks" :key="m.key" type="button" :class="{ on: shownMarks === m.key }" :aria-pressed="shownMarks === m.key" @click="theme.labelMarks = m.key">{{ m.label }}</button>
+                        </div>
                         <div class="seg" role="group" aria-label="Label size">
                             <button v-for="z in labelSizes" :key="z.key" type="button" :class="{ on: (theme.labelSize || 'medium') === z.key }" :aria-pressed="(theme.labelSize || 'medium') === z.key" @click="theme.labelSize = z.key">{{ z.label }}</button>
                         </div>
+                        <span class="help">Start a label with a number, like “01 What I do”, to number your sections.</span>
                     </div>
                     <div class="field">
                         <span class="lb">Highlighter</span>
@@ -333,7 +337,7 @@ function setFont(key: FontKey, f: GoogleFont) {
             </div>
 
             <section aria-label="Theme preview" class="preview-col">
-                <span class="muted">Preview, updates as you change the theme</span>
+                <span class="muted">Preview, updates as you change the theme. Page width only shows on your site.</span>
                 <div class="preview" :style="siteThemeVars(theme)">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
@@ -382,8 +386,9 @@ h2 { font-size: 18px; margin: 0; }
 
 .preview-col { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 24px; }
 .preview { background: var(--site-bg); border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(46 52 69 / 10%); color: var(--site-text); font-family: var(--site-body-font); overflow: hidden; pointer-events: none; }
-.preview :deep(.blk) { padding: 44px 0; }
-.preview :deep(.hero h1) { font-size: 38px; }
+/* Scaled down from the site's own sizes, so title size and section spacing still show */
+.preview :deep(.blk) { padding: calc(var(--site-pad, 72px) * .6) 0; }
+.preview :deep(.hero h1) { font-size: calc(var(--site-h1-size, 64px) * .6); }
 
 @media (max-width: 1100px) {
     .two { grid-template-columns: minmax(0, 1fr); }

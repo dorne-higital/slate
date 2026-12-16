@@ -43,7 +43,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headingCase: 'none',
     headingWeight: 'bold',
     labelStyle: 'colour',
-    labelMarks: 'brackets',
+    labelMarks: 'auto',
     labelSize: 'medium',
     navCase: 'none',
     buttonCase: 'none',
@@ -138,8 +138,8 @@ export function cleanTheme(input: unknown): SiteTheme {
     }
     pick('headingWeight', ['bold', 'regular'])
     pick('labelStyle', ['colour', 'plain', 'mono'])
-    pick('labelMarks', ['brackets', 'none', 'slashes', 'slash'])
-    pick('labelSize', ['small', 'medium', 'large', 'xlarge'])
+    pick('labelMarks', ['auto', 'brackets', 'none', 'slashes', 'slash'])
+    pick('labelSize', ['xsmall', 'small', 'medium', 'large', 'xlarge'])
     pick('scheme', ['light', 'dark'])
     pick('titleSize', [...SIZES, 'giant'])
     pick('headingSize', SIZES)

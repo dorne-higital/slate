@@ -28,6 +28,8 @@
 
 .blk p { font-size: 17px; line-height: 1.65; margin: 0; max-width: 40em; }
 .blk .blk-muted { color: var(--site-muted); }
+/* Labels in blocks have always been paragraph sized (17px, from the rule above); Theme › Label size changes that */
+.blk .blk-eyebrow { font-size: var(--site-label-size, 17px); }
 .blk b, .blk summary { color: var(--site-heading); }
 
 .blk-btn {
@@ -69,7 +71,7 @@
 .blk-link:hover { opacity: .75; }
 
 /* Label above a heading ("Recent work") */
-.blk-eyebrow { color: var(--site-primary); color: var(--site-eyebrow-colour, var(--site-primary-ink, var(--site-primary))); font-family: var(--site-eyebrow-font, inherit); font-size: var(--site-eyebrow-size, 14px); font-weight: var(--site-eyebrow-weight, 700); letter-spacing: var(--site-eyebrow-tracking, .08em); margin: 0 0 -8px; text-transform: uppercase; }
+.blk-eyebrow { color: var(--site-primary); color: var(--site-eyebrow-colour, var(--site-primary-ink, var(--site-primary))); font-family: var(--site-eyebrow-font, inherit); font-size: var(--site-label-size, var(--site-eyebrow-size, 14px)); font-weight: var(--site-eyebrow-weight, 700); letter-spacing: var(--site-eyebrow-tracking, .08em); margin: 0 0 -8px; text-transform: uppercase; }
 /* Code-style labels (Theme › Labels): "[ Label ]", or "[ 01 ] — Label" when it starts with a number (EyebrowText).
    Without that theme option the variables are unset and nothing is added. */
 .eb-all::before, .eb-n::before { content: var(--site-eb-open, none); }

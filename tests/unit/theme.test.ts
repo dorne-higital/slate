@@ -157,17 +157,17 @@ describe('Tea Break theme options', () => {
         expect(siteThemeVars({ headingSpacing: 'tight' })['--site-h1-leading']).toBe('.92')
         expect(siteThemeVars({ labelStyle: 'mono' })['--site-eb-open']).toBe("'[ '")
     })
-    it('scales labels from their style\'s usual size, setting nothing for medium', () => {
-        const size = (labelSize?: SiteTheme['labelSize'], labelStyle?: SiteTheme['labelStyle']) => siteThemeVars({ labelSize, labelStyle })['--site-eyebrow-size']
+    it('sizes labels, setting nothing for medium so labels stay as they were', () => {
+        const size = (labelSize?: SiteTheme['labelSize'], labelStyle?: SiteTheme['labelStyle']) => siteThemeVars({ labelSize, labelStyle })['--site-label-size']
         expect(size()).toBeUndefined()
-        expect(size('medium')).toBeUndefined()
-        expect(size('large')).toBe('18px')
-        expect(size('small')).toBe('12px')
-        expect(size('xlarge', 'mono')).toBe('20px')
-        expect(size('medium', 'mono')).toBe('13px')
+        expect(size('medium', 'mono')).toBeUndefined()
+        expect(size('xsmall')).toBe('11px')
+        expect(size('small', 'mono')).toBe('13px')
+        expect(size('large')).toBe('20px')
+        expect(size('xlarge', 'plain')).toBe('24px')
         expect(cleanTheme({ labelSize: 'huge' }).labelSize).toBeUndefined()
     })
-    it('sets the marks around code-style labels, brackets unless chosen', () => {
+    it('sets the marks around labels: auto gives brackets with code style only, a choice works with any style', () => {
         const marks = (labelMarks?: SiteTheme['labelMarks'], labelStyle: SiteTheme['labelStyle'] = 'mono') => {
             const v = siteThemeVars({ labelStyle, labelMarks })
             return [v['--site-eb-open'], v['--site-eb-close'], v['--site-eb-sep']]
@@ -176,8 +176,15 @@ describe('Tea Break theme options', () => {
         expect(marks('none')).toEqual([undefined, undefined, "'— '"])
         expect(marks('slashes')).toEqual(["'// '", undefined, "'— '"])
         expect(marks('slash')).toEqual([undefined, undefined, "'/ '"])
-        // Only code-style labels get marks
-        expect(marks('slashes', 'colour')).toEqual([undefined, undefined, undefined])
+        expect(marks('auto')).toEqual(["'[ '", "' ]'", "'— '"])
+        // Auto leaves other label styles exactly as they were
+        expect(marks(undefined, 'colour')).toEqual([undefined, undefined, undefined])
+        expect(marks('auto', 'plain')).toEqual([undefined, undefined, undefined])
+        expect(marks('slashes', 'colour')).toEqual(["'// '", undefined, "'— '"])
+        // A labels font works with any style; code style without one stays monospace
+        expect(siteThemeVars({ labelStyle: 'colour', labelFont: 'Inter' })['--site-eyebrow-font']).toBe('var(--site-label-font)')
+        expect(siteThemeVars({ labelStyle: 'mono' })['--site-eyebrow-font']).toBe('ui-monospace, monospace')
+        expect(siteThemeVars({ labelStyle: 'colour' })['--site-eyebrow-font']).toBeUndefined()
         expect(cleanTheme({ labelMarks: 'stars' }).labelMarks).toBeUndefined()
         expect(cleanTheme({ labelMarks: 'slash' }).labelMarks).toBe('slash')
     })

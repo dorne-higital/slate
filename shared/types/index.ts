@@ -39,10 +39,10 @@ export interface SiteTheme {
     headingWeight?: 'bold' | 'regular'
     /** Small labels above headings: bold in the main colour (default), plain in the text colour, or code style ([ 01 ] — Label) */
     labelStyle?: 'colour' | 'plain' | 'mono'
-    /** With code-style labels, the marks around them: [ 01 ] — Label (default), 01 — Label, // 01 — Label or 01 / Label */
-    labelMarks?: 'brackets' | 'none' | 'slashes' | 'slash'
-    /** Size of the labels above headings, from the style's usual size (medium) */
-    labelSize?: 'small' | 'medium' | 'large' | 'xlarge'
+    /** Marks around labels: [ 01 ] — Label, 01 — Label, // 01 — Label or 01 / Label. Auto (default): brackets with code style, none otherwise */
+    labelMarks?: 'auto' | 'brackets' | 'none' | 'slashes' | 'slash'
+    /** Size of the labels above headings; medium (default) leaves them as they've always been */
+    labelSize?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge'
     /** Dark swaps the page to the Dark colour with light text */
     scheme?: 'light' | 'dark'
     /** Media library or https image addresses */
