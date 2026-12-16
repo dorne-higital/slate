@@ -79,90 +79,92 @@ async function confirmDelete() {
 </script>
 
 <template>
-    <div class="wrap">
-        <header class="top">
-            <NuxtLink to="/" aria-label="Slate home" class="home"><BrandMark /></NuxtLink>
-            <NuxtLink to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
-        </header>
-        <h1>Your account</h1>
+    <div>
+        <SlateBar>
+            <span class="top-links">
+                <NuxtLink to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
+            </span>
+        </SlateBar>
+        <div class="wrap">
+            <h1>Your account</h1>
 
-        <section class="panel box" aria-labelledby="d-h">
-            <h2 id="d-h">Your details</h2>
-            <form class="field" @submit.prevent="saveName">
-                <label for="ac-name">Name</label>
-                <div class="row">
-                    <input id="ac-name" v-model="name" class="inp" type="text" maxlength="80" required autocomplete="name">
-                    <button class="btn btn-ghost" type="submit" :disabled="nameState === 'saving'">Save</button>
+            <section class="panel box" aria-labelledby="d-h">
+                <h2 id="d-h">Your details</h2>
+                <form class="field" @submit.prevent="saveName">
+                    <label for="ac-name">Name</label>
+                    <div class="row">
+                        <input id="ac-name" v-model="name" class="inp" type="text" maxlength="80" required autocomplete="name">
+                        <button class="btn btn-ghost" type="submit" :disabled="nameState === 'saving'">Save</button>
+                    </div>
+                    <span v-if="nameState === 'saved'" class="muted small" role="status">Saved.</span>
+                </form>
+                <div class="field">
+                    <span class="lb">Email</span>
+                    <span>{{ me?.email }}
+                        <span v-if="me?.emailVerified" class="tag ok">Confirmed</span>
+                        <span v-else class="tag">Not confirmed</span>
+                    </span>
+                    <span v-if="!me?.emailVerified" class="small">
+                        <button v-if="!resent" class="link" type="button" @click="resend">Send the confirmation link again</button>
+                        <span v-else class="muted">Sent. Check your inbox and spam folder.</span>
+                    </span>
+                    <span class="help">To change your email address, ask us through Support on any of your sites.</span>
                 </div>
-                <span v-if="nameState === 'saved'" class="muted small" role="status">Saved.</span>
+            </section>
+
+            <form class="panel box" aria-labelledby="p-h" @submit.prevent="changePassword">
+                <h2 id="p-h">Password</h2>
+                <p v-if="pwError" class="error-box" role="alert">{{ pwError }}</p>
+                <div class="field"><label for="pw-cur">Current password</label><input id="pw-cur" v-model="current" class="inp" type="password" autocomplete="current-password" required></div>
+                <div class="field"><label for="pw-new">New password</label><input id="pw-new" v-model="next" class="inp" type="password" autocomplete="new-password" minlength="10" required><span class="help">At least 10 characters. You’ll stay logged in here and be logged out everywhere else.</span></div>
+                <div class="row">
+                    <button class="btn btn-dark" type="submit" :disabled="pwState === 'saving'">{{ pwState === 'saving' ? 'Saving…' : 'Change password' }}</button>
+                    <span v-if="pwState === 'saved'" class="muted small" role="status">Password changed.</span>
+                </div>
             </form>
-            <div class="field">
-                <span class="lb">Email</span>
-                <span>{{ me?.email }}
-                    <span v-if="me?.emailVerified" class="tag ok">Confirmed</span>
-                    <span v-else class="tag">Not confirmed</span>
-                </span>
-                <span v-if="!me?.emailVerified" class="small">
-                    <button v-if="!resent" class="link" type="button" @click="resend">Send the confirmation link again</button>
-                    <span v-else class="muted">Sent. Check your inbox and spam folder.</span>
-                </span>
-                <span class="help">To change your email address, ask us through Support on any of your sites.</span>
-            </div>
-        </section>
 
-        <form class="panel box" aria-labelledby="p-h" @submit.prevent="changePassword">
-            <h2 id="p-h">Password</h2>
-            <p v-if="pwError" class="error-box" role="alert">{{ pwError }}</p>
-            <div class="field"><label for="pw-cur">Current password</label><input id="pw-cur" v-model="current" class="inp" type="password" autocomplete="current-password" required></div>
-            <div class="field"><label for="pw-new">New password</label><input id="pw-new" v-model="next" class="inp" type="password" autocomplete="new-password" minlength="10" required><span class="help">At least 10 characters. You’ll stay logged in here and be logged out everywhere else.</span></div>
-            <div class="row">
-                <button class="btn btn-dark" type="submit" :disabled="pwState === 'saving'">{{ pwState === 'saving' ? 'Saving…' : 'Change password' }}</button>
-                <span v-if="pwState === 'saved'" class="muted small" role="status">Password changed.</span>
-            </div>
-        </form>
+            <section class="panel box danger-zone" aria-labelledby="x-h">
+                <h2 id="x-h">Delete your account</h2>
+                <p class="muted">This removes your login and everything only you use. It can’t be undone.</p>
+                <button v-if="!showDelete" class="btn btn-danger self-start" type="button" @click="startDelete">Delete my account…</button>
 
-        <section class="panel box danger-zone" aria-labelledby="x-h">
-            <h2 id="x-h">Delete your account</h2>
-            <p class="muted">This removes your login and everything only you use. It can’t be undone.</p>
-            <button v-if="!showDelete" class="btn btn-danger self-start" type="button" @click="startDelete">Delete my account…</button>
-
-            <template v-if="showDelete && plan">
-                <p v-if="plan.isPlatformAdmin" class="error-box">Platform admin accounts can’t be deleted here. Ask another admin to remove your admin access first.</p>
-                <template v-else>
-                    <div v-if="plan.blockers.length" class="error-box">
-                        <b>First, make someone else an owner of:</b>
-                        <ul><li v-for="s in plan.blockers" :key="s.id"><NuxtLink :to="`/sites/${s.id}/people`">{{ s.name }}</NuxtLink></li></ul>
-                        Other people work on these sites, so they need an owner after you go.
-                    </div>
-                    <div class="what">
-                        <b>What happens</b>
-                        <ul>
-                            <li>Any plan or domain you pay for is cancelled now, with no further charges. Your past invoices are kept for accounting.</li>
-                            <li v-if="plan.delete.length">These sites are deleted (we keep a copy for 30 days, then they’re gone): <b>{{ plan.delete.map(s => s.name).join(', ') }}</b></li>
-                            <li v-if="plan.handOver.length">These sites pass to their other owner, who gets a fresh free trial: <b>{{ plan.handOver.map(s => s.name).join(', ') }}</b></li>
-                            <li v-if="plan.leave.length">You’ll be removed from: <b>{{ plan.leave.map(s => s.name).join(', ') }}</b></li>
-                            <li>Pages and posts you wrote on shared sites stay, without your name.</li>
-                        </ul>
-                    </div>
-                    <form v-if="!plan.blockers.length" class="confirm" @submit.prevent="confirmDelete">
-                        <label class="check"><input v-model="understood" type="checkbox"> I understand this can’t be undone</label>
-                        <div class="field"><label for="del-pw">Your password</label><input id="del-pw" v-model="delPassword" class="inp" type="password" autocomplete="current-password" required></div>
-                        <p v-if="delError" class="err" role="alert">{{ delError }}</p>
-                        <div class="row">
-                            <button class="btn del" type="submit" :disabled="!understood || !delPassword || deleting">{{ deleting ? 'Deleting…' : 'Delete my account' }}</button>
-                            <button class="btn btn-plain" type="button" @click="showDelete = false">Keep my account</button>
+                <template v-if="showDelete && plan">
+                    <p v-if="plan.isPlatformAdmin" class="error-box">Platform admin accounts can’t be deleted here. Ask another admin to remove your admin access first.</p>
+                    <template v-else>
+                        <div v-if="plan.blockers.length" class="error-box">
+                            <b>First, make someone else an owner of:</b>
+                            <ul><li v-for="s in plan.blockers" :key="s.id"><NuxtLink :to="`/sites/${s.id}/people`">{{ s.name }}</NuxtLink></li></ul>
+                            Other people work on these sites, so they need an owner after you go.
                         </div>
-                    </form>
+                        <div class="what">
+                            <b>What happens</b>
+                            <ul>
+                                <li>Any plan or domain you pay for is cancelled now, with no further charges. Your past invoices are kept for accounting.</li>
+                                <li v-if="plan.delete.length">These sites are deleted (we keep a copy for 30 days, then they’re gone): <b>{{ plan.delete.map(s => s.name).join(', ') }}</b></li>
+                                <li v-if="plan.handOver.length">These sites pass to their other owner, who gets a fresh free trial: <b>{{ plan.handOver.map(s => s.name).join(', ') }}</b></li>
+                                <li v-if="plan.leave.length">You’ll be removed from: <b>{{ plan.leave.map(s => s.name).join(', ') }}</b></li>
+                                <li>Pages and posts you wrote on shared sites stay, without your name.</li>
+                            </ul>
+                        </div>
+                        <form v-if="!plan.blockers.length" class="confirm" @submit.prevent="confirmDelete">
+                            <label class="check"><input v-model="understood" type="checkbox"> I understand this can’t be undone</label>
+                            <div class="field"><label for="del-pw">Your password</label><input id="del-pw" v-model="delPassword" class="inp" type="password" autocomplete="current-password" required></div>
+                            <p v-if="delError" class="err" role="alert">{{ delError }}</p>
+                            <div class="row">
+                                <button class="btn del" type="submit" :disabled="!understood || !delPassword || deleting">{{ deleting ? 'Deleting…' : 'Delete my account' }}</button>
+                                <button class="btn btn-plain" type="button" @click="showDelete = false">Keep my account</button>
+                            </div>
+                        </form>
+                    </template>
                 </template>
-            </template>
-        </section>
+            </section>
+        </div>
     </div>
 </template>
 
 <style scoped>
 .wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 680px; padding: 32px 16px 64px; }
-.top { align-items: center; display: flex; justify-content: space-between; }
-.home { text-decoration: none; }
+.top-links { display: flex; gap: 8px; margin-left: auto; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 h2 { font-size: 18px; margin: 0; }
 .box { display: flex; flex-direction: column; gap: 14px; padding: 20px; }

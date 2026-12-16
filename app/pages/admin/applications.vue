@@ -253,7 +253,9 @@ async function copy(text: string) {
 .start-opt { align-items: center; display: flex; font-size: 15px; gap: 8px; min-height: 36px; }
 .start-opt input { height: 18px; width: 18px; }
 .admin { background: var(--paper); min-height: 100vh; }
-.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1240px; padding: 28px 24px 60px; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 40px 60px; }
+/* Lines up with the logo in the top bar (.mk-wrap) */
+@media (max-width: 600px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 h1 { font-size: 28px; margin: 0 0 4px; }
 .muted { color: var(--text-muted); }
 .head p { margin: 0; max-width: 80ch; }

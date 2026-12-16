@@ -91,7 +91,9 @@ async function act(o: AdminOrder, action: 'retry' | 'done' | 'move-dns') {
 
 <style scoped>
 .admin { background: var(--paper); min-height: 100vh; }
-.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 24px 56px; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 40px 56px; }
+/* Lines up with the logo in the top bar (.mk-wrap) */
+@media (max-width: 600px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 .head { align-items: flex-end; display: flex; gap: 16px; justify-content: space-between; }
 .head p { margin: 6px 0 0; max-width: 70ch; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }

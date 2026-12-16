@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { me, signOut } = useMe()
+const { signOut } = useMe()
 // Tickets waiting on Slate, for the badge
 const { data: waiting } = useAsyncData('admin-support-waiting', () => $fetch<unknown[]>('/api/admin/support', { query: { status: 'open' } }).then(r => r.length).catch(() => 0), { server: false, lazy: true })
 // Kinds of server error in the last day
@@ -17,9 +17,8 @@ const { data: errors } = useAsyncData('admin-error-count', () => $fetch<{ n: num
 </script>
 
 <template>
-    <header class="top">
-        <NuxtLink to="/" aria-label="Slate home" class="home-link"><BrandMark :size="22" /></NuxtLink>
-        <span class="tag">Platform admin</span>
+    <SlateBar>
+        <span class="tag">Admin</span>
         <nav aria-label="Admin" class="nav">
             <NuxtLink to="/admin" class="nav-link" exact-active-class="on">Dashboard</NuxtLink>
             <NuxtLink to="/admin/applications" class="nav-link" active-class="on">Applications<span v-if="applying" class="badge">{{ applying }}</span></NuxtLink>
@@ -30,27 +29,22 @@ const { data: errors } = useAsyncData('admin-error-count', () => $fetch<{ n: num
             <NuxtLink to="/admin/backups" class="nav-link" active-class="on">Backups</NuxtLink>
             <NuxtLink to="/admin/support" class="nav-link" active-class="on">Support<span v-if="waiting" class="badge">{{ waiting }}</span></NuxtLink>
         </nav>
-        <span class="spacer" />
-        <span class="who">{{ me?.name }}</span>
-        <button type="button" class="btn btn-ghost btn-sm" @click="signOut">Log out</button>
-    </header>
+        <button type="button" class="btn btn-ghost btn-sm out" @click="signOut">Log out</button>
+    </SlateBar>
 </template>
 
 <style scoped>
-.top { align-items: center; background: var(--white); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 24px; }
-.home-link { text-decoration: none; }
-.tag { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 12px; font-weight: 700; padding: 3px 10px; }
-.nav { display: flex; gap: 4px; margin-left: 12px; }
-.nav-link { align-items: center; border-radius: var(--radius); color: var(--text-body); display: inline-flex; font-size: 14px; font-weight: 600; gap: 6px; padding: 7px 12px; text-decoration: none; }
+.tag { background: var(--lichen); border-radius: 999px; color: var(--quarry); flex: none; font-size: 12px; font-weight: 700; margin-left: -12px; padding: 3px 10px; }
+/* Narrow screens: the links scroll sideways rather than wrapping */
+.nav { display: flex; flex: 1; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-link { align-items: center; border-radius: var(--radius); color: var(--quarry); display: inline-flex; flex: none; font-size: 15px; font-weight: 600; gap: 6px; padding: 10px 11px; text-decoration: none; }
 .nav-link:hover { background: var(--mist); }
-.nav-link.on { background: var(--mist); color: var(--quarry); }
+.nav-link.on { background: var(--mist); }
 .badge { background: var(--danger); border-radius: 999px; color: var(--white); font-size: 11px; font-weight: 800; min-width: 18px; padding: 1px 6px; text-align: center; }
-.spacer { flex: 1; }
-@media (max-width: 640px) {
-    .top { padding: 10px 16px; }
-    .nav { margin-left: 0; order: 3; overflow-x: auto; scrollbar-width: none; width: 100%; }
-    .nav-link { flex: none; }
-    .who { display: none; }
+.out { flex: none; margin-left: auto; }
+@media (max-width: 760px) {
+    /* The logo row keeps the full bar height; the links scroll on a row of their own */
+    .out { margin-bottom: 19px; margin-top: 19px; }
+    .nav { flex-basis: 100%; margin: 0 -11px; order: 3; padding-bottom: 8px; }
 }
-.who { color: var(--text-muted); font-size: 14px; }
 </style>

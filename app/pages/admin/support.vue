@@ -113,7 +113,9 @@ const filters = [['open', 'Needs a reply'], ['answered', 'Waiting on customer'],
 </template>
 
 <style scoped>
-.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 24px 56px; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 40px 56px; }
+/* Lines up with the logo in the top bar (.mk-wrap) */
+@media (max-width: 600px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 .head { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 h2 { font-size: 18px; margin: 0; }

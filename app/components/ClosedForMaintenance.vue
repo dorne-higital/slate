@@ -55,13 +55,12 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
 
 <template>
     <div class="landing">
-        <header class="top">
-            <BrandMark />
-            <NuxtLink v-if="me" to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
-            <NuxtLink v-else to="/login" class="btn btn-ghost btn-sm">Sign in</NuxtLink>
-        </header>
+        <SlateBar>
+            <NuxtLink v-if="me" to="/sites" class="btn btn-ghost btn-sm top-btn">Your sites</NuxtLink>
+            <NuxtLink v-else to="/login" class="btn btn-ghost btn-sm top-btn">Sign in</NuxtLink>
+        </SlateBar>
 
-        <main class="main">
+        <main class="mk-wrap main">
             <section class="intro">
                 <p class="eyebrow">Websites, built for you</p>
                 <h1>Tell us about your project.</h1>
@@ -108,9 +107,9 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
 
 <style scoped>
 .landing { background: var(--paper); color: var(--quarry); min-height: 100vh; }
-.top { align-items: center; display: flex; justify-content: space-between; margin: 0 auto; max-width: 1180px; padding: 22px 24px; }
-.main { align-items: start; display: grid; gap: 64px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0 auto; max-width: 1180px; padding: 48px 24px 96px; }
-.intro { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; position: sticky; top: 24px; }
+.top-btn { margin-left: auto; }
+.main { align-items: start; display: grid; gap: 64px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 96px; padding-top: 48px; }
+.intro { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; position: sticky; top: 96px; }
 .eyebrow { color: var(--lichen-edge); font-size: 14px; font-weight: 800; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
 h1 { font-size: clamp(40px, 5.6vw, 68px); font-weight: 900; letter-spacing: -.045em; line-height: 1; margin: 0; }
 .lead { color: var(--text-body); font-size: 20px; line-height: 1.55; margin: 0; max-width: 30em; }
@@ -151,7 +150,7 @@ form .btn { align-self: flex-start; }
 .hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
 .small { color: var(--text-muted); font-size: 14px; margin: 0; }
 @media (max-width: 900px) {
-    .main { gap: 36px; grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+    .main { gap: 36px; grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
     .intro { padding-top: 0; position: static; }
     .lead { font-size: 18px; }
 }

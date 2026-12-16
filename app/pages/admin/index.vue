@@ -284,7 +284,9 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
 .tag { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 12px; font-weight: 700; padding: 3px 10px; }
 .spacer { flex: 1; }
 .who { color: var(--text-muted); font-size: 14px; }
-.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 32px 24px 56px; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 32px 40px 56px; }
+/* Lines up with the logo in the top bar (.mk-wrap) */
+@media (max-width: 600px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 .head { display: flex; flex-direction: column; gap: 6px; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .big { font-size: 15px; margin: 0; }

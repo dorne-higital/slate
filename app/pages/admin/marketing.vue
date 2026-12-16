@@ -206,7 +206,9 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
 
 <style scoped>
 .admin { background: var(--paper); min-height: 100vh; }
-.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1240px; padding: 28px 24px 60px; }
+.wrap { display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 1200px; padding: 28px 40px 60px; }
+/* Lines up with the logo in the top bar (.mk-wrap) */
+@media (max-width: 600px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 .head { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
 h1 { font-size: 28px; margin: 0 0 4px; }
 h2 { font-size: 16px; margin: 0 0 10px; }
