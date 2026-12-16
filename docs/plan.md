@@ -168,3 +168,10 @@ every button row can be regular buttons or app store badges (links set once in S
 3. [x] Sections in the menu: Blog, Projects, Forms and Food & drink can be hidden per site (sidebar and block library). Ticked from the business type when Dan creates a site from an application; the owner shows them again in Settings. Sites made from a layout hide Food & drink unless it's the shop layout.
 4. [x] A starter menu and Menu page for cafés, pubs and restaurants (the food template, Dec 2026). The feature page is /features and /websites-for/restaurants-and-pubs.
 5. [ ] Shop: next, starting with a Stripe "Buy button" block, then a full shop on its own plan if customers ask.
+
+## Winning trades clients (asked 16 Dec 2026)
+
+1. [x] Trades starting layout, stronger: trust tags under the hero (fully insured, free written quotes, work guaranteed, local and recommended: check with the client), services, about, before and after (their own photos), recent work, how it works, reviews, questions, quote button. The quote form also asks for the job's postcode. Our work page leads with before and after.
+2. [ ] Google reviews on a site. Held: costs. Reviews are on Google's top Places tier (Enterprise + Atmosphere), need a Google Cloud account with a card, return at most 5 reviews, and Google's terms limit storing them. Revisit when there are paying trades clients: one call a day per site, shown with Google's attribution, the owner pastes their Google Maps link.
+3. [ ] Checkatrade reviews. No public feed. Members get a "Review Score Widget" (embed code from the Checkatrade Trade App, Reviews → Widgets). Option: an embed block that accepts only Checkatrade's widget code (no other scripts). Needs a real member's code to build against.
+4. [ ] Quick quote: a customisable "instant quote" block for client sites (the owner sets the questions, options and prices, e.g. rooms × price per room, materials, extras; the visitor gets a price range and sends it as an enquiry). Later, a quote builder in the CMS so clients can write and send itemised quotes to their own customers (accept online, turn into a Stripe invoice).

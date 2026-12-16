@@ -88,6 +88,24 @@ describe('templates', () => {
         expect(JSON.stringify(pages.find(p => p.path === '/our-work')!.blocks)).toContain('/media/site/work-1.jpg')
     })
 
+    it('gives a trade a home page built to win quotes', () => {
+        const pages = templatePages({ template: findTemplate('trade'), name: 'Dave Price Plumbing', label: '', about: '', email: '', phone: '', town: '', formId: 'f', photos: photosFor('trade') }, ['Home', 'Our work', 'Contact'])
+        expect(pages[0]!.blocks.map(b => b.type)).toEqual(['hero', 'logos', 'services', 'imageText', 'beforeAfter', 'gallery', 'steps', 'reviews', 'faq', 'cta'])
+        // Trust points to check with them, as tags under the hero
+        expect(pages[0]!.blocks[1]!.props).toMatchObject({ style: 'tinted' })
+        // Their own before and after photos go in: none are made up
+        expect(pages[0]!.blocks[4]!.props).toMatchObject({ before: '', after: '' })
+        expect(pages.find(p => p.title === 'Our work')!.blocks.map(b => b.type)).toEqual(['hero', 'beforeAfter', 'gallery', 'cta'])
+        // The quote form asks where the job is
+        expect(findTemplate('trade').formExtras.map(f => f.label)).toEqual(['Postcode of the job', 'Photos of the job'])
+    })
+
+    it('leaves the other layouts’ home pages as they were', () => {
+        const home = (key: string) => templatePages({ template: findTemplate(key), name: 'X', label: '', about: '', email: '', phone: '', town: '', formId: 'f', photos: photosFor(key) }, ['Home', 'Contact'])[0]!.blocks.map(b => b.type)
+        expect(home('beauty')).not.toContain('beforeAfter')
+        expect(home('food')).not.toContain('logos')
+    })
+
     it('falls back to a plain hero when there are no photos', () => {
         const pages = templatePages({ template: findTemplate('trade'), name: 'X', label: '', about: '', email: '', phone: '', town: '', formId: 'f', photos: {} }, ['Home'])
         expect(pages[0]!.blocks[0]!.props.layout).toBe('centred')

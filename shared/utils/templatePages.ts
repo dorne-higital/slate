@@ -55,6 +55,9 @@ export function templatePages(input: TemplatePageInput, wanted: string[]): Start
     const menu = (heading = 'Our menu') => block('foodMenu', { eyebrow: '', heading, intro: '', menuId: '', layout: 'one', allergens: 'show', pictures: 'hide' })
     const hours = () => block('hoursMap', { eyebrow: 'Visit us', heading: 'Opening hours', map: 'embed' })
     const prices = () => block('details', { eyebrow: '', heading: '', layout: 'list', items: t.prices.map(p => ({ label: p.label, value: p.value, url: '' })) })
+    // Their own job photos go in (Dan or the owner): the block asks for them until then
+    const beforeAfter = () => block('beforeAfter', { eyebrow: 'Before and after', heading: 'See the difference', before: '', after: '', beforeLabel: 'Before', afterLabel: 'After', labelStyle: 'dark' })
+    const faq = () => block('faq', { eyebrow: 'Questions', heading: 'Questions people ask', items: t.faqs })
     const form = (anchor = '') => block('form', { eyebrow: '', heading: t.form.heading, intro: t.form.intro, formId: input.formId, layout: 'two', labels: 'normal', sectionBg: 'soft', ...(anchor ? { sectionAnchor: anchor } : {}) })
 
     const homeSection = (s: HomeSection): Block[] => {
@@ -70,6 +73,9 @@ export function templatePages(input: TemplatePageInput, wanted: string[]): Start
             case 'hours': return [hours()]
             case 'posts': return [block('latestPosts', { eyebrow: 'News', heading: 'Latest news', count: '3' })]
             case 'cta': return hasContact ? [cta()] : []
+            case 'trust': return t.trust?.length ? [block('logos', { eyebrow: '', heading: '', style: 'tinted', items: t.trust.map(name => ({ name, logo: '', url: '' })) })] : []
+            case 'beforeAfter': return [beforeAfter()]
+            case 'faq': return [faq()]
         }
     }
 
@@ -88,7 +94,7 @@ export function templatePages(input: TemplatePageInput, wanted: string[]): Start
         'About': () => [banner(`About ${name}`), aboutBlock(false), steps(), cta()],
         'Services': () => [banner(templateTitle(t, 'Services')), servicesBlock(), steps(), cta()],
         'Prices': () => (t.key === 'food' ? [banner('Menu and prices'), menu('')] : [banner('Prices'), prices(), block('text', { align: 'left', size: 'normal', eyebrow: '', heading: '', body: t.pricesNote }), cta()]),
-        'Our work': () => [banner(templateTitle(t, 'Our work'), 'A few recent favourites.'), ...(t.key === 'studio' && work.length ? [block('portfolio', { eyebrow: '', heading: '', intro: '', source: 'favourites', category: '', onlyFavourites: 'no', layout: 'masonry', columns: '2', captions: 'no', count: '', buttonLabel: '', buttonUrl: '' })] : [gallery()]), cta()],
+        'Our work': () => [banner(templateTitle(t, 'Our work'), 'A few recent favourites.'), ...(t.home.includes('beforeAfter') ? [beforeAfter()] : []), ...(t.key === 'studio' && work.length ? [block('portfolio', { eyebrow: '', heading: '', intro: '', source: 'favourites', category: '', onlyFavourites: 'no', layout: 'masonry', columns: '2', captions: 'no', count: '', buttonLabel: '', buttonUrl: '' })] : [gallery()]), cta()],
         'Reviews': () => [banner('Reviews', 'What our customers say.'), reviews(4), cta()],
         'Team': () => [banner('Meet the team'), block('team', { eyebrow: '', heading: '', intro: 'The people you’ll meet.', items: Array.from({ length: 3 }, () => ({ photo: '', name: 'Name', role: 'Their role', bio: 'A line about them and what they love doing.' })) }), cta()],
         'FAQs': () => [banner('Questions people ask'), block('faq', { eyebrow: '', heading: '', items: t.faqs }), cta()],

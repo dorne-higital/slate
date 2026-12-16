@@ -9,7 +9,7 @@ import type { FormFieldKind } from './forms'
 export type TemplateKey = 'trade' | 'food' | 'shop' | 'beauty' | 'health' | 'professional' | 'studio' | 'club'
 
 /** What goes on the home page, in order, after the hero */
-export type HomeSection = 'intro' | 'services' | 'about' | 'work' | 'portfolio' | 'menu' | 'steps' | 'reviews' | 'hours' | 'posts' | 'cta'
+export type HomeSection = 'intro' | 'services' | 'about' | 'work' | 'portfolio' | 'menu' | 'steps' | 'reviews' | 'hours' | 'posts' | 'cta' | 'trust' | 'beforeAfter' | 'faq'
 
 export interface SiteTemplate {
     key: TemplateKey
@@ -39,6 +39,8 @@ export interface SiteTemplate {
     form: { name: string, heading: string, intro: string }
     /** Questions added to the contact form, after name, email and phone */
     formExtras: { label: string, kind: FormFieldKind, required: boolean }[]
+    /** Short reasons to trust them, shown as tags under the hero ('trust' home section): to check with the owner */
+    trust?: string[]
     /** Food: a menu made with the site, so the Menu block has something to show */
     sampleMenu?: { name: string, items: { name: string, description: string, price: number }[] }[]
 }
@@ -61,7 +63,9 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
         titles: { Contact: 'Get a quote' },
         heroText: 'Reliable work, a clear price up front and a free quote. Tell us about the job and we’ll get back to you quickly.',
         about: 'We’re a local business that takes pride in doing the job properly: turning up when we say we will, keeping things tidy and explaining what we’re doing as we go. Most of our work comes from people who’ve been recommended to us.',
-        home: ['services', 'about', 'work', 'reviews', 'cta'],
+        // Built to win quote requests: trust, what they do, who they are, proof (before and after, recent work), how it works, reviews, questions
+        home: ['trust', 'services', 'about', 'beforeAfter', 'work', 'steps', 'reviews', 'faq', 'cta'],
+        trust: ['Fully insured', 'Free written quotes', 'Work guaranteed', 'Local and recommended'],
         servicesHeading: 'How we can help',
         services: [
             { title: 'Repairs', text: 'Quick, lasting fixes, with the cause explained so it doesn’t happen again.' },
@@ -92,7 +96,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
         cta: { heading: 'Need a quote?', text: 'Tell us about the job and we’ll get back to you with a price.', button: 'Get a free quote' },
         premises: false,
         form: { name: 'Get a quote', heading: 'Tell us about the job', intro: 'A photo or two helps us give you an accurate price.' },
-        formExtras: [{ label: 'Photos of the job', kind: 'files', required: false }]
+        formExtras: [{ label: 'Postcode of the job', kind: 'text', required: false }, { label: 'Photos of the job', kind: 'files', required: false }]
     },
     {
         key: 'food',
