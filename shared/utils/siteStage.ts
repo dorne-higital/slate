@@ -26,6 +26,6 @@ export const SITE_STAGE_LABELS: Record<SiteStage, { label: string, tone: 'green'
     staging: { label: 'Staging', tone: 'amber', help: 'Online on its free slatecms.co.uk address only' },
     paused: { label: 'Paused: no plan', tone: 'red', help: 'The trial or plan ended, so visitors can’t see it' },
     offline: { label: 'Offline', tone: 'red', help: 'Switched off on purpose' },
-    guides: { label: 'Powers slatecms.co.uk/guides · keep offline', tone: 'purple', help: 'Slate’s own guides site' },
+    guides: { label: 'Guides', tone: 'purple', help: 'Slate’s own guides site: it powers slatecms.co.uk/guides, so keep it offline' },
     deleted: { label: 'Deleted', tone: 'grey', help: 'Kept for 30 days, then removed' }
 }
