@@ -9,6 +9,8 @@ const year = new Date().getFullYear()
 const threeCols = computed(() => t.value.footerStyle === 'details')
 const hoursTable = computed(() => hoursRows(props.business?.hours ?? {}))
 const addressLines = computed(() => (props.business?.address ? props.business.address.split('\n') : []))
+// How many of the three columns have something in them, so the footer can balance what's there
+const colCount = computed(() => 1 + (props.items.length ? 1 : 0) + (hoursTable.value.length ? 1 : 0))
 // Business details from Settings, when Layout › Footer says to show them
 const details = computed(() => {
     const b = props.business
@@ -23,7 +25,7 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 <template>
     <footer class="sf" :class="`style-${t.footerStyle}`">
         <div class="sf-inner">
-            <div v-if="threeCols" class="sf-three">
+            <div v-if="threeCols" class="sf-three" :class="`cols-${colCount}`">
                 <div class="sf-c">
                     <h2 class="sf-h">Where to find us</h2>
                     <address class="sf-addr">
@@ -121,9 +123,19 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf-col-title { font-weight: 700; }
 .sf-made { font-weight: 600; }
 .sf-details { display: flex; flex-wrap: wrap; gap: 24px 48px; }
-/* Three columns: find us, links, opening hours */
-.sf-three { display: grid; gap: 36px 48px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); padding: 8px 0 12px; }
-.sf-c { display: flex; flex-direction: column; gap: 12px; }
+/* Three columns: find us, links, opening hours. Each is as wide as its content and they spread across the footer,
+   so empty columns leave no gap: one column sits in the middle, two sit at either edge, three are spread evenly. */
+.sf-three { display: flex; gap: 36px 64px; justify-content: space-between; padding: 8px 0 12px; }
+.sf-c { display: flex; flex: 0 1 auto; flex-direction: column; gap: 12px; min-width: 0; }
+.sf-c:has(.sf-hours) { min-width: 260px; }
+.sf-three.cols-1 { justify-content: center; text-align: center; }
+.sf-three.cols-1 .sf-c { align-items: center; }
+@media (max-width: 720px) {
+    .sf-three { flex-direction: column; }
+    .sf-three.cols-1 { text-align: left; }
+    .sf-three.cols-1 .sf-c { align-items: stretch; }
+    .sf-c:has(.sf-hours) { min-width: 0; }
+}
 .sf-h { color: inherit; font-family: var(--site-heading-font); font-size: 20px; font-weight: var(--site-heading-weight, 700); margin: 0 0 6px; }
 .sf-three .sf-addr { gap: 10px; }
 .sf-hours { display: flex; flex-direction: column; gap: 6px; margin: 0; }
