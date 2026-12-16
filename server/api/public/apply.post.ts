@@ -1,5 +1,3 @@
-import { and, eq } from 'drizzle-orm'
-
 const LOGO_MAX = 5 * 1024 * 1024
 
 /**
@@ -35,21 +33,11 @@ export default defineEventHandler(async (event) => {
     const problem = await checkEmailAddress(r.value.email)
     if (problem) throw createError({ statusCode: 400, statusMessage: problem, data: { step: 1 } })
     const a = r.value
-    const db = useDb()
-    const [open] = await db.select({ id: schema.applications.id }).from(schema.applications)
-        .where(and(eq(schema.applications.email, a.email), eq(schema.applications.status, 'new')))
-    const fields: Partial<typeof schema.applications.$inferInsert> & { name: string, business: string, answers: Application } = { name: a.name, business: a.business, answers: a, updatedAt: new Date() }
+    let saved: { key: string, type: string } | undefined
     if (logo) {
-        const key = `applications/${crypto.randomUUID()}.${logo.kind.ext}`
-        await useMediaStorage().setItemRaw(key, logo.data)
-        fields.logoKey = key
-        fields.logoType = logo.kind.type
+        saved = { key: `applications/${crypto.randomUUID()}.${logo.kind.ext}`, type: logo.kind.type }
+        await useMediaStorage().setItemRaw(saved.key, logo.data)
     }
-    if (open) {
-        await db.update(schema.applications).set(fields).where(eq(schema.applications.id, open.id))
-    } else {
-        await db.insert(schema.applications).values({ ...fields, email: a.email, source: cleanSource(b.source) })
-        event.waitUntil?.(alertPlatformAdmins(`New application: ${a.business}`, `${a.name} <${a.email}>${a.phone ? `, ${a.phone}` : ''}\n${a.business}, ${a.town}\n\n${a.about}\n\nReview it in Admin → Applications.`).catch(() => {}))
-    }
+    await saveApplication(a, { source: b.source, logo: saved })
     return { ok: true }
 })

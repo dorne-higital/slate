@@ -43,6 +43,9 @@ watch(shown, (list) => {
 const lookOf = (a: Row) => ({ ...DEFAULT_THEME, ...(THEME_PRESETS.find(p => p.name === a.answers.palette)?.theme ?? {}), ...(a.answers.theme ?? {}) })
 const KIND = (a: Row) => businessLabel(a.answers.sector, a.answers.sectorOther)
 const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
+// From the enquiry chat on the home page rather than Get started: fewer questions, a budget and timing instead
+const fromChat = (a: Row) => !!(a.answers.need || a.answers.pageCount || a.answers.budget || a.answers.timing)
+const subtitle = (a: Row) => [fromChat(a) ? 'Enquiry' : KIND(a), a.answers.town && `in ${a.answers.town}`].filter(Boolean).join(' ')
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 const toggleStart = (key: string) => (startHidden.value = startHidden.value.includes(key) ? startHidden.value.filter(k => k !== key) : [...startHidden.value, key])
@@ -134,7 +137,7 @@ async function copy(text: string) {
         <main class="wrap">
             <div class="head">
                 <h1>Applications</h1>
-                <p class="muted">From the “Get started” form. Create the account and site, build it (open it from here; you can edit any site), then send their login link. Their 14-day trial starts when the link is sent.</p>
+                <p class="muted">From the enquiry chat on slatecms.co.uk (and the Get started form). Create the account and site, build it (open it from here; you can edit any site), then send their login link. Their 14-day trial starts when the link is sent.</p>
             </div>
 
             <div class="seg" role="group" aria-label="Show">
@@ -146,7 +149,7 @@ async function copy(text: string) {
                     <li v-for="a in shown" :key="a.id">
                         <button type="button" :class="{ on: a.id === openId }" @click="openId = a.id">
                             <b>{{ a.business }}</b>
-                            <span>{{ a.name }} · {{ a.answers.town }}</span>
+                            <span>{{ a.name }}<template v-if="a.answers.town"> · {{ a.answers.town }}</template><template v-else-if="fromChat(a)"> · enquiry</template></span>
                             <small>{{ when(a.createdAt) }} · {{ a.source }}</small>
                         </button>
                     </li>
@@ -156,19 +159,23 @@ async function copy(text: string) {
                     <header>
                         <div>
                             <h2>{{ open.business }}</h2>
-                            <p class="muted">{{ KIND(open) }} in {{ open.answers.town }} · applied {{ when(open.createdAt) }}</p>
+                            <p class="muted">{{ subtitle(open) }} · {{ fromChat(open) ? 'sent' : 'applied' }} {{ when(open.createdAt) }}</p>
                         </div>
                         <span class="pill" :class="open.status">{{ FILTERS.find(f => f.key === open!.status)?.label }}</span>
                     </header>
 
                     <dl class="facts">
                         <div><dt>Contact</dt><dd>{{ open.name }}<br><a :href="`mailto:${open.email}`">{{ open.email }}</a><template v-if="open.answers.phone"><br><a :href="`tel:${open.answers.phone}`">{{ open.answers.phone }}</a></template></dd></div>
-                        <div><dt>What they do</dt><dd class="pre">{{ open.answers.about }}</dd></div>
+                        <div v-if="open.answers.need"><dt>What they need</dt><dd>{{ open.answers.need }}</dd></div>
+                        <div v-if="open.answers.about"><dt>What they do</dt><dd class="pre">{{ open.answers.about }}</dd></div>
+                        <div v-if="open.answers.pageCount"><dt>Pages</dt><dd>{{ open.answers.pageCount }}</dd></div>
+                        <div v-if="open.answers.budget"><dt>Budget</dt><dd>{{ open.answers.budget }}</dd></div>
+                        <div v-if="open.answers.timing"><dt>When</dt><dd>{{ open.answers.timing }}</dd></div>
                         <div v-if="open.answers.website"><dt>Current website</dt><dd>{{ open.answers.website }}</dd></div>
-                        <div><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
-                        <div><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
-                        <div><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
-                        <div><dt>Look</dt><dd class="look">
+                        <div v-if="open.answers.pages.length"><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
+                        <div v-if="!fromChat(open)"><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
+                        <div v-if="!fromChat(open)"><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
+                        <div v-if="!fromChat(open)"><dt>Look</dt><dd class="look">
                             <template v-if="open.answers.palette && open.answers.palette !== 'unsure'">
                                 <span v-for="k in (['primary', 'accent', 'dark', 'soft'] as const)" :key="k" class="sw" :style="{ background: lookOf(open)[k] }" :title="`${k} ${lookOf(open)[k]}`" />
                                 <span>{{ open.answers.palette === 'custom' ? 'Their own' : open.answers.palette }} · {{ lookOf(open).headingFont }} / {{ lookOf(open).bodyFont }} · {{ lookOf(open).corners }} buttons</span>
@@ -204,7 +211,7 @@ async function copy(text: string) {
                                 <input type="checkbox" :checked="!startHidden.includes(s.key)" @change="toggleStart(s.key)"> {{ s.label }}
                             </label>
                         </div>
-                        <small class="muted">Ticked to suit a {{ KIND(open).toLowerCase() }}. They can show the others again in Settings.</small>
+                        <small class="muted"><template v-if="open.answers.sector !== 'other'">Ticked to suit a {{ KIND(open).toLowerCase() }}. </template>They can show the others again in Settings.</small>
                     </fieldset>
 
                     <div class="actions">

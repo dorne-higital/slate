@@ -31,12 +31,12 @@ yarn test           # unit tests (tests/unit): shared rules, no server or databa
 yarn dev:test       # dev server with Cloudflare's Turnstile test keys (needed by the API tests)
 yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and the dev database; cleans up after itself
 # Marketing coming-soon tests also need a server with NUXT_PUBLIC_COMING_SOON=true (e.g. port 3003) and TEST_COMING_SOON_URL set; they skip otherwise
-# Maintenance tests need a server with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR (port 3005, the test Turnstile keys), plus TEST_MAINTENANCE_URL and TEST_MAINTENANCE_DOOR, and TEST_BASE_URL pointing at a normal yarn dev:test server; they skip otherwise
+# Enquiry-mode tests need a server with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR (port 3005, the test Turnstile keys), plus TEST_MAINTENANCE_URL and TEST_MAINTENANCE_DOOR, and TEST_BASE_URL pointing at a normal yarn dev:test server; they skip otherwise
 ```
 
-## Closed for maintenance
+## Enquiry front page (how slatecms.co.uk runs)
 
-`NUXT_PUBLIC_MAINTENANCE` in `wrangler.jsonc` closes slatecms.co.uk (client sites stay up): everyone gets the enquiry landing page (`ClosedForMaintenance.vue`, asking the guides site's "Project enquiry" form as a chat; create it with `scripts/seed-enquiry-form.mjs`), every other page redirects home, the API answers 503 and sign-up is off. Log in and password reset stay open, and anyone signed in can use the CMS; platform admins see every other page too. Set the var back to "false" and deploy to reopen.
+slatecms.co.uk is enquiry-led for the long term: never describe it as "closed". `NUXT_PUBLIC_MAINTENANCE` in `wrangler.jsonc` (an old name) turns it on; client sites are unaffected. Everyone gets the enquiry landing page (`ClosedForMaintenance.vue`, asking the guides site's "Project enquiry" form as a chat; create it with `scripts/seed-enquiry-form.mjs`). Answers become an **application** in Admin → Applications (`server/api/marketing/enquiry.post.ts` → `saveApplication`), the same as the Get started form. From there: create account and site, build it, send the login link (`/welcome`, open to signed-out people). Every other page redirects home, the API answers 503 for signed-out people and sign-up is off. Log in, password reset and login links stay open, and anyone signed in can use the CMS; platform admins see every other page too.
 
 ## Databases
 

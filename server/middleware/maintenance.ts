@@ -1,7 +1,7 @@
 /**
  * "Closed for maintenance" for Slate's own address (NUXT_PUBLIC_MAINTENANCE=true). Client sites are untouched.
  * - Everyone sees the enquiry home page; every other page sends them back to it, and the API answers 503.
- * - Log in and password reset are open to everyone, so people with accounts can get back in. Signing up stays closed.
+ * - Log in, password reset and applicants' login links (/welcome) are open to everyone, so people with accounts can get back in. Signing up stays closed.
  * - Anyone signed in gets the CMS (their sites, account, help); platform admins get everything as normal.
  * - /{NUXT_MAINTENANCE_DOOR} still works: it goes to the log in page.
  * - Webhooks, client sites' public API, media and the files a page needs keep working.
@@ -10,8 +10,9 @@ const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/enquiry$|api\/stripe\/
 // Static files from public/ (images, fonts, videos)
 const FILE = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm|css|js|txt|xml|json|webmanifest)$/i
 // Open to everyone: the log in and reset pages and the auth calls behind them (but never sign-up)
-const SIGN_IN_PAGES = ['/login', '/forgot-password', '/reset-password']
-const SIGN_IN_API = /^\/api\/auth\/(sign-in|request-password-reset|reset-password|forget-password|get-session|sign-out)/
+const SIGN_IN_PAGES = ['/login', '/forgot-password', '/reset-password', '/welcome']
+// /api/welcome: an applicant's login link (one use, 7 days), which sets their password and signs them in
+const SIGN_IN_API = /^\/api\/(welcome$|auth\/(sign-in|request-password-reset|reset-password|forget-password|get-session|sign-out))/
 // Open to anyone signed in: the CMS, but not the marketing pages or making new accounts
 const APP_PAGES = /^\/(sites|account|welcome|invite|help)(\/|$)/
 const NO_SIGN_UP = /^\/api\/(signup|auth\/sign-up)/

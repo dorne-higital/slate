@@ -16,6 +16,42 @@ function randomToken() {
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+/**
+ * Saves an application (Get started form or the enquiry chat on slatecms.co.uk). A repeat from the same email while
+ * the last one is still new updates that one; a new one emails the platform admins.
+ */
+export async function saveApplication(a: Application, opts: { source?: unknown, logo?: { key: string, type: string }, via?: string } = {}) {
+    const db = useDb()
+    const [open] = await db.select({ id: schema.applications.id }).from(schema.applications)
+        .where(and(eq(schema.applications.email, a.email), eq(schema.applications.status, 'new')))
+    const fields: Partial<typeof schema.applications.$inferInsert> & { name: string, business: string, answers: Application } = { name: a.name, business: a.business, answers: a, updatedAt: new Date() }
+    if (opts.logo) {
+        fields.logoKey = opts.logo.key
+        fields.logoType = opts.logo.type
+    }
+    if (open) {
+        await db.update(schema.applications).set(fields).where(eq(schema.applications.id, open.id))
+        return { isNew: false }
+    }
+    await db.insert(schema.applications).values({ ...fields, email: a.email, source: cleanSource(opts.source) })
+    const facts = [
+        a.need && `Needs: ${a.need}`,
+        a.pageCount && `Pages: ${a.pageCount}`,
+        a.budget && `Budget: ${a.budget}`,
+        a.timing && `When: ${a.timing}`
+    ].filter(Boolean)
+    const lines = [
+        `${a.name} <${a.email}>${a.phone ? `, ${a.phone}` : ''}`,
+        [a.business, a.town].filter(Boolean).join(', '),
+        ...facts,
+        '',
+        ...[a.about, a.extra].filter(Boolean).flatMap(t => [t, '']),
+        'Review it in Admin → Applications.'
+    ]
+    await alertPlatformAdmins(`New application${opts.via ? ` (${opts.via})` : ''}: ${a.business}`, lines.join('\n')).catch(() => {})
+    return { isNew: true }
+}
+
 export async function findApplication(id: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null
     return (await useDb().select().from(schema.applications).where(eq(schema.applications.id, id)))[0] ?? null

@@ -48,6 +48,13 @@ describe.skipIf(!BASE || !DOOR)('closed for maintenance', () => {
         expect(typeof (await r.json()).available).toBe('boolean')
     })
 
+    it('opens an applicant’s login link to people not signed in', async () => {
+        expect((await get('/welcome?token=not-a-real-token')).status).toBe(200)
+        const r = await get('/api/welcome?token=not-a-real-token')
+        expect(r.status).not.toBe(503)
+        expect(r.status).toBeLessThan(500)
+    })
+
     it('lets someone with an account sign in and use the CMS, but not the marketing pages or sign-up', async () => {
         // Made on the normal dev server (sign-up is closed here); same database
         const { email, siteId } = await newAccount('closed-sign-in')

@@ -31,6 +31,14 @@ export interface Application {
     colours: string
     /** Do they have a logo: 'yes' | 'no' | '' */
     logo: string
+    // From the enquiry chat on slatecms.co.uk (empty or missing on Get started applications)
+    /** What they need, e.g. "A new website" */
+    need?: string
+    /** Roughly how many pages, in their words */
+    pageCount?: string
+    budget?: string
+    /** When they'd like it */
+    timing?: string
 }
 
 /** Answers to "Do you have a domain?" (an object, not a list: see the note on APPLICATION_PAGES) */
@@ -64,8 +72,37 @@ function tidy(input: unknown): Application {
         palette: text(i.palette, 60) || 'unsure',
         theme: lookTheme(i.theme),
         colours: text(i.colours, 300),
-        logo: text(i.logo, 10)
+        logo: text(i.logo, 10),
+        need: text(i.need, 200),
+        pageCount: text(i.pageCount, 60),
+        budget: text(i.budget, 60),
+        timing: text(i.timing, 120)
     }
+}
+
+/**
+ * The enquiry chat on slatecms.co.uk (the guides site's "Project enquiry" form) as an application, so it lands in
+ * Admin → Applications like any other. Answers come keyed by question label; anything not asked stays at "not sure".
+ */
+export function applicationFromEnquiry(byLabel: Record<string, string>): Application {
+    const entries = Object.entries(byLabel)
+    const find = (re: RegExp, not?: RegExp) => entries.find(([k]) => re.test(k) && !(not?.test(k)))?.[1] ?? ''
+    const name = find(/name/i, /business/i)
+    return tidy({
+        name,
+        email: find(/e-?mail/i),
+        phone: find(/phone/i),
+        business: find(/business name|company/i) || name,
+        about: find(/business do|what do you do/i),
+        need: find(/what do you need/i),
+        pageCount: find(/pages/i),
+        budget: find(/budget/i),
+        timing: find(/when/i),
+        extra: find(/anything else/i),
+        sector: 'other',
+        domain: 'unsure',
+        plan: 'unsure'
+    })
 }
 
 const LOOK_KEYS = ['primary', 'accent', 'dark', 'soft', 'headingFont', 'bodyFont', 'corners'] as const

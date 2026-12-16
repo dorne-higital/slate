@@ -27,7 +27,7 @@ async function post(): Promise<SendResult> {
     try {
         const r = await $fetch<{ message: string }>('/api/marketing/enquiry', {
             method: 'POST',
-            body: { answers, website: website.value, startedAt: startedAt.value, turnstile: await turnstile.value?.token() ?? token.value }
+            body: { answers, website: website.value, startedAt: startedAt.value, source: savedVisitSource(), turnstile: await turnstile.value?.token() ?? token.value }
         })
         return { ok: true, message: r.message }
     } catch (e: unknown) {
