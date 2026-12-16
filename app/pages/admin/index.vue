@@ -239,30 +239,32 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 <table class="tbl">
                     <thead><tr><SortTh :table="table" col="site" label="Site" /><SortTh :table="table" col="owner" label="Owner" /><SortTh :table="table" col="plan" label="Plan" /><SortTh :table="table" col="pages" label="Pages" /><SortTh :table="table" col="created" label="Created" /><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
                     <tbody>
-                        <tr v-for="s in table.rows" :key="s.id" :class="{ deleted: s.deletedAt }">
-                            <td>
+                        <tr v-for="s in table.rows" :key="s.id" class="site-row" :class="{ deleted: s.deletedAt }">
+                            <td class="c-site">
                                 <span class="site">
                                     <span class="badge" aria-hidden="true">{{ s.name[0] }}</span>
                                     <span class="site-text">
                                         <span class="name-row">
                                             <NuxtLink v-if="!s.deletedAt" class="rl" :to="`/sites/${s.id}`">{{ s.name }}</NuxtLink>
                                             <b v-else>{{ s.name }}</b>
-                                            <span class="flag" :class="SITE_STAGE_LABELS[s.stage].tone" :title="SITE_STAGE_LABELS[s.stage].help">{{ SITE_STAGE_LABELS[s.stage].label }}<template v-if="s.stage === 'deleted' && s.deletedAt"> {{ formatWhen(s.deletedAt) }}</template></span>
+                                            <span class="flag" :class="SITE_STAGE_LABELS[s.stage].tone" :title="SITE_STAGE_LABELS[s.stage].help">{{ SITE_STAGE_LABELS[s.stage].label }}<template v-if="s.stage === 'deleted' && s.deletedAt">&nbsp;{{ formatWhen(s.deletedAt) }}</template></span>
                                         </span>
                                         <a class="muted" :href="linkFor(s.address)" target="_blank" rel="noopener">{{ s.address }}</a>
                                     </span>
                                 </span>
                             </td>
-                            <td><span class="site-text"><span>{{ s.ownerName ?? 'No owner' }}</span><span class="muted">{{ s.ownerEmail }}</span></span></td>
-                            <td><span class="plan-tag" :class="s.billing.status">{{ s.billing.plan ?? statusName[s.billing.status] }}</span></td>
-                            <td>{{ s.pageCount }}</td>
-                            <td class="muted">{{ formatWhen(s.createdAt) }}</td>
+                            <td class="c-owner"><span class="site-text"><span>{{ s.ownerName ?? 'No owner' }}</span><span class="muted">{{ s.ownerEmail }}</span></span></td>
+                            <td class="c-plan"><span class="plan-tag" :class="s.billing.status">{{ s.billing.plan ?? statusName[s.billing.status] }}</span></td>
+                            <td class="c-pages">{{ s.pageCount }}<span class="phone-only">&nbsp;{{ s.pageCount === 1 ? 'page' : 'pages' }}</span></td>
+                            <td class="c-created muted"><span class="phone-only">Created </span>{{ formatWhen(s.createdAt) }}</td>
                             <td class="actions">
-                                <button v-if="s.deletedAt" class="btn btn-ghost btn-sm" type="button" @click="restore(s.id)">Restore</button>
-                                <template v-else>
-                                    <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`">Billing</NuxtLink>
-                                    <NuxtLink class="btn btn-dark btn-sm" :to="`/sites/${s.id}`">Open</NuxtLink>
-                                </template>
+                                <div class="row-actions">
+                                    <button v-if="s.deletedAt" class="btn btn-ghost btn-sm" type="button" @click="restore(s.id)">Restore</button>
+                                    <template v-else>
+                                        <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`" :aria-label="`Billing for ${s.name}`">Billing</NuxtLink>
+                                        <NuxtLink class="btn btn-dark btn-sm" :to="`/sites/${s.id}`" :aria-label="`Open ${s.name} in the CMS`">Open <span aria-hidden="true">→</span></NuxtLink>
+                                    </template>
+                                </div>
                             </td>
                         </tr>
                         <tr v-if="!table.total"><td colspan="6" class="muted">No sites match.</td></tr>
@@ -297,7 +299,26 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .site-text { display: flex; flex-direction: column; gap: 2px; }
 .rl { color: var(--quarry); font-weight: 700; text-decoration: none; }
 .rl:hover { text-decoration: underline; }
-.actions { text-align: right; }
+.actions { width: 1%; }
+/* Billing and Open side by side with room between them, never wrapping onto two lines */
+.row-actions { align-items: center; display: flex; gap: 8px; justify-content: flex-end; }
+.row-actions .btn { gap: 6px; white-space: nowrap; }
+.phone-only { display: none; }
+/* Phones: each site is a card (name and status, owner and plan, pages and date, then the buttons full width) instead of a table to scroll sideways */
+@media (max-width: 760px) {
+    .tbl thead { display: none; }
+    .tbl, .tbl tbody { display: block; min-width: 0; }
+    .tbl .site-row { border-bottom: 1px solid var(--line-soft); display: grid; gap: 10px 12px; grid-template-areas: 'site site' 'owner plan' 'pages created' 'act act'; grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+    .tbl .site-row td { border: 0; display: block; padding: 0; width: auto; }
+    .c-site { grid-area: site; }
+    .c-owner { grid-area: owner; min-width: 0; overflow-wrap: anywhere; }
+    .c-plan { align-self: start; grid-area: plan; }
+    .c-pages { font-size: 14px; grid-area: pages; }
+    .c-created { font-size: 14px; grid-area: created; text-align: right; }
+    .tbl .site-row .actions { grid-area: act; }
+    .row-actions .btn { flex: 1; justify-content: center; min-height: 42px; }
+    .phone-only { display: inline; }
+}
 .name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .flag.green { background: #e3f1e6; color: #1d6b34; }
 .flag.amber { background: #fdf2dc; color: #8a5a00; }
