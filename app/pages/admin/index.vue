@@ -84,7 +84,14 @@ async function removeInterest(id: string) {
     await $fetch(`/api/admin/interest/${id}`, { method: 'DELETE' })
     await refreshInterest()
 }
-const { comingSoon } = useRuntimeConfig().public
+const { comingSoon, maintenance } = useRuntimeConfig().public
+
+// Project enquiries from the closed home page (the guides site's "Project enquiry" form)
+interface Enquiry { id: string, createdAt: string, read: boolean, name: string | null, email: string | null, phone: string | null, business: string | null, need: string | null, budget: string | null, when: string | null }
+const { data: enq } = await useAsyncData('admin-enquiries', () => fetcher<{ available: boolean, siteId: string | null, formId: string | null, enquiries: Enquiry[] }>('/api/admin/enquiries'), { default: () => ({ available: false, siteId: null, formId: null, enquiries: [] }) })
+const showAllEnq = ref(false)
+const enqShown = computed(() => showAllEnq.value ? enq.value.enquiries : enq.value.enquiries.slice(0, 8))
+const enqUnread = computed(() => enq.value.enquiries.filter(e => !e.read).length)
 
 const table = useDataTable(() => data.value?.sites ?? [], {
     sorters: { site: x => x.name, owner: x => x.ownerName ?? x.ownerEmail, plan: x => x.billing.plan ?? statusName[x.billing.status], pages: x => x.pageCount, created: x => x.createdAt },
@@ -160,6 +167,29 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                     </ul>
                 </section>
             </div>
+
+            <section class="panel box" aria-labelledby="enq-h">
+                <div class="ri-head">
+                    <h2 id="enq-h">Enquiries <span class="muted">{{ enq.enquiries.length }}</span><span v-if="enqUnread" class="new-tag">{{ enqUnread }} new</span></h2>
+                    <span class="row">
+                        <NuxtLink v-if="enq.siteId" class="btn btn-ghost btn-sm" :to="`/sites/${enq.siteId}/forms?form=${enq.formId}`">Open the inbox</NuxtLink>
+                        <a v-if="enq.enquiries.length" class="btn btn-ghost btn-sm" href="/api/admin/enquiries?format=csv" download>Download CSV</a>
+                    </span>
+                </div>
+                <p class="muted small">{{ !enq.available ? 'There’s no “Project enquiry” form on the guides site, so enquiries can’t come in. Create it with scripts/seed-enquiry-form.mjs.' : maintenance ? 'Project enquiries from the home page. You also get an email for each one.' : 'Slate is open, so the enquiry page isn’t showing. Earlier enquiries stay here.' }}</p>
+                <ul v-if="enq.enquiries.length" class="attn enq">
+                    <li v-for="e in enqShown" :key="e.id">
+                        <span class="nu-row">
+                            <NuxtLink :to="`/sites/${enq.siteId}/forms?form=${enq.formId}&reply=${e.id}`" class="enq-name"><b>{{ e.name ?? e.email ?? 'No name' }}</b><span v-if="!e.read" class="new-tag">New</span></NuxtLink>
+                            <span class="muted small">{{ formatWhen(e.createdAt) }}</span>
+                        </span>
+                        <span class="muted">{{ [e.business, e.need, e.budget, e.when].filter(Boolean).join(' · ') }}</span>
+                        <span class="muted small"><a v-if="e.email" :href="`mailto:${e.email}`">{{ e.email }}</a><template v-if="e.phone"> · <a :href="`tel:${e.phone}`">{{ e.phone }}</a></template></span>
+                    </li>
+                </ul>
+                <button v-if="enq.enquiries.length > 8" class="btn btn-plain btn-sm" type="button" @click="showAllEnq = !showAllEnq">{{ showAllEnq ? 'Show fewer' : `Show all ${enq.enquiries.length}` }}</button>
+                <p v-if="enq.available && !enq.enquiries.length" class="muted">None yet.</p>
+            </section>
 
             <section class="panel box" aria-labelledby="ri-h">
                 <div class="ri-head">
@@ -245,6 +275,10 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
 </template>
 
 <style scoped>
+.new-tag { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 12px; font-weight: 700; margin-left: 8px; padding: 2px 8px; vertical-align: middle; }
+.enq-name { color: inherit; text-decoration: none; }
+.enq-name:hover b { text-decoration: underline; }
+.enq a { color: var(--heather); }
 .top { align-items: center; background: var(--white); border-bottom: 1px solid var(--line); display: flex; gap: 14px; padding: 14px 24px; }
 .home-link { text-decoration: none; }
 .tag { background: var(--lichen); border-radius: 999px; color: var(--quarry); font-size: 12px; font-weight: 700; padding: 3px 10px; }

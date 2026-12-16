@@ -45,7 +45,7 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
             text: `Someone sent your ${form.name} form${page ? ` on ${page}` : ''}.${fileNote}${visitorEmail ? ' Reply to this email to answer them.' : ''}`,
             rows: Object.entries(data),
             attachments,
-            button: { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?reply=${replyId}`) }
+            button: { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?form=${form.id}&reply=${replyId}`) }
         })
     })()
     event.waitUntil?.(work)

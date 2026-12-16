@@ -17,8 +17,11 @@ const role = computed(() => siteRole.value)
 const canEdit = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.editor)
 const canDelete = computed(() => ROLE_RANK[role.value] >= ROLE_RANK.admin)
 
-const formId = ref<string | null>(forms.value?.[0]?.id ?? null)
-const filter = ref<'todo' | 'done' | 'all'>('todo')
+// A link straight to one reply (from the reply email or the admin Enquiries panel): ?form=…&reply=…
+const linkForm = String(route.query.form ?? '')
+const linkReply = String(route.query.reply ?? '')
+const formId = ref<string | null>(forms.value?.find(f => f.id === linkForm)?.id ?? forms.value?.[0]?.id ?? null)
+const filter = ref<'todo' | 'done' | 'all'>(linkReply ? 'all' : 'todo')
 const editing = ref(false)
 const current = computed(() => forms.value?.find(f => f.id === formId.value) ?? null)
 
@@ -36,6 +39,10 @@ watch(formId, () => {
 
 const note = ref('')
 let noteTimer: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+    const linked = linkReply && replies.value?.find(r => r.id === linkReply)
+    if (linked) open(linked)
+})
 
 async function open(reply: Reply) {
     selectedId.value = reply.id
