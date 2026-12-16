@@ -278,10 +278,11 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .fld input:focus, .fld textarea:focus, .fld select:focus { border-color: var(--site-primary); outline: 2px solid color-mix(in srgb, var(--site-primary) 30%, transparent); }
 .fld [aria-invalid="true"] { border-color: #a3261b; }
 .fld textarea { resize: vertical; }
-.dates.range { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+/* From and To side by side when there's room, each on its own line on phones and in narrow columns (phone date boxes don't shrink) */
+.dates.range { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .date-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .date-part small { color: var(--site-muted); font-size: 13px; }
-.fld input[type="date"] { min-height: 50px; width: 100%; }
+.fld input[type="date"] { display: block; max-width: 100%; min-height: 50px; min-width: 0; width: 100%; }
 .hp { height: 1px; left: -10000px; overflow: hidden; position: absolute; width: 1px; }
 .err { color: #a3261b; font-size: 15px; }
 .progress { display: flex; flex-direction: column; gap: 8px; }
