@@ -11,8 +11,12 @@ export default defineEventHandler(async (event) => {
     const db = useDb()
     const since = sql`now() - make_interval(days => ${days})`
 
-    const [visitors, interest, people, accounts, applied] = await Promise.all([
+    // Slate's own exact counts once there are any; Cloudflare until then, and always for page speed.
+    // Views older than 13 months are cleared out here.
+    await db.execute(sql`delete from marketing_views where created_at < now() - interval '13 months'`).catch(() => {})
+    const [cloudflare, own, interest, people, accounts, applied] = await Promise.all([
         marketingVisitors(days),
+        ownMarketingVisitors(days),
         db.execute<{ name: string | null, email: string, business: string | null, source: VisitSource | null, created_at: string }>(sql`
             select name, email, business, source, created_at from interest_signups order by created_at desc`).then(r => r.rows),
         db.execute<{ id: string, name: string, email: string, source: VisitSource | null, created_at: string, site_id: string | null, site_name: string | null }>(sql`
@@ -58,7 +62,9 @@ export default defineEventHandler(async (event) => {
 
     return {
         days,
-        visitors,
+        visitors: own ? { ...own, vitals: cloudflare.vitals } : cloudflare,
+        visitorsFrom: own ? 'slate' : cloudflare.available ? 'cloudflare' : null,
+        countingSince: own?.since ?? null,
         applications: {
             inRange: applied.length,
             accepted: applied.filter(a => a.status === 'approved' || a.status === 'invited').length,

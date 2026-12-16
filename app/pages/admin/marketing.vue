@@ -9,6 +9,9 @@ interface Row { label: string, views: number, visits: number }
 interface Source { label: string, count: number, paying: number }
 interface Stats {
     days: number
+    /** slate: exact counts from Slate's own page views · cloudflare: Cloudflare's estimates (before Slate's counts start) */
+    visitorsFrom: 'slate' | 'cloudflare' | null
+    countingSince: string | null
     visitors: { available: boolean, views: number, visits: number, perDay: { date: string, views: number, visits: number }[], pages: Row[], referrers: Row[], countries: Row[], devices: Row[], browsers: Row[], systems: Row[], vitals: { lcp: number | null, inp: number | null, fcp: number | null, cls: number | null } | null }
     applications: { inRange: number, accepted: number, perDay: { date: string, n: number }[], sources: Source[] }
     waitingList: { total: number, inRange: number, perDay: { date: string, n: number }[], sources: Source[], landings: { path: string, count: number }[], recent: { name: string | null, email: string, business: string | null, at: string, source: string, landing: string | null }[] }
@@ -18,6 +21,7 @@ interface Stats {
 const days = ref(30)
 const { data, pending, refresh } = await useAsyncData('admin-marketing', () => useRequestFetch()<Stats>('/api/admin/marketing', { query: { days: days.value } }), { watch: [days] })
 const v = computed(() => data.value?.visitors)
+const formatDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 const pct = (a: number, b: number) => b ? `${(a / b * 100).toFixed(a / b < 0.1 ? 1 : 0)}%` : '–'
 const num = (n: number) => n.toLocaleString('en-GB')
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -64,7 +68,9 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
             <div class="head">
                 <div>
                     <h1>Marketing</h1>
-                    <p class="muted">Visitors to slatecms.co.uk (cookie-free, via Cloudflare), the waiting list and sign-ups, and where people came from. Your own visits aren’t counted.</p>
+                    <p class="muted">Visitors to slatecms.co.uk (counted by Slate, cookie-free), the waiting list and sign-ups, and where people came from. Your own visits aren’t counted.</p>
+                    <p v-if="data?.visitorsFrom === 'slate' && data.countingSince" class="muted small">Exact visitor counts since {{ formatDay(data.countingSince) }}. Page speed comes from Cloudflare.</p>
+                    <p v-else-if="data?.visitorsFrom === 'cloudflare'" class="muted small">Visitor numbers are Cloudflare’s estimates (rounded on quiet days) until Slate’s own exact counts start.</p>
                 </div>
                 <div class="tools">
                     <div class="seg" role="group" aria-label="Period">
@@ -98,7 +104,7 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
                 </section>
 
                 <section v-if="!v?.available" class="panel note">
-                    <b>Visitor numbers appear on the live site.</b> They come from Cloudflare, which this computer can’t reach, and need visits to slatecms.co.uk after the stats were switched on.
+                    <b>No visitors counted yet.</b> Visitor numbers appear here once people visit slatecms.co.uk.
                 </section>
 
                 <div class="grid">
@@ -138,7 +144,7 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
                     <section v-for="t in tables" :key="t.title" class="panel">
                         <h2>{{ t.title }}</h2>
                         <table v-if="t.rows.length">
-                            <thead><tr><th>{{ t.col }}</th><th class="n">Views</th><th class="n">Share</th></tr></thead>
+                            <thead><tr><th>{{ t.col }}</th><th class="n">{{ t.col === 'Site' ? 'Visits' : 'Views' }}</th><th class="n">Share</th></tr></thead>
                             <tbody>
                                 <tr v-for="r in t.rows" :key="r.label">
                                     <td><a v-if="t.col === 'Page'" :href="r.label" target="_blank" rel="noopener">{{ r.label }}</a><template v-else>{{ r.label }}</template></td>
