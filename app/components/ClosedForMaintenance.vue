@@ -1,67 +1,157 @@
 <script setup lang="ts">
-// Slate's home page while it's closed for maintenance (NUXT_PUBLIC_MAINTENANCE). No links anywhere: there's nowhere to go.
+// Slate's home page while Slate is closed (NUXT_PUBLIC_MAINTENANCE): a landing page for bespoke websites with the
+// guides site's "Project enquiry" form, asked as a chat. Sign in is open again for anyone with an account.
 useHead({
-    title: 'Slate is closed for maintenance',
-    meta: [{ name: 'description', content: 'Slate is closed for a little maintenance and will be back soon. Websites built with Slate are open as usual.' }, { name: 'robots', content: 'noindex' }]
+    title: 'Websites built for you | Slate',
+    meta: [{ name: 'description', content: 'Tell us about your project. We design and build your website, host it and look after the changes. A real person replies within a working day with some thoughts and a rough price.' }]
 })
-// Tell search engines it's a short break, not a new home page
-if (import.meta.server) {
-    const event = useRequestEvent()
-    if (event) setResponseStatus(event, 503, 'Closed for maintenance')
-    useResponseHeader('retry-after').value = '3600'
+
+const EMAIL = 'hello@slatecms.co.uk'
+const { data } = await useFetch<{ available: boolean, form: FormDefinition | null }>('/api/marketing/enquiry')
+const answers = reactive<Record<string, string>>({})
+const website = ref('')
+const startedAt = ref(0)
+onMounted(() => { startedAt.value = Date.now() })
+const turnstile = ref<{ reset: () => void, token: () => Promise<string> } | null>(null)
+const token = ref('')
+
+const chatting = ref(true)
+const sending = ref(false)
+const done = ref('')
+const error = ref('')
+const badField = ref('')
+
+type SendResult = { ok: true, message: string } | { ok: false, message: string, fieldId: string | null }
+async function post(): Promise<SendResult> {
+    try {
+        const r = await $fetch<{ message: string }>('/api/marketing/enquiry', {
+            method: 'POST',
+            body: { answers, website: website.value, startedAt: startedAt.value, turnstile: await turnstile.value?.token() ?? token.value }
+        })
+        return { ok: true, message: r.message }
+    } catch (e: unknown) {
+        const err = e as { data?: { statusMessage?: string, data?: { fieldId?: string } } }
+        turnstile.value?.reset()
+        return { ok: false, message: err.data?.statusMessage ?? `That didn’t send. Please try again, or email ${EMAIL}.`, fieldId: err.data?.data?.fieldId ?? null }
+    }
 }
+
+// The normal form, for people who'd rather not chat
+async function sendForm() {
+    sending.value = true
+    error.value = ''
+    badField.value = ''
+    const r = await post()
+    if (r.ok) done.value = r.message
+    else {
+        error.value = r.message
+        badField.value = r.fieldId ?? ''
+    }
+    sending.value = false
+}
+const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.kind !== 'step' && f.kind !== 'files'))
 </script>
 
 <template>
-    <main class="closed">
-        <div class="brand"><BrandMark /></div>
+    <div class="landing">
+        <header class="top">
+            <BrandMark />
+            <NuxtLink to="/login" class="btn btn-ghost btn-sm">Sign in</NuxtLink>
+        </header>
 
-        <div class="roof" aria-hidden="true">
-            <span class="tile t1" />
-            <span class="tile t2" />
-            <span class="tile t3" />
-            <span class="ladder"><i /><i /><i /><i /><i /></span>
-            <span class="cone" />
-        </div>
+        <main class="main">
+            <section class="intro">
+                <p class="eyebrow">Websites, built for you</p>
+                <h1>Tell us about your project.</h1>
+                <p class="lead">We design and build your website from scratch, host it, and look after the changes. Answer a few quick questions and we’ll come back within a working day with some thoughts and a rough price.</p>
+                <ul class="points">
+                    <li>Designed around your business, not a template</li>
+                    <li>Hosting, updates and changes looked after</li>
+                    <li>A real person replies, usually the same day</li>
+                </ul>
+                <p class="mail">Rather email? <a :href="`mailto:${EMAIL}`">{{ EMAIL }}</a></p>
+            </section>
 
-        <p class="eyebrow">Closed for maintenance</p>
-        <h1>We’re up on the roof, re‑laying a few slates.</h1>
-        <p class="lead">Slate is having a bit of a tidy up. Put the kettle on and we’ll be back before it’s gone cold. Probably.</p>
-        <p class="note"><span class="dot" aria-hidden="true" /> Websites built with Slate are open as usual.</p>
-    </main>
+            <section class="ask" aria-label="Project enquiry">
+                <p v-if="!data?.available" class="card muted">The enquiry form isn’t available right now. Please email <a :href="`mailto:${EMAIL}`">{{ EMAIL }}</a>.</p>
+                <template v-else-if="data.form">
+                    <div class="chat-theme">
+                        <FormChat v-if="chatting" :form="data.form" :answers="answers" :send="post" name="Slate" status="Usually replies within a day" @switch="chatting = false" />
+                        <div v-else class="card">
+                            <p v-if="done" class="done" role="status">{{ done }}</p>
+                            <form v-else @submit.prevent="sendForm">
+                                <div v-for="f in questions" :key="f.id" class="field">
+                                    <label :for="`f-${f.id}`">{{ f.label }}<span v-if="!f.required" class="opt"> (optional)</span></label>
+                                    <textarea v-if="f.kind === 'textarea'" :id="`f-${f.id}`" v-model="answers[f.id]" class="inp" rows="5" :required="f.required" :aria-invalid="badField === f.id" />
+                                    <select v-else-if="f.kind === 'select'" :id="`f-${f.id}`" v-model="answers[f.id]" class="inp" :required="f.required" :aria-invalid="badField === f.id">
+                                        <option value="">Choose…</option>
+                                        <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
+                                    </select>
+                                    <input v-else :id="`f-${f.id}`" v-model="answers[f.id]" class="inp" :type="f.kind === 'email' ? 'email' : f.kind === 'phone' ? 'tel' : 'text'" :autocomplete="f.kind === 'email' ? 'email' : f.kind === 'phone' ? 'tel' : 'off'" :required="f.required" :aria-invalid="badField === f.id">
+                                </div>
+                                <p v-if="error" class="error-box" role="alert">{{ error }}</p>
+                                <button class="btn btn-lichen btn-lg" type="submit" :disabled="sending">{{ sending ? 'Sending…' : data.form.submitLabel }}</button>
+                                <button type="button" class="back" @click="chatting = true">Back to the chat</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="hp" aria-hidden="true"><label>Leave this empty <input v-model="website" tabindex="-1" autocomplete="off"></label></div>
+                    <TurnstileWidget ref="turnstile" @token="token = $event" />
+                    <p class="small">We’ll only use your details to reply to you.</p>
+                </template>
+            </section>
+        </main>
+    </div>
 </template>
 
 <style scoped>
-.closed { align-items: center; background: var(--paper); color: var(--quarry); display: flex; flex-direction: column; gap: 18px; justify-content: center; min-height: 100vh; overflow: hidden; padding: 48px 20px; position: relative; text-align: center; }
-.closed::before { background-image: repeating-linear-gradient(-45deg, rgb(232 163 58 / 16%) 0 22px, transparent 22px 44px); content: ''; height: 14px; left: 0; position: absolute; right: 0; top: 0; }
-.closed::after { background-image: repeating-linear-gradient(-45deg, rgb(232 163 58 / 16%) 0 22px, transparent 22px 44px); bottom: 0; content: ''; height: 14px; left: 0; position: absolute; right: 0; }
-.brand { margin-bottom: 18px; }
-
-/* Three slates being stacked, a ladder and a cone */
-.roof { height: 150px; margin-bottom: 10px; position: relative; width: 240px; }
-.tile { background: var(--quarry); border-radius: 6px; box-shadow: 0 6px 0 rgb(46 52 69 / 18%); height: 22px; left: 50%; position: absolute; width: 120px; }
-.t1 { bottom: 0; transform: translateX(-50%) rotate(-2deg); }
-.t2 { animation: lay 3.2s ease-in-out infinite; background: var(--heather); bottom: 30px; transform: translateX(-42%) rotate(3deg); }
-.t3 { animation: lay 3.2s ease-in-out .6s infinite; background: var(--split); bottom: 60px; transform: translateX(-56%) rotate(-4deg); }
-.ladder { bottom: 0; display: flex; flex-direction: column; gap: 14px; height: 140px; justify-content: space-evenly; left: 8px; padding: 0 2px; position: absolute; transform: rotate(-12deg); transform-origin: bottom; width: 30px; }
-.ladder::before, .ladder::after { background: var(--lichen-edge); border-radius: 3px; bottom: 0; content: ''; position: absolute; top: 0; width: 5px; }
-.ladder::before { left: 0; }
-.ladder::after { right: 0; }
-.ladder i { background: var(--lichen); border-radius: 2px; display: block; height: 4px; }
-.cone { border-bottom: 46px solid var(--lichen); border-left: 17px solid transparent; border-right: 17px solid transparent; bottom: 0; height: 0; position: absolute; right: 14px; width: 0; }
-.cone::after { background: var(--white); content: ''; height: 7px; left: -9px; position: absolute; top: 20px; width: 18px; }
-@keyframes lay {
-    0%, 100% { translate: 0 0; }
-    50% { translate: 0 -12px; }
-}
-
+.landing { background: var(--paper); color: var(--quarry); min-height: 100vh; }
+.top { align-items: center; display: flex; justify-content: space-between; margin: 0 auto; max-width: 1180px; padding: 22px 24px; }
+.main { align-items: start; display: grid; gap: 64px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0 auto; max-width: 1180px; padding: 48px 24px 96px; }
+.intro { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; position: sticky; top: 24px; }
 .eyebrow { color: var(--lichen-edge); font-size: 14px; font-weight: 800; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
-h1 { font-size: clamp(34px, 5.4vw, 60px); font-weight: 900; letter-spacing: -.045em; line-height: 1.02; margin: 0; max-width: 13em; }
+h1 { font-size: clamp(40px, 5.6vw, 68px); font-weight: 900; letter-spacing: -.045em; line-height: 1; margin: 0; }
 .lead { color: var(--text-body); font-size: 20px; line-height: 1.55; margin: 0; max-width: 30em; }
-.note { align-items: center; background: var(--white); border-radius: 999px; box-shadow: 0 0 0 1px var(--line); color: var(--text-body); display: inline-flex; font-size: 15px; gap: 10px; margin: 14px 0 0; padding: 9px 16px; }
-.dot { background: var(--ok); border-radius: 50%; box-shadow: 0 0 0 4px rgb(78 156 119 / 18%); height: 8px; width: 8px; }
+.points { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 4px 0 0; padding: 0; }
+.points li { align-items: flex-start; display: flex; font-size: 17px; font-weight: 600; gap: 12px; }
+.points li::before { background: var(--lichen); border-radius: 50%; box-shadow: 0 2px 0 var(--lichen-edge); content: ''; flex: none; height: 12px; margin-top: 6px; width: 12px; }
+.mail { color: var(--text-muted); font-size: 16px; margin: 8px 0 0; }
+.mail a, .card a { color: var(--heather); font-weight: 600; }
+.ask { display: flex; flex-direction: column; gap: 12px; }
 
-@media (prefers-reduced-motion: reduce) {
-    .t2, .t3 { animation: none; }
+/* The chat takes its colours from a site theme; give it Slate's */
+.chat-theme {
+    --site-bg: var(--white);
+    --site-surface: var(--mist);
+    --site-text: var(--quarry);
+    --site-heading: var(--quarry);
+    --site-muted: var(--text-muted);
+    --site-primary: var(--quarry);
+    --site-primary-text: var(--white);
+    --site-accent: var(--lichen);
+    --site-accent-text: var(--quarry);
+    --site-card-radius: 8px;
+    --btn-bg: var(--lichen);
+    --btn-text: var(--quarry);
+}
+.chat-theme :deep(.chat) { box-shadow: var(--sheet-edge); }
+.chat-theme :deep(.send) { background: var(--lichen); border-radius: 999px; color: var(--quarry); }
+.chat-theme :deep(.chat-b) { min-height: 360px; }
+
+.card { background: var(--white); border: 1.5px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 28px; }
+form { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; }
+.opt, .muted { color: var(--text-muted); font-weight: 400; }
+.field textarea.inp { height: auto; min-height: 120px; padding-bottom: 10px; padding-top: 10px; resize: vertical; }
+form .btn { align-self: flex-start; }
+.back { align-self: flex-start; background: none; border: 0; color: var(--heather); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.done { background: color-mix(in srgb, var(--ok) 14%, transparent); border-radius: var(--radius-lg); color: var(--ok-text); font-weight: 600; margin: 0; padding: 16px; }
+.hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
+.small { color: var(--text-muted); font-size: 14px; margin: 0; }
+@media (max-width: 900px) {
+    .main { gap: 36px; grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+    .intro { padding-top: 0; position: static; }
+    .lead { font-size: 18px; }
 }
 </style>

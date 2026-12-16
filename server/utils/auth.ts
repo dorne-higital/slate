@@ -13,7 +13,7 @@ function create() {
         secret: config.betterAuthSecret,
         baseURL: `${protocol}://${appHost}`,
         // Locally, `yarn dev` may land on any of these ports, whatever NUXT_PUBLIC_APP_HOST says
-        ...(import.meta.dev ? { trustedOrigins: [3000, 3001, 3002, 3003].map(p => `http://localhost:${p}`) } : {}),
+        ...(import.meta.dev ? { trustedOrigins: [3000, 3001, 3002, 3003, 3004, 3005, 3006].map(p => `http://localhost:${p}`) } : {}),
         database: drizzleAdapter(useDb(), {
             provider: 'pg',
             schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification }

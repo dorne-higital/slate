@@ -18,3 +18,9 @@ export async function marketingContactForm(siteId: string) {
     const forms = await useDb().query.forms.findMany({ where: eq(schema.forms.siteId, siteId), orderBy: (f, { asc }) => [asc(f.createdAt)] })
     return forms.find(f => f.name.trim().toLowerCase() === 'contact') ?? forms[0] ?? null
 }
+
+/** The guides site's form called "Project enquiry", asked on slatecms.co.uk's home page while Slate is closed. Null if there isn't one. */
+export async function marketingEnquiryForm(siteId: string) {
+    const forms = await useDb().query.forms.findMany({ where: eq(schema.forms.siteId, siteId) })
+    return forms.find(f => f.name.trim().toLowerCase().replace(/\s+/g, ' ') === 'project enquiry') ?? null
+}

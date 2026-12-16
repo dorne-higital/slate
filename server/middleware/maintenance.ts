@@ -1,23 +1,20 @@
 /**
  * "Closed for maintenance" for Slate's own address (NUXT_PUBLIC_MAINTENANCE=true). Client sites are untouched.
- * - Everyone sees the closed home page; every other page sends them back to it, and the API answers 503.
- * - Platform admins who are signed in get everything as normal.
- * - The way in: /{NUXT_MAINTENANCE_DOOR} sets a cookie that opens the log in and password reset pages, and nothing else.
- *   Signing up stays closed.
+ * - Everyone sees the enquiry home page; every other page sends them back to it, and the API answers 503.
+ * - Log in and password reset are open to everyone, so people with accounts can get back in. Signing up stays closed.
+ * - Anyone signed in gets the CMS (their sites, account, help); platform admins get everything as normal.
+ * - /{NUXT_MAINTENANCE_DOOR} still works: it goes to the log in page.
  * - Webhooks, client sites' public API, media and the files a page needs keep working.
  */
-const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
+const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/enquiry$|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
 // Static files from public/ (images, fonts, videos)
 const FILE = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm|css|js|txt|xml|json|webmanifest)$/i
-// What the door opens: the log in and reset pages and the auth calls behind them (but never sign-up)
-const DOOR_PAGES = ['/login', '/forgot-password', '/reset-password']
-const DOOR_API = /^\/api\/auth\/(sign-in|request-password-reset|reset-password|forget-password|get-session|sign-out)/
-const COOKIE = 'slate_door'
-
-async function hash(v: string) {
-    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`slate-door:${v}`))
-    return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('')
-}
+// Open to everyone: the log in and reset pages and the auth calls behind them (but never sign-up)
+const SIGN_IN_PAGES = ['/login', '/forgot-password', '/reset-password']
+const SIGN_IN_API = /^\/api\/auth\/(sign-in|request-password-reset|reset-password|forget-password|get-session|sign-out)/
+// Open to anyone signed in: the CMS, but not the marketing pages or making new accounts
+const APP_PAGES = /^\/(sites|account|welcome|invite|help)(\/|$)/
+const NO_SIGN_UP = /^\/api\/(signup|auth\/sign-up)/
 
 export default defineEventHandler(async (event) => {
     const config = useRuntimeConfig()
@@ -29,21 +26,18 @@ export default defineEventHandler(async (event) => {
     if (path === '/' || ALWAYS.test(path) || path.startsWith(config.app.buildAssetsDir)) return
     if (event.method === 'GET' && FILE.test(path) && !path.startsWith('/api/')) return
 
-    // The secret way in: remember it for 30 days and go to the log in page
+    // The old private way in still goes to the log in page
     const door = config.maintenanceDoor
-    if (door && door.length >= 16 && path === `/${door}`) {
-        setCookie(event, COOKIE, await hash(door), { httpOnly: true, secure: !import.meta.dev, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 })
-        return sendRedirect(event, '/login', 302)
-    }
+    if (door && door.length >= 16 && path === `/${door}`) return sendRedirect(event, '/login', 302)
 
-    // Signed-in platform admins see everything
+    if (SIGN_IN_PAGES.includes(path) || SIGN_IN_API.test(path)) return
+    // The home page asks who's signed in
+    if (path === '/api/me' && event.method === 'GET') return
+
+    // Signed-in platform admins see everything; anyone else signed in gets the CMS
     const user = await getSessionUser(event).catch(() => null)
     if (user?.isPlatformAdmin) return
-
-    const hasDoor = !!door && door.length >= 16 && getCookie(event, COOKIE) === await hash(door)
-    if (hasDoor && (DOOR_PAGES.includes(path) || DOOR_API.test(path))) return
-    // The closed home page asks who's signed in
-    if (path === '/api/me' && event.method === 'GET') return
+    if (user && (APP_PAGES.test(path) || (path.startsWith('/api/') && !NO_SIGN_UP.test(path)))) return
 
     if (path.startsWith('/api/')) {
         setResponseStatus(event, 503)
