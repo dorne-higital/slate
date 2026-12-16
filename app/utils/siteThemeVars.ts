@@ -1,6 +1,14 @@
 const RADIUS = { square: '0px', soft: '6px', round: '999px' } as const
 
 /** A site's theme as CSS variables. Shared by the public site, the editor canvas and the theme preview. */
+// Code-style labels: what goes before and after the words (or the number), and between the number and the words
+const LABEL_MARKS: Record<NonNullable<SiteTheme['labelMarks']>, Record<string, string>> = {
+    brackets: { '--site-eb-open': "'[ '", '--site-eb-close': "' ]'", '--site-eb-sep': "'— '" },
+    none: { '--site-eb-sep': "'— '" },
+    slashes: { '--site-eb-open': "'// '", '--site-eb-sep': "'— '" },
+    slash: { '--site-eb-sep': "'/ '" }
+}
+
 export function siteThemeVars(theme: SiteTheme | null | undefined): Record<string, string> {
     const t = { ...DEFAULT_THEME, ...theme }
     const dark = t.scheme === 'dark'
@@ -93,9 +101,7 @@ function teaBreakVars(t: Required<SiteTheme>, c: { heading: string, text: string
             '--site-eyebrow-weight': '400',
             '--site-eyebrow-size': '13px',
             '--site-eyebrow-tracking': '.06em',
-            '--site-eb-open': "'[ '",
-            '--site-eb-close': "' ]'",
-            '--site-eb-sep': "'— '"
+            ...LABEL_MARKS[t.labelMarks || 'brackets']
         })
     }
     if (t.headingSpacing === 'tight') Object.assign(v, { '--site-h1-leading': '.92', '--site-h2-leading': '.95', '--site-h1-tracking': '-.045em', '--site-heading-tracking': '-.04em' })

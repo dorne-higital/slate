@@ -43,6 +43,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headingCase: 'none',
     headingWeight: 'bold',
     labelStyle: 'colour',
+    labelMarks: 'brackets',
     navCase: 'none',
     buttonCase: 'none',
     buttonHover: 'darken',
@@ -97,7 +98,7 @@ export const THEME_PRESETS: { name: string, theme: SiteTheme }[] = [
 ]
 
 /** The look options added with Tea Break. Picking any preset resets these first, so one preset's extras don't stay behind. */
-export const PRESET_RESET_KEYS = ['tints', 'onPrimary', 'labelFont', 'labelFontCss', 'labelFontKind', 'headingSpacing', 'highlight', 'highlightColour', 'cardStyle', 'buttonBorder', 'tilt', 'width', 'sectionSpace'] as const
+export const PRESET_RESET_KEYS = ['tints', 'onPrimary', 'labelFont', 'labelFontCss', 'labelFontKind', 'labelMarks', 'headingSpacing', 'highlight', 'highlightColour', 'cardStyle', 'buttonBorder', 'tilt', 'width', 'sectionSpace'] as const
 
 /** A preset applied over a theme: the Tea Break-era look options back to their defaults, then the preset's own values */
 export function withPreset(theme: SiteTheme, preset: SiteTheme): SiteTheme {
@@ -136,6 +137,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     }
     pick('headingWeight', ['bold', 'regular'])
     pick('labelStyle', ['colour', 'plain', 'mono'])
+    pick('labelMarks', ['brackets', 'none', 'slashes', 'slash'])
     pick('scheme', ['light', 'dark'])
     pick('titleSize', [...SIZES, 'giant'])
     pick('headingSize', SIZES)

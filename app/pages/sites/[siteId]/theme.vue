@@ -49,6 +49,7 @@ function applyPreset(preset: SiteTheme) {
 }
 const sizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'huge', label: 'Huge' }] as const
 const titleSizes = [...sizes, { key: 'giant', label: 'Giant' }] as const
+const labelMarks = [{ key: 'brackets', label: '[ 01 ] — Label' }, { key: 'none', label: '01 — Label' }, { key: 'slashes', label: '// 01 — Label' }, { key: 'slash', label: '01 / Label' }] as const
 const labelStyles = [{ key: 'colour', label: 'Bold, main colour' }, { key: 'plain', label: 'Plain' }, { key: 'mono', label: 'Code style' }] as const
 
 // Simple two- or three-way choices, grouped by the panel they sit in
@@ -258,7 +259,12 @@ function setFont(key: FontKey, f: GoogleFont) {
                         <div class="seg" role="group" aria-label="Labels above headings">
                             <button v-for="l in labelStyles" :key="l.key" type="button" :class="{ on: theme.labelStyle === l.key }" :aria-pressed="theme.labelStyle === l.key" @click="theme.labelStyle = l.key">{{ l.label }}</button>
                         </div>
-                        <span v-if="theme.labelStyle === 'mono'" class="help">Shows labels as [ Label ]. Start one with a number, like “01 What I do”, for [ 01 ] — What I do.</span>
+                        <template v-if="theme.labelStyle === 'mono'">
+                            <div class="seg" role="group" aria-label="Marks around labels">
+                                <button v-for="m in labelMarks" :key="m.key" type="button" :class="{ on: (theme.labelMarks ?? 'brackets') === m.key }" :aria-pressed="(theme.labelMarks ?? 'brackets') === m.key" @click="theme.labelMarks = m.key">{{ m.label }}</button>
+                            </div>
+                            <span class="help">Start a label with a number, like “01 What I do”, to number your sections.</span>
+                        </template>
                     </div>
                     <div class="field">
                         <span class="lb">Highlighter</span>

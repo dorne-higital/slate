@@ -39,6 +39,8 @@ export interface SiteTheme {
     headingWeight?: 'bold' | 'regular'
     /** Small labels above headings: bold in the main colour (default), plain in the text colour, or code style ([ 01 ] — Label) */
     labelStyle?: 'colour' | 'plain' | 'mono'
+    /** With code-style labels, the marks around them: [ 01 ] — Label (default), 01 — Label, // 01 — Label or 01 / Label */
+    labelMarks?: 'brackets' | 'none' | 'slashes' | 'slash'
     /** Dark swaps the page to the Dark colour with light text */
     scheme?: 'light' | 'dark'
     /** Media library or https image addresses */

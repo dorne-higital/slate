@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buttonColours, cleanTheme, contrastRatio, inkOn, primaryTextColour, readableOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
 import { siteThemeVars } from '../../app/utils/siteThemeVars'
 import { findGoogleFont, fontCss, googleFonts } from '../../shared/utils/fontCatalogue'
+import type { SiteTheme } from '../../shared/types'
 
 describe('cleanTheme', () => {
     it('keeps valid colours and drops anything else', () => {
@@ -155,6 +156,20 @@ describe('Tea Break theme options', () => {
         expect(siteThemeVars({ titleSize: 'giant' })['--site-h1-size']).toBe('clamp(52px, 8vw, 100px)')
         expect(siteThemeVars({ headingSpacing: 'tight' })['--site-h1-leading']).toBe('.92')
         expect(siteThemeVars({ labelStyle: 'mono' })['--site-eb-open']).toBe("'[ '")
+    })
+    it('sets the marks around code-style labels, brackets unless chosen', () => {
+        const marks = (labelMarks?: SiteTheme['labelMarks'], labelStyle: SiteTheme['labelStyle'] = 'mono') => {
+            const v = siteThemeVars({ labelStyle, labelMarks })
+            return [v['--site-eb-open'], v['--site-eb-close'], v['--site-eb-sep']]
+        }
+        expect(marks()).toEqual(["'[ '", "' ]'", "'— '"])
+        expect(marks('none')).toEqual([undefined, undefined, "'— '"])
+        expect(marks('slashes')).toEqual(["'// '", undefined, "'— '"])
+        expect(marks('slash')).toEqual([undefined, undefined, "'/ '"])
+        // Only code-style labels get marks
+        expect(marks('slashes', 'colour')).toEqual([undefined, undefined, undefined])
+        expect(cleanTheme({ labelMarks: 'stars' }).labelMarks).toBeUndefined()
+        expect(cleanTheme({ labelMarks: 'slash' }).labelMarks).toBe('slash')
     })
     it('gives tinted section colours, falling back to soft without a tint', () => {
         expect(siteThemeVars({ headerColour: 'tint1', tints: ['#9BE7C4'] })['--site-header-bg']).toBe('#9BE7C4')
