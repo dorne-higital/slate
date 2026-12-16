@@ -30,8 +30,9 @@ export interface BlockField {
     showIf?: { key: string, is: string[] }
 }
 
-export type BlockGroup = 'Headers and banners' | 'Showcase' | 'Text and images' | 'Portfolio' | 'Show what you do' | 'Proof and people' | 'Media' | 'Get in touch' | 'Blog'
-export const BLOCK_GROUPS: BlockGroup[] = ['Headers and banners', 'Showcase', 'Text and images', 'Portfolio', 'Show what you do', 'Proof and people', 'Media', 'Get in touch', 'Blog']
+export type BlockGroup = 'Headers' | 'Text and media' | 'What you offer' | 'Work and posts' | 'Reviews and people' | 'Get in touch'
+/** The sections of the editor's block library, in order */
+export const BLOCK_GROUPS: BlockGroup[] = ['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Reviews and people', 'Get in touch']
 
 export interface BlockType {
     type: string
@@ -91,10 +92,9 @@ export const SECTION_FIELDS: BlockField[] = [
 ]
 
 export const BLOCK_TYPES: BlockType[] = [
-    // ── Headers and banners ──
     {
         type: 'hero',
-        group: 'Headers and banners',
+        group: 'Headers',
         name: 'Hero',
         desc: 'Big heading at the top of a page, with buttons and an optional picture',
         fields: [
@@ -125,7 +125,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'cta',
-        group: 'Headers and banners',
+        group: 'Get in touch',
         name: 'Call to action',
         desc: 'A band that asks people to get in touch',
         fields: [{ key: 'style', label: 'Style', kind: 'select', options: opts(['band', 'Dark band'], ['card', 'Card'], ['plain', 'Plain'], ['row', 'Words on the left, button on the right'], ['colourCard', 'Main colour card, button on the right'], ['split', 'Dark band, big heading left, buttons right']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, buttonLabel, buttonUrl, button2Label, button2Url],
@@ -133,7 +133,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'marquee',
-        group: 'Headers and banners',
+        group: 'Headers',
         name: 'Scrolling band',
         desc: 'Words that slowly scroll across the page',
         fields: [{ key: 'size', label: 'Size', kind: 'select', options: opts(['large', 'Large'], ['small', 'Small']) }, { key: 'speed', label: 'Speed', kind: 'select', options: opts(['normal', 'Normal'], ['slow', 'Slow'], ['fast', 'Fast']) }],
@@ -141,10 +141,9 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { size: 'large', speed: 'normal', items: [{ text: 'Web design' }, { text: 'Development' }, { text: 'Hosting' }, { text: 'Support' }] }
     },
 
-    // ── Showcase: show off an app, product, service or place ──
     {
         type: 'showcase',
-        group: 'Showcase',
+        group: 'Headers',
         name: 'Showcase hero',
         desc: 'Big heading with your pictures in a phone, browser or photo frame, buttons or store badges',
         fields: [
@@ -161,7 +160,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'buttonRow',
-        group: 'Showcase',
+        group: 'Get in touch',
         name: 'Buttons',
         desc: 'A short heading with buttons or store badges, and an optional QR code',
         fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['centre', 'Centre'], ['left', 'Left']) }, eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, ...showcaseButtons],
@@ -169,7 +168,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'carousel',
-        group: 'Showcase',
+        group: 'Text and media',
         name: 'Picture carousel',
         desc: 'Screens or photos to swipe through, each with a caption',
         fields: [eyebrow, heading, intro, frame],
@@ -178,7 +177,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'featureRows',
-        group: 'Showcase',
+        group: 'What you offer',
         name: 'Feature rows',
         desc: 'A picture and words for each feature, swapping sides as you scroll',
         fields: [frame, { key: 'firstSide', label: 'First picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) }],
@@ -187,7 +186,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'featureGrid',
-        group: 'Showcase',
+        group: 'What you offer',
         name: 'Feature grid',
         desc: 'Features as cards with an icon each',
         fields: [eyebrow, heading, intro, { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }, { key: 'style', label: 'Style', kind: 'select', options: opts(['cards', 'Cards'], ['plain', 'Plain, no cards'], ['tiles', 'Rounded cards, each icon on its own colour'], ['tints', 'Tint cards, numbered instead of an icon']), help: 'Colour icons take the main colour, the accent, a pale teal and white in turn. Tint cards take your tints (Theme › Colours) and scroll sideways on phones.' }],
@@ -196,7 +195,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'appCards',
-        group: 'Showcase',
+        group: 'What you offer',
         name: 'App cards',
         desc: 'A card for each app or product, with its icon, a few points and its own store links',
         fields: [
@@ -215,7 +214,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'appSpotlight',
-        group: 'Showcase',
+        group: 'What you offer',
         name: 'App spotlight',
         desc: 'One app or product with its store links, three screens on a coloured panel and key points with icons',
         fields: [
@@ -234,17 +233,16 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'showcaseCta',
-        group: 'Showcase',
+        group: 'Get in touch',
         name: 'Call to action with picture',
         desc: 'A coloured panel with buttons or store badges and a picture peeking up',
         fields: [eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 600 }, ...showcaseButtons, frame, image('imageUrl', 'Picture'), alt()],
         defaults: { eyebrow: '', heading: 'Ready to get started?', text: 'One line that gives one last reason to act now.', buttonStyle: 'buttons', buttonLabel: 'Get started', buttonUrl: '', button2Label: '', button2Url: '', qr: 'no', frame: 'photo', imageUrl: '', imageAlt: '' }
     },
 
-    // ── Text and images ──
     {
         type: 'text',
-        group: 'Text and images',
+        group: 'Text and media',
         name: 'Text',
         desc: 'Paragraphs with a heading',
         fields: [{ key: 'align', label: 'Align', kind: 'select', options: opts(['left', 'Left'], ['centre', 'Centre']) }, { key: 'size', label: 'Text size', kind: 'select', options: opts(['normal', 'Normal'], ['large', 'Large, in the heading font']) }, eyebrow, heading, body],
@@ -252,7 +250,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'imageText',
-        group: 'Text and images',
+        group: 'Text and media',
         name: 'Image and text',
         desc: 'A picture beside some words, with an optional tick list and button',
         fields: [
@@ -268,7 +266,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'quote',
-        group: 'Text and images',
+        group: 'Text and media',
         name: 'Big statement',
         desc: 'One sentence, set large, to make a point',
         fields: [eyebrow, { key: 'text', label: 'Statement', kind: 'textarea', max: 300 }, { key: 'byline', label: 'Who said it', kind: 'text', help: 'Optional.', max: 100 }, { key: 'style', label: 'Style', kind: 'select', options: opts(['plain', 'Plain, big words'], ['card', 'On a tinted card, label at the top']) }, { ...tintField, label: 'Card colour', showIf: { key: 'style', is: ['card'] } }],
@@ -276,7 +274,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'details',
-        group: 'Text and images',
+        group: 'Text and media',
         name: 'Details list',
         desc: 'Labels and values, like Year: 2025 or Platform: iPhone',
         fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['row', 'In a row'], ['list', 'Stacked list']) }],
@@ -284,10 +282,9 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: '', layout: 'row', items: [{ label: 'Year', value: '2025', url: '' }, { label: 'Type', value: 'New build', url: '' }, { label: 'Status', value: 'Live', url: '' }] }
     },
 
-    // ── Portfolio ──
     {
         type: 'projects',
-        group: 'Portfolio',
+        group: 'Work and posts',
         name: 'Projects',
         desc: 'Your projects as cards, with category filters',
         fields: [
@@ -304,7 +301,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'portfolio',
-        group: 'Portfolio',
+        group: 'Work and posts',
         name: 'Portfolio',
         desc: 'Your favourite pictures, or one category, from Media. New work shows up by itself',
         fields: [
@@ -325,7 +322,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'gallery',
-        group: 'Portfolio',
+        group: 'Work and posts',
         name: 'Gallery',
         desc: 'Images in a grid; click one to see it large',
         fields: [eyebrow, heading, columns, { key: 'shape', label: 'Image shape', kind: 'select', options: opts(['natural', 'As uploaded'], ['square', 'Square'], ['wide', 'Wide (16:10)'], ['phone', 'Tall (phone screenshots)'], ['phoneFrame', 'Phone screenshots in a phone frame']) }, { key: 'captions', label: 'Captions', kind: 'select', options: opts(['normal', 'Normal'], ['labels', 'Small capitals, in the labels font']) }],
@@ -334,17 +331,16 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'beforeAfter',
-        group: 'Portfolio',
+        group: 'Work and posts',
         name: 'Before and after',
         desc: 'Drag a slider to compare two pictures',
         fields: [eyebrow, heading, image('before', 'Before'), image('after', 'After'), { key: 'beforeLabel', label: 'Before label', kind: 'text', max: 30 }, { key: 'afterLabel', label: 'After label', kind: 'text', max: 30 }, { key: 'labelStyle', label: 'Labels', kind: 'select', options: opts(['dark', 'Dark pills at the bottom'], ['chips', 'Tinted chips at the top']) }],
         defaults: { eyebrow: '', heading: '', before: '', after: '', beforeLabel: 'Before', afterLabel: 'After', labelStyle: 'dark' }
     },
 
-    // ── Show what you do ──
     {
         type: 'foodMenu',
-        group: 'Show what you do',
+        group: 'What you offer',
         name: 'Food and drink menu',
         desc: 'A menu from Food & drink, with prices, allergens and tabs for each menu',
         fields: [
@@ -358,7 +354,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'pictureLinks',
-        group: 'Show what you do',
+        group: 'What you offer',
         name: 'Picture links',
         desc: 'Big photos with a name on each, linking to a page',
         fields: [
@@ -373,7 +369,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'services',
-        group: 'Show what you do',
+        group: 'What you offer',
         name: 'Services',
         desc: 'A grid of things you offer',
         fields: [eyebrow, heading, intro, columns, { key: 'style', label: 'Style', kind: 'select', help: 'Tint cards are numbered, each in one of your tints (Theme › Colours), with a link at the bottom. On phones they scroll sideways.', options: opts(['plain', 'Plain cards'], ['tints', 'Tint cards, numbered, with a link']) }],
@@ -389,7 +385,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'steps',
-        group: 'Show what you do',
+        group: 'What you offer',
         name: 'Steps',
         desc: 'How you work, as numbered steps',
         fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', help: 'Ruled: a dark line across the top, small tinted number tags and thin lines between the steps.', options: opts(['plain', 'Big numbers'], ['ruled', 'Ruled, with number tags']) }],
@@ -398,7 +394,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'stats',
-        group: 'Show what you do',
+        group: 'Reviews and people',
         name: 'Numbers',
         desc: 'A row of big numbers, like 40+ sites built',
         fields: [eyebrow, heading, { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'Centred']) }, { key: 'size', label: 'Number size', kind: 'select', options: opts(['large', 'Large'], ['small', 'Smaller']) }, { key: 'style', label: 'Style', kind: 'select', help: 'Band suits a dark section (Section › Background › Dark): numbers in your tints, words beside them.', options: opts(['plain', 'Number above the words'], ['band', 'Band: number beside the words']) }],
@@ -407,7 +403,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'logos',
-        group: 'Show what you do',
+        group: 'Reviews and people',
         name: 'Logos and tools',
         desc: 'A strip of logos, or names as tags',
         fields: [eyebrow, heading, { key: 'style', label: 'Show as', kind: 'select', options: opts(['tags', 'Name tags'], ['logos', 'Logos'], ['scroll', 'Logos scrolling past'], ['tinted', 'Tinted tags in the labels font']) }],
@@ -416,7 +412,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'timeline',
-        group: 'Show what you do',
+        group: 'Reviews and people',
         name: 'Timeline',
         desc: 'Experience or history, year by year',
         fields: [eyebrow, heading],
@@ -424,10 +420,9 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: 'Experience', items: [{ when: '2021 – now', title: 'Freelance web developer', text: 'Building sites for small businesses.' }] }
     },
 
-    // ── Proof and people ──
     {
         type: 'reviews',
-        group: 'Proof and people',
+        group: 'Reviews and people',
         name: 'Reviews',
         desc: 'Quotes from customers',
         fields: [eyebrow, heading, { key: 'layout', label: 'Layout', kind: 'select', options: opts(['grid', 'Cards'], ['feature', 'One big quote at a time'], ['stack', 'Stacked list'], ['slider', 'One at a time, centred, with arrows'], ['cards', 'Tinted cards (one review shows big)']), help: 'Tinted cards take your tints (Theme › Colours) and tilt a little when Theme › Tilted stickers is on.' },
@@ -438,8 +433,55 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: 'What customers say', layout: 'grid', note: '', buttonLabel: '', buttonUrl: '', items: [{ quote: 'Paste a review from a happy customer here.', name: 'Their name', role: 'Where they’re from', photo: '' }] }
     },
     {
+        type: 'reviewWall',
+        group: 'Reviews and people',
+        name: 'Review wall',
+        desc: 'Every review at once as a wall of cards, with buttons to filter them by group',
+        fields: [eyebrow, heading, intro,
+            { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2']) },
+            { key: 'cards', label: 'Cards', kind: 'select', options: opts(['soft', 'Soft colour'], ['tints', 'Your tints, in turn']), help: 'Tints are set in Theme › Colours. Cards tilt a little when Theme › Stickers and quote cards is playful.' },
+            { key: 'filters', label: 'Filter buttons', kind: 'select', options: opts(['show', 'Show, one for each group'], ['hide', 'Hide']), help: 'Give each review a group, like Clients or Colleagues. The buttons show once there are two groups.' },
+            { key: 'note', label: 'Words under the wall', kind: 'text', help: 'Optional, like “Worked with us? Add your review.”', max: 300 },
+            buttonLabel, buttonUrl],
+        items: { label: 'Review', max: 40, fields: [
+            { key: 'quote', label: 'What they said', kind: 'textarea', help: 'With Theme › Highlighter on, put ==two equals signs== around words to highlight them.', max: 1200 },
+            { key: 'name', label: 'Who said it', kind: 'text', max: 100 },
+            { key: 'role', label: 'Their role or company', kind: 'text', max: 100 },
+            image('photo', 'Photo (optional)'),
+            { key: 'group', label: 'Group', kind: 'text', help: 'Optional, like Clients or Colleagues. Each group gets a filter button.', max: 40 },
+            { key: 'linkLabel', label: 'Link text', kind: 'text', help: 'Optional, like “See the project”.', max: 60 },
+            { key: 'linkUrl', label: 'Link goes to', kind: 'url', max: 500 },
+            { ...tintField, help: 'When Cards is Your tints.' }] },
+        defaults: { eyebrow: '', heading: 'What people say', intro: '', columns: '3', cards: 'soft', filters: 'show', note: '', buttonLabel: '', buttonUrl: '', items: [
+            { quote: 'Paste a review from a happy customer here.', name: 'Their name', role: 'Where they’re from', photo: '', group: '', linkLabel: '', linkUrl: '', tint: '' },
+            { quote: 'And another. Short ones and long ones both look good.', name: 'Their name', role: 'Where they’re from', photo: '', group: '', linkLabel: '', linkUrl: '', tint: '' },
+            { quote: 'A third, so the wall has something to stand on.', name: 'Their name', role: 'Where they’re from', photo: '', group: '', linkLabel: '', linkUrl: '', tint: '' }] }
+    },
+    {
+        type: 'reviewSpotlight',
+        group: 'Reviews and people',
+        name: 'Review spotlight',
+        desc: 'One review at a time, big, with arrows, a few details and the full review to open',
+        fields: [eyebrow, heading,
+            { key: 'counter', label: 'Counter', kind: 'select', options: opts(['show', 'Show, like 01 / 03'], ['hide', 'Hide']) },
+            { key: 'cards', label: 'Card colour', kind: 'select', options: opts(['soft', 'Soft colour'], ['tints', 'Your tints, in turn']), help: 'Tints are set in Theme › Colours.' }],
+        items: { label: 'Review', max: 20, fields: [
+            { key: 'quote', label: 'The best line', kind: 'textarea', help: 'Shown big. With Theme › Highlighter on, put ==two equals signs== around words to highlight them.', max: 400 },
+            { key: 'full', label: 'The whole review', kind: 'textarea', help: 'Optional. Opens with a “Read the whole thing” button.', max: 4000 },
+            { key: 'name', label: 'Who said it', kind: 'text', max: 100 },
+            { key: 'role', label: 'Their role or company', kind: 'text', max: 100 },
+            image('photo', 'Photo (optional)'),
+            { key: 'details', label: 'Details', kind: 'textarea', help: 'Optional, one per line as Label: value, like “Project: New website”.', max: 300 },
+            { key: 'linkLabel', label: 'Link text', kind: 'text', help: 'Optional, like “See the project”.', max: 60 },
+            { key: 'linkUrl', label: 'Link goes to', kind: 'url', max: 500 },
+            { ...tintField, help: 'When Card colour is Your tints.' }] },
+        defaults: { eyebrow: '', heading: '', counter: 'show', cards: 'soft', items: [
+            { quote: 'The line from the review that says the most.', full: '', name: 'Their name', role: 'Where they’re from', photo: '', details: 'Project: New website', linkLabel: '', linkUrl: '', tint: '' },
+            { quote: 'A second review, so the arrows have somewhere to go.', full: '', name: 'Their name', role: 'Where they’re from', photo: '', details: '', linkLabel: '', linkUrl: '', tint: '' }] }
+    },
+    {
         type: 'team',
-        group: 'Proof and people',
+        group: 'Reviews and people',
         name: 'Team',
         desc: 'Photos and roles of the people behind the business',
         fields: [eyebrow, heading, intro],
@@ -448,7 +490,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'faq',
-        group: 'Proof and people',
+        group: 'Text and media',
         name: 'Questions and answers',
         desc: 'Expandable list of questions',
         fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', options: opts(['lines', 'Lines between questions'], ['rows', 'Rounded rows with a +']) }],
@@ -456,10 +498,9 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
     },
 
-    // ── Media ──
     {
         type: 'video',
-        group: 'Media',
+        group: 'Text and media',
         name: 'Video',
         desc: 'A YouTube or Vimeo video',
         fields: [eyebrow, heading, { key: 'url', label: 'Video address', kind: 'url', help: 'Paste the YouTube or Vimeo link.', max: 500 }, { key: 'caption', label: 'Caption', kind: 'text', max: 200 }],
@@ -467,14 +508,13 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     {
         type: 'image',
-        group: 'Media',
+        group: 'Text and media',
         name: 'Big image',
         desc: 'One picture, wide or full width',
         fields: [image('url', 'Image'), alt('alt'), { key: 'width', label: 'Width', kind: 'select', options: opts(['wide', 'Same as the text'], ['full', 'Edge to edge']) }, { key: 'caption', label: 'Caption', kind: 'text', max: 200 }],
         defaults: { url: '', alt: '', width: 'wide', caption: '' }
     },
 
-    // ── Get in touch ──
     {
         type: 'form',
         group: 'Get in touch',
@@ -563,16 +603,32 @@ export const BLOCK_TYPES: BlockType[] = [
         defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.', calendar: 'auto' }
     },
 
-    // ── Blog ──
     {
         type: 'latestPosts',
-        group: 'Blog',
+        group: 'Work and posts',
         name: 'Latest posts',
         desc: 'Newest posts from your blog',
         fields: [eyebrow, heading, { key: 'count', label: 'How many posts', kind: 'text', help: 'A number from 1 to 12.', max: 2 }],
         defaults: { eyebrow: '', heading: 'From the blog', count: '3' }
     }
 ]
+
+/** The order blocks are listed in within each library section */
+const LIBRARY_ORDER = [
+    // Headers
+    'hero', 'showcase', 'marquee',
+    // Text and media
+    'text', 'imageText', 'quote', 'details', 'faq', 'image', 'video', 'carousel',
+    // What you offer
+    'services', 'steps', 'featureGrid', 'featureRows', 'pictureLinks', 'foodMenu', 'appCards', 'appSpotlight',
+    // Work and posts
+    'projects', 'portfolio', 'gallery', 'beforeAfter', 'latestPosts',
+    // Reviews and people
+    'reviews', 'reviewWall', 'reviewSpotlight', 'team', 'stats', 'logos', 'timeline',
+    // Get in touch
+    'cta', 'showcaseCta', 'buttonRow', 'form', 'contact', 'hoursMap', 'map', 'socials', 'booking'
+]
+BLOCK_TYPES.sort((a, b) => LIBRARY_ORDER.indexOf(a.type) - LIBRARY_ORDER.indexOf(b.type))
 
 export function findBlockType(type: string): BlockType | undefined {
     return BLOCK_TYPES.find(b => b.type === type)

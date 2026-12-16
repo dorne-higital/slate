@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLOCK_TYPES, choice, cleanBlocks, newBlock, safeUrl, SECTION_FIELDS } from '../../shared/utils/blockTypes'
+import { BLOCK_GROUPS, BLOCK_TYPES, choice, cleanBlocks, newBlock, safeUrl, SECTION_FIELDS } from '../../shared/utils/blockTypes'
 
 describe('safeUrl', () => {
     it('keeps web, mail, phone, on-site and anchor links', () => {
@@ -115,5 +115,31 @@ describe('portfolio and menu blocks', () => {
     it('start Portfolio on favourites and Menu on all menus', () => {
         expect(newBlock('portfolio').props.source).toBe('favourites')
         expect(newBlock('foodMenu').props.menuId).toBe('')
+    })
+})
+
+describe('review blocks', () => {
+    it('start with valid content, keep only known choices and drop unsafe links', () => {
+        for (const type of ['reviewWall', 'reviewSpotlight']) {
+            const block = newBlock(type)
+            expect(cleanBlocks([block])[0]!.props).toMatchObject(block.props)
+        }
+        const [w] = cleanBlocks([{ id: 'a', type: 'reviewWall', props: { columns: '5', cards: 'neon', filters: 'maybe', items: [{ quote: 'Good', group: 'Clients', linkLabel: 'See it', linkUrl: 'javascript:alert(1)' }] } }])
+        expect(w!.props).toMatchObject({ columns: '3', cards: 'soft', filters: 'show' })
+        expect((w!.props.items as { linkUrl: string, group: string }[])[0]).toMatchObject({ linkUrl: '', group: 'Clients' })
+        const [s] = cleanBlocks([{ id: 'b', type: 'reviewSpotlight', props: { counter: 'big', items: [{ quote: 'Best', full: 'All of it', details: 'Project: Site', linkUrl: '/work/x' }] } }])
+        expect(s!.props.counter).toBe('show')
+        expect((s!.props.items as Record<string, string>[])[0]).toMatchObject({ full: 'All of it', details: 'Project: Site', linkUrl: '/work/x' })
+    })
+})
+
+describe('block library', () => {
+    it('puts every block in one of the six sections, each section in a sensible order', () => {
+        expect(BLOCK_GROUPS).toEqual(['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Reviews and people', 'Get in touch'])
+        for (const b of BLOCK_TYPES) expect(BLOCK_GROUPS, b.type).toContain(b.group)
+        for (const g of BLOCK_GROUPS) expect(BLOCK_TYPES.filter(b => b.group === g).length, g).toBeGreaterThan(2)
+        const reviews = BLOCK_TYPES.filter(b => b.group === 'Reviews and people').map(b => b.type)
+        expect(reviews.slice(0, 3)).toEqual(['reviews', 'reviewWall', 'reviewSpotlight'])
+        expect(BLOCK_TYPES.filter(b => b.group === 'Headers')[0]!.type).toBe('hero')
     })
 })

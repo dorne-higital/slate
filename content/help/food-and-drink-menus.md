@@ -16,7 +16,7 @@ Food and drink menus come with the Business and Studio plans.
 
 ## Show it on your site
 
-1. Open the page in the editor and add a **Food and drink menu** block (in **Show what you do**).
+1. Open the page in the editor and add a **Food and drink menu** block (in **What you offer**).
 2. Under **Menu**, choose one menu, or **All menus, with tabs** to let visitors switch between them.
 3. Press **Publish**.
 
