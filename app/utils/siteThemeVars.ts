@@ -72,8 +72,18 @@ export function siteThemeVars(theme: SiteTheme | null | undefined): Record<strin
         '--site-footer-bg': footer,
         '--site-footer-text': wordsOn(t.footerColour, footer, text),
         '--site-logo-height': `${t.logoHeight}px`,
-        ...teaBreakVars(t, { heading, text })
+        ...teaBreakVars(t, { heading, text }),
+        ...labelSizeVars(t)
     }
+}
+
+// Label size: the style's usual size (14px bold, 13px plain or code style), scaled; medium sets nothing
+const LABEL_SCALE = { small: 0.85, medium: 1, large: 1.25, xlarge: 1.5 }
+function labelSizeVars(t: Required<SiteTheme>): Record<string, string> {
+    const scale = LABEL_SCALE[t.labelSize] ?? 1
+    if (scale === 1) return {}
+    const base = t.labelStyle === 'plain' || t.labelStyle === 'mono' ? 13 : 14
+    return { '--site-eyebrow-size': `${Math.round(base * scale)}px` }
 }
 
 /**

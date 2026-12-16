@@ -41,6 +41,8 @@ export interface SiteTheme {
     labelStyle?: 'colour' | 'plain' | 'mono'
     /** With code-style labels, the marks around them: [ 01 ] — Label (default), 01 — Label, // 01 — Label or 01 / Label */
     labelMarks?: 'brackets' | 'none' | 'slashes' | 'slash'
+    /** Size of the labels above headings, from the style's usual size (medium) */
+    labelSize?: 'small' | 'medium' | 'large' | 'xlarge'
     /** Dark swaps the page to the Dark colour with light text */
     scheme?: 'light' | 'dark'
     /** Media library or https image addresses */

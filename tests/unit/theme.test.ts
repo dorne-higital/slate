@@ -157,6 +157,16 @@ describe('Tea Break theme options', () => {
         expect(siteThemeVars({ headingSpacing: 'tight' })['--site-h1-leading']).toBe('.92')
         expect(siteThemeVars({ labelStyle: 'mono' })['--site-eb-open']).toBe("'[ '")
     })
+    it('scales labels from their style\'s usual size, setting nothing for medium', () => {
+        const size = (labelSize?: SiteTheme['labelSize'], labelStyle?: SiteTheme['labelStyle']) => siteThemeVars({ labelSize, labelStyle })['--site-eyebrow-size']
+        expect(size()).toBeUndefined()
+        expect(size('medium')).toBeUndefined()
+        expect(size('large')).toBe('18px')
+        expect(size('small')).toBe('12px')
+        expect(size('xlarge', 'mono')).toBe('20px')
+        expect(size('medium', 'mono')).toBe('13px')
+        expect(cleanTheme({ labelSize: 'huge' }).labelSize).toBeUndefined()
+    })
     it('sets the marks around code-style labels, brackets unless chosen', () => {
         const marks = (labelMarks?: SiteTheme['labelMarks'], labelStyle: SiteTheme['labelStyle'] = 'mono') => {
             const v = siteThemeVars({ labelStyle, labelMarks })

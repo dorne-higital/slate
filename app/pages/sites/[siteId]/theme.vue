@@ -50,6 +50,7 @@ function applyPreset(preset: SiteTheme) {
 const sizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'huge', label: 'Huge' }] as const
 const titleSizes = [...sizes, { key: 'giant', label: 'Giant' }] as const
 const labelMarks = [{ key: 'brackets', label: '[ 01 ] — Label' }, { key: 'none', label: '01 — Label' }, { key: 'slashes', label: '// 01 — Label' }, { key: 'slash', label: '01 / Label' }] as const
+const labelSizes = [{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'xlarge', label: 'Extra large' }] as const
 const labelStyles = [{ key: 'colour', label: 'Bold, main colour' }, { key: 'plain', label: 'Plain' }, { key: 'mono', label: 'Code style' }] as const
 
 // Simple two- or three-way choices, grouped by the panel they sit in
@@ -265,6 +266,9 @@ function setFont(key: FontKey, f: GoogleFont) {
                             </div>
                             <span class="help">Start a label with a number, like “01 What I do”, to number your sections.</span>
                         </template>
+                        <div class="seg" role="group" aria-label="Label size">
+                            <button v-for="z in labelSizes" :key="z.key" type="button" :class="{ on: (theme.labelSize || 'medium') === z.key }" :aria-pressed="(theme.labelSize || 'medium') === z.key" @click="theme.labelSize = z.key">{{ z.label }}</button>
+                        </div>
                     </div>
                     <div class="field">
                         <span class="lb">Highlighter</span>
