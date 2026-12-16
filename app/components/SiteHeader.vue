@@ -8,6 +8,8 @@ const tree = computed(() => menuTree(props.items))
 // Buttons (like "Say hello") come after the links: at the end of the row on a computer, at the bottom of the phone menu
 const links = computed(() => tree.value.filter(i => !i.button))
 const buttons = computed(() => tree.value.filter(i => i.button))
+// No links, buttons or social icons: just the logo, with no empty menu (or menu button) beside it
+const hasMenu = computed(() => tree.value.length > 0 || !!t.value.headerSocials)
 const open = ref(false)
 const toggle = ref<HTMLButtonElement | null>(null)
 const isInternal = (url: string) => url.startsWith('/')
@@ -81,10 +83,10 @@ onBeforeUnmount(() => {
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
                 <template v-else>{{ name }}</template>
             </component>
-            <button v-if="!preview && !compact" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
+            <button v-if="!preview && !compact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
                 <span class="bars" aria-hidden="true"><i /><i /><i /></span>
             </button>
-            <nav v-if="!compact" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
+            <nav v-if="!compact && hasMenu" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
                 <div v-for="item in links" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
                     <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button, 'is-current': isCurrent(item.url) }" :aria-current="isCurrent(item.url) ? 'page' : undefined" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
