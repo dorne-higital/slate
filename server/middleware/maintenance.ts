@@ -1,7 +1,7 @@
 /**
  * "Closed for maintenance" for Slate's own address (NUXT_PUBLIC_MAINTENANCE=true). Client sites are untouched.
  * - Everyone sees the enquiry home page; every other page sends them back to it, and the API answers 503.
- * - Log in, password reset and applicants' login links (/welcome) are open to everyone, so people with accounts can get back in. Signing up stays closed.
+ * - Log in, password reset, applicants' login links (/welcome) and invitations to join a site are open to everyone, so people with accounts can get back in. Signing up stays closed.
  * - Anyone signed in gets the CMS (their sites, account, help); platform admins get everything as normal.
  * - /{NUXT_MAINTENANCE_DOOR} still works: it goes to the log in page.
  * - Webhooks, client sites' public API, media and the files a page needs keep working.
@@ -13,6 +13,8 @@ const FILE = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm|css|js|txt|
 const SIGN_IN_PAGES = ['/login', '/forgot-password', '/reset-password', '/welcome']
 // /api/welcome: an applicant's login link (one use, 7 days), which sets their password and signs them in
 const SIGN_IN_API = /^\/api\/(welcome$|auth\/(sign-in|request-password-reset|reset-password|forget-password|get-session|sign-out))/
+const INVITE_PAGE = /^\/invite\/[^/]+$/
+const INVITE_API = /^\/api\/invites\/[^/]+$/
 // Open to anyone signed in: the CMS, but not the marketing pages or making new accounts
 const APP_PAGES = /^\/(sites|account|welcome|invite|help)(\/|$)/
 const NO_SIGN_UP = /^\/api\/(signup|auth\/sign-up)/
@@ -32,6 +34,11 @@ export default defineEventHandler(async (event) => {
     if (door && door.length >= 16 && path === `/${door}`) return sendRedirect(event, '/login', 302)
 
     if (SIGN_IN_PAGES.includes(path) || SIGN_IN_API.test(path)) return
+    // Invitation links for people new to Slate: the invite page, who it's for, and making an account to join.
+    // /api/signup itself refuses anything but a valid invitation while the front page is enquiry-led.
+    if (INVITE_PAGE.test(path) || INVITE_API.test(path)) return
+    if (path === '/signup' && getQuery(event).invite) return
+    if (path === '/api/signup' && event.method === 'POST') return
     // The home page asks who's signed in
     if (path === '/api/me' && event.method === 'GET') return
 

@@ -103,10 +103,10 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
 }
 
 /** A fresh one-use login link (7 days), emailed to them. Their free trial starts now. Returns the link for Dan too. */
-export async function sendApplicationLoginLink(app: typeof schema.applications.$inferSelect, origin: string) {
+export async function sendApplicationLoginLink(app: typeof schema.applications.$inferSelect) {
     if (!app.userId) throw createError({ statusCode: 409, statusMessage: 'Create their account and site first.' })
     const token = randomToken()
-    const link = `${origin}/welcome?token=${token}`
+    const link = appUrl(`/welcome?token=${token}`)
     await useDb().update(schema.applications).set({
         status: 'invited', loginTokenHash: await sha256(token), loginTokenExpires: new Date(Date.now() + LINK_DAYS * 86400000),
         invitedAt: new Date(), updatedAt: new Date()

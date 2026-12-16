@@ -4,5 +4,5 @@ export default defineEventHandler(async (event) => {
     if (!user.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Not found' })
     const app = await findApplication(getRouterParam(event, 'id') ?? '')
     if (!app) throw createError({ statusCode: 404, statusMessage: 'Application not found' })
-    return sendApplicationLoginLink(app, getRequestURL(event).origin)
+    return sendApplicationLoginLink(app)
 })

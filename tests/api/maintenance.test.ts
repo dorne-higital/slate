@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, newAccount, TURNSTILE_TEST_TOKEN } from './helpers'
+import { Client, cleanUp, newAccount, sql, TURNSTILE_TEST_TOKEN } from './helpers'
 
 // Needs a server started with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR set, e.g.
 //   NUXT_PUBLIC_MAINTENANCE=true NUXT_MAINTENANCE_DOOR=local-test-door-1234567 npx nuxt dev --port 3005
@@ -35,7 +35,9 @@ describe.skipIf(!BASE || !DOOR)('closed for maintenance', () => {
     it('opens log in to everyone, never sign-up', async () => {
         for (const p of ['/login', '/forgot-password']) expect((await get(p)).status, p).toBe(200)
         expect((await post('/api/auth/sign-in/email')).status).not.toBe(503)
-        for (const p of ['/api/signup', '/api/auth/sign-up/email']) expect((await post(p)).status, p).toBe(503)
+        expect((await post('/api/auth/sign-up/email')).status).toBe(503)
+        // Open only for invitations to join a site: anything else is refused
+        expect((await post('/api/signup')).status).toBe(403)
     })
 
     it('closes the rest of the API when signed out', async () => {
@@ -53,6 +55,29 @@ describe.skipIf(!BASE || !DOOR)('closed for maintenance', () => {
         const r = await get('/api/welcome?token=not-a-real-token')
         expect(r.status).not.toBe(503)
         expect(r.status).toBeLessThan(500)
+    })
+
+    it('lets someone new to Slate accept an invitation to join a site', async () => {
+        // The site owner invites them (made on the normal dev server; same database)
+        const owner = await newAccount('closed-inviter')
+        const invite = await owner.client.post(`/api/sites/${owner.siteId}/invites`, { role: 'editor' })
+        const token = new URL(invite.json.url).pathname.split('/').pop()!
+        expect((await get(`/invite/${token}`)).status).toBe(200)
+        expect((await get(`/api/invites/${token}`)).status).toBe(200)
+        expect((await get(`/signup?invite=${token}`)).status).toBe(200)
+        // Sign-up without an invitation still goes home
+        expect((await get('/signup')).status).toBe(302)
+
+        const c = new Client(undefined, BASE)
+        const email = `closed-joiner-${Date.now()}@example.com`
+        const made = await c.post('/api/signup', { name: 'New Editor', email, password: 'a-good-long-password', invite: token, turnstile: TURNSTILE_TEST_TOKEN })
+        expect(made.status).toBe(200)
+        expect(made.json.siteId).toBe(owner.siteId)
+        expect((await c.get(`/api/sites/${owner.siteId}/pages`)).status).toBe(200)
+        // A used invitation can't make another account
+        const again = await new Client(undefined, BASE).post('/api/signup', { name: 'X', email: `x-${email}`, password: 'a-good-long-password', invite: token, turnstile: TURNSTILE_TEST_TOKEN })
+        expect(again.status).toBe(410)
+        await sql`delete from "user" where email = ${email}`
     })
 
     it('lets someone with an account sign in and use the CMS, but not the marketing pages or sign-up', async () => {

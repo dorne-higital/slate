@@ -26,6 +26,8 @@ export default defineEventHandler(async (event) => {
     const siteName = body.siteName?.trim() ?? ''
 
     const joining = typeof body.invite === 'string' && body.invite.length > 0
+    // On the enquiry-led front page, the only way to make an account here is an invitation to join a site
+    if (!joining && useRuntimeConfig().public.maintenance) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk and we’ll be in touch.' })
     // Only invited team members and holders of a private link can make accounts; businesses apply instead
     if (!joining && !await signupOpen(body.key)) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk/get-started and we’ll be in touch.' })
     if (!name || !email || (!siteName && !joining)) throw createError({ statusCode: 400, statusMessage: 'Fill in every field' })

@@ -23,8 +23,9 @@ function create() {
             minPasswordLength: 10,
             resetPasswordTokenExpiresIn: 3600,
             revokeSessionsOnPasswordReset: true,
-            sendResetPassword: async ({ user, url }) => {
-                await sendPasswordResetEmail(user.email, user.name, url)
+            // Straight to Slate's own reset page (it checks the token when they save), not Better Auth's /api/auth redirect
+            sendResetPassword: async ({ user, token }) => {
+                await sendPasswordResetEmail(user.email, user.name, appUrl(`/reset-password?token=${encodeURIComponent(token)}`))
             }
         },
         // Every new account gets a "confirm your email" link. They can use Slate straight away,
