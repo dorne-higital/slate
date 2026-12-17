@@ -74,7 +74,7 @@ Quick wins first, then the bigger customisation work.
 10. [x] Theme: logo, favicon, extra brand colours, heading sizes, nav size, text transforms, light/dark
 11. [x] Layout section: header style (regular, centred, mega menu), header/footer colours, link to Menus
 12. [x] Blocks: a gallery of every block to try out with sample content
-13. [x] Integrations (25 Nov): new page with tabs; webhook, Slack, Discord, Mailchimp, Brevo, WhatsApp, Search Console/Bing, IndexNow, Smart App Banner, iOS/Android app links, Map block, built-in visitor stats (Cloudflare Web Analytics), email forwarding for Slate domains. Still to come: Kit, Stripe deposits
+13. [x] Integrations (25 Nov): new page with tabs; webhook, Slack, Discord, Mailchimp, Brevo, WhatsApp, Search Console/Bing, IndexNow, Smart App Banner, iOS/Android app links, Map block, built-in visitor stats (exact counts by Slate since 17 Dec, `site_views`; Cloudflare Web Analytics before that), email forwarding for Slate domains. Still to come: Kit, Stripe deposits
 14. [x] Support: tickets from each site (Support page in the CMS), listed in the platform dashboard; platform admins reply, both sides emailed
 
 ## Portfolio push (for danhorne.co.uk, 24 Nov 2026)

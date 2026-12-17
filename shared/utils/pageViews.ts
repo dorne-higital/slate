@@ -29,6 +29,16 @@ export function describeAgent(ua: string): { device: string, browser: string, os
     return { device, browser, os }
 }
 
+/** Checks what a client site's browser sent: a page path (no query) and whether it starts a visit. */
+export function cleanSiteView(input: unknown): { path: string, visit: boolean } | null {
+    if (!input || typeof input !== 'object') return null
+    const i = input as Record<string, unknown>
+    if (typeof i.path !== 'string' || !i.path.startsWith('/') || i.path.startsWith('//') || i.path.length > 300) return null
+    const path = i.path.split(/[?#]/)[0]!.replace(/\/+$/, '') || '/'
+    if (path.startsWith('/api/') || path.startsWith('/_')) return null
+    return { path, visit: i.visit === true }
+}
+
 /** Checks what a browser sent: a public page path (no query), another site's hostname, and whether it starts a visit. */
 export function cleanView(input: unknown, appHost: string): { path: string, ref: string | null, visit: boolean } | null {
     if (!input || typeof input !== 'object') return null

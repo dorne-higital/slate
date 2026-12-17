@@ -503,6 +503,17 @@ export const platformSettings = pgTable('platform_settings', {
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
+// Page views on client sites, counted by Slate itself for each site's Overview (exact, unlike sampled analytics).
+// Just the page and whether it started a visit: nothing about the person. Kept 13 months.
+export const siteViews = pgTable('site_views', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    // The first page in a browser tab (sessionStorage)
+    visit: boolean('visit').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('site_views_site_created_idx').on(t.siteId, t.createdAt)])
+
 // Page views on slatecms.co.uk, counted by Slate itself for Admin → Marketing (exact, unlike sampled analytics).
 // No IP address or full user agent: just the page, the referring site, country and device labels. Kept 13 months.
 export const marketingViews = pgTable('marketing_views', {

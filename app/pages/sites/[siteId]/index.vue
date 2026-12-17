@@ -20,10 +20,15 @@ interface Stats {
 }
 const { data: stats } = await useAsyncData(`stats-${siteId}`, () => fetcher<Stats>(`/api/sites/${siteId}/stats`))
 // Built-in visitor stats (Cloudflare Web Analytics): loaded after the page, hidden until they're set up
-interface Visitors { available: boolean, visits?: number, pageViews?: number, days?: { date: string, visits: number }[], pages?: { path: string, views: number }[] }
+interface Visitors { available: boolean, since?: string, visits?: number, pageViews?: number, days?: { date: string, visits: number }[], pages?: { path: string, views: number }[] }
 const { data: visitors } = useLazyAsyncData(`visitors-${siteId}`, () => $fetch<Visitors>(`/api/sites/${siteId}/visitors`).catch((): Visitors => ({ available: false })), { server: false })
 const peak = computed(() => Math.max(1, ...(visitors.value?.days ?? []).map(d => d.visits)))
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+// Exact counting started less than 30 days ago: say from when
+const countingSince = computed(() => {
+    const s = visitors.value?.since
+    return s && Date.now() - new Date(s).getTime() < 30 * 86400000 ? dayLabel(s) : null
+})
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const tiles = computed(() => {
     const s = stats.value
@@ -86,7 +91,7 @@ const liveUrl = computed(() => {
             <div class="vis-head">
                 <div>
                     <h2 id="vis-h">Visitors</h2>
-                    <span class="muted">Last 30 days</span>
+                    <span class="muted">{{ countingSince ? `Since ${countingSince}` : 'Last 30 days' }}</span>
                 </div>
                 <div class="vis-nums">
                     <span><b>{{ visitors.visits?.toLocaleString('en-GB') }}</b> visits</span>

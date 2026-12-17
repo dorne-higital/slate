@@ -274,6 +274,13 @@
       "when": 1797513689231,
       "tag": "0038_wild_silhouette",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797523424080,
+      "tag": "0039_modern_virginia_dare",
+      "breakpoints": true
     }
   ]
 }
