@@ -33,6 +33,7 @@ const onDark = computed(() => clear.value ? t.value.headerOverlayText === 'light
 const logo = computed(() => (onDark.value && t.value.logoOnDark) || t.value.logo)
 // Layout › Header strip: small words above the header (the left ones are left out on phones)
 const strip = computed(() => t.value.headerStrip && !!(t.value.headerStripLeft || t.value.headerStripRight))
+const dot = computed(() => stripDotColour(t.value))
 // Layout › Mark the current page: a project page (/work/x) marks Work too
 const route = useRoute()
 function isCurrent(url: string) {
@@ -75,7 +76,7 @@ onBeforeUnmount(() => {
         <div v-if="strip" class="sh-strip">
             <div class="sh-strip-in">
                 <span v-if="t.headerStripLeft" class="sh-strip-l">{{ t.headerStripLeft }}</span>
-                <span v-if="t.headerStripRight" class="sh-strip-r"><i v-if="t.headerStripDot" class="sh-dot" aria-hidden="true" />{{ t.headerStripRight }}</span>
+                <span v-if="t.headerStripRight" class="sh-strip-r"><i v-if="t.headerStripDot" class="sh-dot" :class="`dot-${dot}`" aria-hidden="true" />{{ t.headerStripRight }}</span>
             </div>
         </div>
         <div class="sh-bar">
@@ -160,6 +161,9 @@ onBeforeUnmount(() => {
 .sh-strip-in { display: flex; gap: 16px; justify-content: space-between; margin: 0 auto; max-width: var(--site-width, 1120px); opacity: .8; padding: 10px var(--site-gutter, 24px); }
 .sh-strip-r { margin-left: auto; }
 .sh-dot { background: var(--site-primary); border-radius: 50%; display: inline-block; height: 8px; margin-right: 8px; vertical-align: 1px; width: 8px; }
+/* On a header in (or close to) the main colour, the dot switches so it still shows */
+.sh-dot.dot-accent { background: var(--site-accent); }
+.sh-dot.dot-page { background: var(--site-bg); }
 @media (prefers-reduced-motion: reduce) { .sh-link.btn { transition: none; } .sh-link.btn:hover { transform: none; } }
 .drop > .sh-link::after { content: ' ▾'; font-size: 11px; }
 .sh-sub { background: var(--site-bg); border-radius: 8px; box-shadow: var(--site-card-ring, 0 8px 24px rgb(0 0 0 / 12%)); color: var(--site-heading); display: none; flex-direction: column; left: -12px; min-width: 200px; padding: 8px; position: absolute; top: 100%; z-index: 10; }

@@ -236,6 +236,20 @@ export function isDarkChoice(theme: SiteTheme | null | undefined, choice: ThemeC
     return true
 }
 
+/** The hex behind a header or footer colour choice. */
+function choiceHex(t: Required<SiteTheme>, choice: ThemeColourChoice): string {
+    if (choice.startsWith('tint')) return t.tints[Number(choice.slice(4)) - 1] ?? t.background
+    return ({ page: t.background, soft: t.soft, dark: t.dark, primary: t.primary, accent: t.accent } as Record<string, string>)[choice] ?? t.background
+}
+
+/** The header strip's dot: the main colour, unless the header is (near enough) that colour, then the accent, or the page colour if the accent would vanish too. */
+export function stripDotColour(theme: SiteTheme | null | undefined): 'primary' | 'accent' | 'page' {
+    const t = { ...DEFAULT_THEME, ...theme }
+    const bg = choiceHex(t, t.headerColour)
+    if (contrastRatio(t.primary, bg) >= 1.5) return 'primary'
+    return contrastRatio(t.accent, bg) >= 1.5 ? 'accent' : 'page'
+}
+
 /** Words on the main colour: worked out from it (auto), the Dark colour, or white. */
 export function primaryTextColour(theme: SiteTheme | null | undefined): string {
     const t = { ...DEFAULT_THEME, ...theme }
