@@ -82,6 +82,7 @@ async function confirmDelete() {
     <div>
         <SlateBar>
             <span class="top-links">
+                <NuxtLink to="/review" class="btn btn-ghost btn-sm">Review Slate</NuxtLink>
                 <NuxtLink to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
             </span>
         </SlateBar>

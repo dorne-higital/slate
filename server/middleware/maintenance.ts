@@ -16,7 +16,7 @@ const SIGN_IN_API = /^\/api\/(welcome$|auth\/(sign-in|request-password-reset|res
 const INVITE_PAGE = /^\/invite\/[^/]+$/
 const INVITE_API = /^\/api\/invites\/[^/]+$/
 // Open to anyone signed in: the CMS, but not the marketing pages or making new accounts
-const APP_PAGES = /^\/(sites|account|welcome|invite|help)(\/|$)/
+const APP_PAGES = /^\/(sites|account|review|welcome|invite|help)(\/|$)/
 const NO_SIGN_UP = /^\/api\/(signup|auth\/sign-up)/
 
 export default defineEventHandler(async (event) => {

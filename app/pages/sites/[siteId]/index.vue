@@ -68,6 +68,8 @@ const liveUrl = computed(() => {
             </span>
         </div>
 
+        <ReviewPrompt />
+
         <ul class="tiles" aria-label="Your site at a glance">
             <li v-for="t in tiles" :key="t.label">
                 <NuxtLink :to="`/sites/${siteId}${t.to}`" class="panel tile">

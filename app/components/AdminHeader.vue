@@ -13,12 +13,15 @@ onMounted(() => {
         // Storage blocked
     }
 })
+// New reviews of Slate, for the badge
+const { data: reviewing } = useAsyncData('admin-reviews-new', () => $fetch<{ status: string, changed: boolean }[]>('/api/admin/reviews').then(r => r.filter(x => x.status === 'new' || x.changed).length).catch(() => 0), { server: false, lazy: true })
 const { data: errors } = useAsyncData('admin-error-count', () => $fetch<{ n: number }>('/api/admin/errors/count').then(r => r.n).catch(() => 0), { server: false, lazy: true })
 
 // One list for both menus: the bar on a computer, the full-height menu on a phone
 const links = computed(() => [
     { to: '/admin', label: 'Dashboard', exact: true },
     { to: '/admin/applications', label: 'Applications', badge: applying.value },
+    { to: '/admin/reviews', label: 'Reviews', badge: reviewing.value },
     { to: '/admin/marketing', label: 'Marketing' },
     { to: '/admin/billing', label: 'Billing' },
     { to: '/admin/errors', label: 'Errors', badge: errors.value },

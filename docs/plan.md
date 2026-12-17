@@ -185,3 +185,13 @@ every button row can be regular buttons or app store badges (links set once in S
 ## Handing over sites Slate built (asked 16 Dec 2026)
 1. [x] Admin → Sites: Hand over (sites you built that run free): the business gets an account (or their existing one), becomes owner and payer on the 14-day trial, and new people get the welcome login link (recorded in Applications). Optional: take off the "website preview" strip and let Google index every page. The admin stays on as an admin.
 2. [x] Admin → Sites: Delete (type the name; restorable for 30 days) and an icon Open button.
+
+## Reviews of Slate from clients (asked 17 Dec 2026)
+
+Done. Clients leave one review each from **Review Slate** (`/review`, linked from Your account and from a card on the
+site Overview once they've owned a site for 14 days; "Not now" hides the card in that browser). It shows their review
+with Edit afterwards, so it can't be sent twice. Stars, words, how they're named, which site (with an optional link),
+and a required permission tick. **Admin → Reviews** lists them with Copy, Mark as used and Hide; a review edited after
+it was used is flagged with the wording that was used. Dan copies them onto danhorne himself; an automatic feed can
+come with an expanded reviews page on slatecms.co.uk. Design: `docs/superpowers/specs/2026-12-17-slate-reviews-design.md`.
+Table `slate_reviews` (migration 0038).

@@ -478,6 +478,24 @@ export const applications = pgTable('applications', {
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('applications_email_idx').on(t.email), index('applications_status_idx').on(t.status)])
 
+// Reviews of Slate from the people it builds sites for: one per person, edited in place (Review Slate in the CMS).
+// Dan copies them onto his own sites from Admin › Reviews. status: new → used (what he copied is kept in used_*) or hidden.
+export const slateReviews = pgTable('slate_reviews', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id').notNull().unique().references(() => user.id, { onDelete: 'cascade' }),
+    siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    rating: integer('rating').notNull(),
+    text: text('text').notNull(),
+    nameStyle: text('name_style').notNull().default('full'),
+    showLink: boolean('show_link').notNull().default(false),
+    status: text('status').notNull().default('new'),
+    usedText: text('used_text'),
+    usedRating: integer('used_rating'),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
 // Settings for Slate itself that Dan can change in Admin (e.g. where @slatecms.co.uk email goes)
 export const platformSettings = pgTable('platform_settings', {
     key: text('key').primaryKey(),
