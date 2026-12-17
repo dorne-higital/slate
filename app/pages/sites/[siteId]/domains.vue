@@ -75,6 +75,15 @@ function recordName(hostname: string, root: string) {
     return hostname.slice(0, -(root.length + 1))
 }
 
+/**
+ * A bare domain with its www twin, www not live yet: show the step-by-step guide (www points at Slate, the provider
+ * forwards the bare domain). Subdomains on their own, or a bare domain whose www is already live, keep the plain table.
+ */
+function guided(g: { root: string, list: DomainsData['domains'] }) {
+    const www = g.list.find(d => d.hostname === `www.${g.root}`)
+    return !!www && www.status !== 'active' && g.list.some(d => d.hostname === g.root)
+}
+
 const statusLook = {
     active: { label: 'Connected', dot: '#4E9C77', fg: '#1F5A3F' },
     pending: { label: 'Waiting for records', dot: '#E8A33A', fg: '#7A4B05' },
@@ -131,7 +140,15 @@ onBeforeUnmount(() => clearInterval(timer))
                 </span>
             </div>
 
-            <div v-if="g.list.some(d => d.status !== 'active')" class="records">
+            <div v-if="g.list.some(d => d.status !== 'active') && guided(g)" class="records">
+                <DomainGuide
+                    :site-id="siteId" :root="g.root" :target="data?.cnameTarget ?? ''"
+                    :cname="g.list.filter(d => d.hostname !== g.root && d.status !== 'active').map(d => ({ name: recordName(d.hostname, g.root), value: data?.cnameTarget ?? '' }))"
+                    :txt="g.list.filter(d => d.hostname !== g.root && d.verify).map(d => ({ name: recordName(d.verify!.name, g.root), value: d.verify!.value }))"
+                />
+                <button class="btn btn-ghost btn-sm self-start" type="button" :disabled="!!busy" @click="checkAgain">{{ busy === 'check' ? 'Checking…' : 'Check again' }}</button>
+            </div>
+            <div v-else-if="g.list.some(d => d.status !== 'active')" class="records">
                 <p class="big">
                     Sign in to the company you bought this domain from, open its DNS settings and add these records.
                     Changes can take up to 24 hours to show. We check every 30 seconds while this page is open.
