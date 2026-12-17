@@ -118,7 +118,7 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf-cookie:hover { text-decoration: underline; }
 .sf-brand { display: flex; flex-direction: column; gap: 12px; }
 .sf-logo { display: block; height: var(--site-logo-height, 36px); max-width: 220px; object-fit: contain; width: auto; }
-.sf-cols { display: grid; flex: 1; gap: 24px 40px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-width: 720px; }
+.sf-cols { display: grid; flex: 1 1 280px; gap: 24px 40px; min-width: 0; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-width: 720px; }
 .sf-col { display: flex; flex-direction: column; gap: 10px; }
 .sf-col-title { font-weight: 700; }
 .sf-made { font-weight: 600; }
