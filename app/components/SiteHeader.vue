@@ -205,6 +205,12 @@ onBeforeUnmount(() => {
 .style-mega .sh-bar { position: relative; }
 .style-mega .sh-item { position: static; }
 .style-mega .sh-sub { border-radius: 0 0 10px 10px; gap: 12px; left: 24px; padding: 24px 28px; right: 24px; }
+/* The mega panel hangs from the bottom of the whole bar, below the link: an invisible strip under the link keeps it open
+   while the pointer crosses that gap (computers only; on phones the panel sits inline) */
+@media (min-width: 721px) {
+    .style-mega .sh-item.drop > .sh-link { position: relative; }
+    .style-mega .sh-item.drop > .sh-link::after { content: ''; height: 48px; left: -8px; position: absolute; right: -8px; top: 100%; }
+}
 .style-mega .sh-mega-title { color: var(--site-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .style-mega .sh-sub-links { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 
