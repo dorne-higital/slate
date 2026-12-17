@@ -406,9 +406,11 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Reviews and people',
         name: 'Logos and tools',
         desc: 'A strip of logos, or names as tags',
-        fields: [eyebrow, heading, { key: 'style', label: 'Show as', kind: 'select', options: opts(['tags', 'Name tags'], ['logos', 'Logos'], ['scroll', 'Logos scrolling past'], ['tinted', 'Tinted tags in the labels font']) }],
+        fields: [eyebrow, heading, { key: 'style', label: 'Show as', kind: 'select', options: opts(['tags', 'Name tags'], ['logos', 'Logos'], ['scroll', 'Logos scrolling past'], ['tinted', 'Tinted tags in the labels font']) },
+            // Left first so logos added before this setting stay where they were; new ones start centred
+            { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'In the middle'], ['right', 'On the right']), showIf: { key: 'style', is: ['tags', 'logos', 'tinted'] } }],
         items: { label: 'Logo or name', max: 30, fields: [{ key: 'name', label: 'Name', kind: 'text', max: 60 }, image('logo', 'Logo (optional)'), { key: 'url', label: 'Links to (optional)', kind: 'url', max: 500 }, { ...tintField, help: 'For tinted tags.' }] },
-        defaults: { eyebrow: '', heading: 'What I use', style: 'tags', items: [{ name: 'Nuxt', logo: '', url: '' }, { name: 'Vue', logo: '', url: '' }, { name: 'GitHub', logo: '', url: '' }] }
+        defaults: { eyebrow: '', heading: 'What I use', style: 'tags', align: 'centre', items: [{ name: 'Nuxt', logo: '', url: '' }, { name: 'Vue', logo: '', url: '' }, { name: 'GitHub', logo: '', url: '' }] }
     },
     {
         type: 'timeline',
@@ -493,9 +495,10 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Text and media',
         name: 'Questions and answers',
         desc: 'Expandable list of questions',
-        fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', options: opts(['lines', 'Lines between questions'], ['rows', 'Rounded rows with a +']) }],
+        fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', options: opts(['lines', 'Lines between questions'], ['rows', 'Rounded rows with a +']) },
+            { key: 'open', label: 'Open answers', kind: 'select', options: opts(['one', 'One at a time: opening one closes the others'], ['many', 'Any number at once']) }],
         items: { label: 'Question', max: 30, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'rich', full: true, max: 3000 }] },
-        defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
+        defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', open: 'one', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
     },
 
     {

@@ -1,14 +1,22 @@
 <script setup lang="ts">
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, style?: string, items?: { question?: string, answer?: string }[] }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, style?: string, open?: string, items?: { question?: string, answer?: string }[] }>()
 const rows = computed(() => choice('faq', 'style', props.style) === 'rows')
+const oneAtATime = computed(() => choice('faq', 'open', props.open) === 'one')
+const list = ref<HTMLElement | null>(null)
+// Opening one question closes the others (when set to one at a time)
+function toggled(e: Event) {
+    const opened = e.target as HTMLDetailsElement
+    if (!oneAtATime.value || !opened.open) return
+    list.value?.querySelectorAll('details[open]').forEach((d) => { if (d !== opened) (d as HTMLDetailsElement).open = false })
+}
 </script>
 
 <template>
     <section class="blk">
         <div class="blk-inner narrow">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" :intro="intro" />
-            <div class="list" :class="{ rows }">
-                <details v-for="(item, i) in items" :key="i">
+            <div ref="list" class="list" :class="{ rows }">
+                <details v-for="(item, i) in items" :key="i" @toggle="toggled">
                     <summary>{{ item.question }}<span v-if="rows" class="plus" aria-hidden="true" /></summary>
                     <RichText :text="item.answer" class="blk-muted" />
                 </details>
