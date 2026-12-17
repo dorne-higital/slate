@@ -78,6 +78,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headerStripLeft: '',
     headerStripRight: '',
     headerStripDot: false,
+    headerStripDotColour: 'auto',
     headerCurrent: 'none',
     headerButton: 'main',
     mobileMenu: 'plain',
@@ -173,6 +174,7 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('headerCurrent', ['none', 'marker'])
     pick('headerButton', ['main', 'dark'])
     pick('mobileMenu', ['plain', 'tinted'])
+    pick('headerStripDotColour', ['auto', 'primary', 'accent', 'page'])
     pick('projectHeader', ['classic', 'strip'])
     if (typeof t.projectAskLabel === 'string') out.projectAskLabel = t.projectAskLabel.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 60)
     if (typeof t.projectAskUrl === 'string') out.projectAskUrl = safeUrl(t.projectAskUrl.trim().slice(0, 500))
@@ -242,9 +244,10 @@ function choiceHex(t: Required<SiteTheme>, choice: ThemeColourChoice): string {
     return ({ page: t.background, soft: t.soft, dark: t.dark, primary: t.primary, accent: t.accent } as Record<string, string>)[choice] ?? t.background
 }
 
-/** The header strip's dot: the main colour, unless the header is (near enough) that colour, then the accent, or the page colour if the accent would vanish too. */
+/** The header strip's dot: the colour picked in Layout, or automatically the main colour, unless the header is (near enough) that colour, then the accent, or the page colour if the accent would vanish too. */
 export function stripDotColour(theme: SiteTheme | null | undefined): 'primary' | 'accent' | 'page' {
     const t = { ...DEFAULT_THEME, ...theme }
+    if (t.headerStripDotColour !== 'auto') return t.headerStripDotColour
     const bg = choiceHex(t, t.headerColour)
     if (contrastRatio(t.primary, bg) >= 1.5) return 'primary'
     return contrastRatio(t.accent, bg) >= 1.5 ? 'accent' : 'page'

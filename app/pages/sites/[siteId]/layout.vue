@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -155,7 +155,14 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                             <label for="st-r" class="lb">Right-hand words</label>
                             <input id="st-r" v-model="layout.headerStripRight" class="inp" type="text" maxlength="80" placeholder="Replies usually the same day" :disabled="!canEdit">
                         </div>
-                        <label class="check"><input v-model="layout.headerStripDot" type="checkbox" :disabled="!canEdit"> A dot in your main colour before the right-hand words</label>
+                        <label class="check"><input v-model="layout.headerStripDot" type="checkbox" :disabled="!canEdit"> A dot before the right-hand words</label>
+                        <div v-if="layout.headerStripDot" class="field" role="radiogroup" aria-label="Dot colour">
+                            <span class="lb">Dot colour</span>
+                            <label class="check"><input v-model="layout.headerStripDotColour" type="radio" value="auto" :disabled="!canEdit"> Automatic: your main colour, or one that shows on a header in your main colour</label>
+                            <label class="check"><input v-model="layout.headerStripDotColour" type="radio" value="primary" :disabled="!canEdit"> Main colour</label>
+                            <label class="check"><input v-model="layout.headerStripDotColour" type="radio" value="accent" :disabled="!canEdit"> Accent colour</label>
+                            <label class="check"><input v-model="layout.headerStripDotColour" type="radio" value="page" :disabled="!canEdit"> Page colour</label>
+                        </div>
                     </template>
                 </section>
 

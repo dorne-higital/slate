@@ -114,6 +114,8 @@ export interface SiteTheme {
     headerStripRight?: string
     /** A dot in the main colour before the right-hand text */
     headerStripDot?: boolean
+    /** The dot's colour: automatic (main colour, or the accent or page colour on a main-colour header), or picked */
+    headerStripDotColour?: 'auto' | 'primary' | 'accent' | 'page'
     /** The current page's menu link: underlined (none) or marked with the highlighter */
     headerCurrent?: 'none' | 'marker'
     /** The header button in the main colour (as before) or the dark colour */
