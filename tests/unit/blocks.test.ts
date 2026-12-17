@@ -84,6 +84,14 @@ describe('showcase blocks', () => {
         const [b] = cleanBlocks([{ id: 'a', type: 'carousel', props: { items: [{ title: 'A', url: 'https://example.com' }, { title: 'B', url: '/work' }, { title: 'C', url: 'javascript:alert(1)' }] } }])
         expect((b!.props.items as { url: string }[]).map(i => i.url)).toEqual(['https://example.com', '/work', ''])
     })
+    it('gives the carousel an optional button beside the arrows, linking somewhere safe', () => {
+        const [old] = cleanBlocks([{ id: 'a', type: 'carousel', props: { items: [] } }])
+        expect(old!.props).toMatchObject({ buttonLabel: '', buttonUrl: '' })
+        const [b] = cleanBlocks([{ id: 'b', type: 'carousel', props: { buttonLabel: 'See all our work', buttonUrl: '/work' } }])
+        expect(b!.props).toMatchObject({ buttonLabel: 'See all our work', buttonUrl: '/work' })
+        const [bad] = cleanBlocks([{ id: 'c', type: 'carousel', props: { buttonLabel: 'X', buttonUrl: 'javascript:alert(1)' } }])
+        expect(bad!.props.buttonUrl).toBe('')
+    })
     it('keeps each app’s own store links, and drops unsafe ones', () => {
         const [b] = cleanBlocks([{ id: 'a', type: 'appCards', props: { items: [{ title: 'A', appStoreUrl: 'https://apps.apple.com/app/id1', googlePlayUrl: 'javascript:alert(1)', points: 'One\nTwo' }] } }])
         const item = (b!.props.items as Record<string, string>[])[0]!

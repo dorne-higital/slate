@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Pictures in a row that scrolls sideways: swipe on phones, arrows and dots on computers.
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, buttonLabel?: string, buttonUrl?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
 const frame = computed(() => choice('carousel', 'frame', props.frame))
 const list = computed(() => props.items ?? [])
 // Links don't go anywhere in the editor preview, so a click there still selects the block
@@ -54,13 +54,16 @@ function update() {
                     <h2 v-if="heading"><MarkText :text="heading" /></h2>
                     <RichText :text="intro" :full="false" class="blk-muted" />
                 </div>
-                <div v-if="list.length > 1" class="arrows">
+                <div v-if="list.length > 1 || buttonLabel" class="arrows">
+                    <a v-if="buttonLabel" class="blk-btn outline more" :href="href(buttonUrl) ?? '#'">{{ buttonLabel }}</a>
+                    <template v-if="list.length > 1">
                     <button type="button" class="arrow" :aria-controls="uid" aria-label="Previous picture" :disabled="current === 0" @click="go(current - 1)">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
                     </button>
                     <button type="button" class="arrow" :aria-controls="uid" aria-label="Next picture" :disabled="atEnd" @click="go(current + 1)">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                     </button>
+                    </template>
                 </div>
             </div>
             <ul :id="uid" ref="track" class="track" tabindex="0" :aria-label="heading || 'Pictures'" @scroll.passive="update">
@@ -90,7 +93,8 @@ function update() {
 <style scoped>
 .carousel { container-type: inline-size; overflow: hidden; }
 .head { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; margin-bottom: 32px; }
-.arrows { display: flex; gap: 10px; }
+.arrows { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.more { margin-right: 6px; }
 .arrow { align-items: center; background: transparent; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentcolor; color: var(--site-heading); cursor: pointer; display: flex; height: 48px; justify-content: center; width: 48px; }
 .arrow:not(:disabled):hover { background: var(--site-heading); color: var(--site-bg); }
 .arrow:disabled { cursor: default; opacity: .35; }

@@ -171,9 +171,9 @@ export const BLOCK_TYPES: BlockType[] = [
         group: 'Text and media',
         name: 'Picture carousel',
         desc: 'Screens or photos to swipe through, each with a caption',
-        fields: [eyebrow, heading, intro, frame],
+        fields: [eyebrow, heading, intro, frame, { ...buttonLabel, help: 'Optional. Shown beside the arrows, like “See all our work”.' }, buttonUrl],
         items: { label: 'Picture', max: 12, fields: [image('imageUrl', 'Picture'), alt(), { key: 'title', label: 'Caption', kind: 'text', max: 80 }, { key: 'text', label: 'More about it (optional)', kind: 'text', max: 160 }, { key: 'url', label: 'Goes to (optional)', kind: 'url', help: 'Makes the picture a link: a page on your site, like /work, or a full web address, like a site you built.', max: 500 }] },
-        defaults: { eyebrow: '', heading: 'Take a look', intro: '', frame: 'photo', items: [{ imageUrl: '', imageAlt: '', title: 'First screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Second screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Third screen', text: '', url: '' }] }
+        defaults: { eyebrow: '', heading: 'Take a look', intro: '', frame: 'photo', buttonLabel: '', buttonUrl: '', items: [{ imageUrl: '', imageAlt: '', title: 'First screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Second screen', text: '', url: '' }, { imageUrl: '', imageAlt: '', title: 'Third screen', text: '', url: '' }] }
     },
     {
         type: 'featureRows',
