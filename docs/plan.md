@@ -195,3 +195,5 @@ and a required permission tick. **Admin → Reviews** lists them with Copy, Mark
 it was used is flagged with the wording that was used. Dan copies them onto danhorne himself; an automatic feed can
 come with an expanded reviews page on slatecms.co.uk. Design: `docs/superpowers/specs/2026-12-17-slate-reviews-design.md`.
 Table `slate_reviews` (migration 0038).
+A review a client gave elsewhere (message, Facebook, Google) can be added from Admin → Reviews › Add one they gave you: it's saved as
+the site owner's own review (on their Review Slate page to edit; they aren't asked again).

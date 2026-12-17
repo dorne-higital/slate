@@ -48,6 +48,33 @@ async function copy(r: Row) {
         // Clipboard blocked: the words are on screen to select
     }
 }
+// Add one a client gave you elsewhere (a message, Facebook, Google): saved as that site owner's own review
+const adding = ref(false)
+const add = reactive({ siteId: '', rating: 5, text: '', nameStyle: 'full' as ReviewNameStyle, showLink: true, permission: false, error: '', saving: false, done: '' })
+const { data: sites } = useAsyncData('admin-review-sites', () => $fetch<{ sites: { id: string, name: string, deletedAt: string | null, isGuides: boolean }[] }>('/api/admin/sites').then(r => r.sites.filter(s => !s.deletedAt && !s.isGuides).sort((a, b) => a.name.localeCompare(b.name))), { server: false, lazy: true, default: () => [] })
+function openAdd() {
+    Object.assign(add, { siteId: '', rating: 5, text: '', nameStyle: 'full', showLink: true, permission: false, error: '', saving: false, done: '' })
+    adding.value = true
+}
+async function saveAdd() {
+    add.saving = true
+    add.error = ''
+    try {
+        const r = await $fetch<{ name: string }>('/api/admin/reviews', { method: 'POST', body: { siteId: add.siteId, rating: add.rating, text: add.text, nameStyle: add.nameStyle, showLink: add.showLink, permission: add.permission } })
+        add.done = r.name
+        await refresh()
+    } catch (e) {
+        add.error = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t save. Try again in a moment.'
+    } finally {
+        add.saving = false
+    }
+}
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') adding.value = false
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
 const busy = ref('')
 async function setStatus(r: Row, status: Row['status']) {
     busy.value = r.id
@@ -69,8 +96,11 @@ async function setStatus(r: Row, status: Row['status']) {
                 <p class="muted">What clients say about Slate, from Review Slate in the CMS. Everyone here ticked that Slate can show their review. Copy one onto your site, then mark it as used: if they edit it later, it’s flagged here with the wording you used.</p>
             </div>
 
+            <div class="bar">
             <div class="seg" role="tablist" aria-label="Show">
                 <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" :class="{ on: tab === t.key }" @click="tab = t.key">{{ t.label }}<small>{{ t.n }}</small></button>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" @click="openAdd">Add one they gave you</button>
             </div>
 
             <p v-if="!shown.length" class="panel empty muted">{{ rows.length ? 'Nothing here.' : 'No reviews yet. Clients are asked 14 days after their site becomes theirs, and can leave one any time from Review Slate.' }}</p>
@@ -97,6 +127,46 @@ async function setStatus(r: Row, status: Row['status']) {
                 </li>
             </ul>
         </main>
+
+        <div v-if="adding" class="back" @click.self="adding = false">
+            <form class="dlg panel" role="dialog" aria-modal="true" aria-labelledby="add-h" @submit.prevent="saveAdd">
+                <template v-if="!add.done">
+                    <h2 id="add-h">Add a review they gave you</h2>
+                    <p class="muted">For a review a client already gave you, by message, on Facebook or on Google. It’s saved as the site owner’s own review, so it shows on their Review Slate page for them to edit, and they won’t be asked again.</p>
+                    <label class="fld">Site
+                        <select v-model="add.siteId" class="inp" required>
+                            <option value="" disabled>Choose a site</option>
+                            <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
+                        </select>
+                    </label>
+                    <label class="fld">Stars
+                        <select v-model.number="add.rating" class="inp">
+                            <option v-for="n in [5, 4, 3, 2, 1]" :key="n" :value="n">{{ stars(n) }} ({{ n }})</option>
+                        </select>
+                    </label>
+                    <label class="fld">What they said
+                        <textarea v-model="add.text" class="inp area" maxlength="1000" rows="5" required />
+                    </label>
+                    <label class="fld">Name them as
+                        <select v-model="add.nameStyle" class="inp">
+                            <option v-for="o in REVIEW_NAME_STYLES" :key="o.value" :value="o.value">{{ o.label.replace('My', 'Their') }}</option>
+                        </select>
+                    </label>
+                    <label class="check"><input v-model="add.showLink" type="checkbox"> Link to their site</label>
+                    <label class="check"><input v-model="add.permission" type="checkbox"> They’re happy for Slate to show this review</label>
+                    <p v-if="add.error" class="err" role="alert">{{ add.error }}</p>
+                    <div class="dlg-btns">
+                        <button type="button" class="btn btn-ghost" @click="adding = false">Cancel</button>
+                        <button type="submit" class="btn btn-dark" :disabled="add.saving">Add review</button>
+                    </div>
+                </template>
+                <template v-else>
+                    <h2 id="add-h">Added</h2>
+                    <p>It’s saved as {{ add.done }}’s review. They’ll see it on their Review Slate page and can change it there.</p>
+                    <div class="dlg-btns"><button type="button" class="btn btn-dark" @click="adding = false">Done</button></div>
+                </template>
+            </form>
+        </div>
     </div>
 </template>
 
@@ -109,6 +179,7 @@ h1 { font-size: 28px; margin: 0 0 4px; }
 .head p { margin: 0; max-width: 80ch; }
 .panel { background: var(--white); border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line); }
 .empty { margin: 0; padding: 24px; }
+.bar { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
 .seg { align-self: flex-start; background: var(--white); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-wrap: wrap; padding: 3px; }
 .seg button { background: none; border: 0; border-radius: 6px; color: var(--text-body); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; }
 .seg button small { color: var(--text-muted); font-weight: 700; margin-left: 4px; }
@@ -130,5 +201,15 @@ h1 { font-size: 28px; margin: 0 0 4px; }
 .old summary { cursor: pointer; font-weight: 600; }
 .old p { margin: 8px 0 0; white-space: pre-wrap; }
 .meta { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.back { align-items: center; background: rgb(20 24 33 / 45%); display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 50; }
+.dlg { border-radius: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; max-width: 520px; overflow: auto; padding: 22px 24px 24px; width: 100%; }
+.dlg h2 { font-size: 20px; margin: 0; }
+.dlg p { margin: 0; }
+.fld { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.fld .inp { font-weight: 400; min-height: 42px; }
+.area { height: auto; line-height: 1.5; min-height: 120px; padding: 10px 12px; resize: vertical; }
+.check { align-items: center; display: flex; font-size: 14px; gap: 8px; }
+.err { color: var(--danger); font-size: 14px; }
+.dlg-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 </style>

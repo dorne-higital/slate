@@ -43,4 +43,19 @@ describe('reviews of Slate', () => {
         const all = (await admin.client.get('/api/admin/reviews')).json as { email: string }[]
         expect(all.filter(x => x.email === jo.email)).toHaveLength(1)
     })
+    it('lets a platform admin add a review a client gave elsewhere, as that site owner’s own', async () => {
+        const sam = await newAccount('rv-sam')
+        const admin = await newAccount('rv-admin2')
+        await makeAdmin(admin.userId)
+        const body = { siteId: sam.siteId, rating: 5, text: 'Brilliant job on our new site.', nameStyle: 'business', showLink: true, permission: true }
+
+        expect((await sam.client.post('/api/admin/reviews', body)).status).toBe(404)
+        expect((await admin.client.post('/api/admin/reviews', { ...body, permission: false })).status).toBe(400)
+        expect((await admin.client.post('/api/admin/reviews', body)).status).toBe(200)
+
+        // It's theirs: on their Review Slate page, so they're not asked again and can edit it
+        expect((await sam.client.get('/api/me/review')).json).toMatchObject({ prompt: false, review: { rating: 5, text: 'Brilliant job on our new site.', nameStyle: 'business', siteId: sam.siteId, showLink: true } })
+        // Only one each
+        expect((await admin.client.post('/api/admin/reviews', body)).status).toBe(409)
+    })
 })
