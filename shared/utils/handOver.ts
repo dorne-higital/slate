@@ -22,6 +22,11 @@ const PREVIEW = /^a (website preview|preview site) for\b/i
 /** The theme without a demo's preview strip text. Anything else on the strip stays. */
 export function withoutPreviewStrip<T extends { headerStrip?: boolean, headerStripLeft?: string, headerStripRight?: string }>(theme: T | null | undefined): T {
     if (!theme) return {} as T
+    // Newer demos put it on the right, beside the dot
+    if (PREVIEW.test(theme.headerStripRight ?? '')) {
+        const left = theme.headerStripLeft ?? ''
+        return { ...theme, headerStrip: !!left && theme.headerStrip !== false, headerStripRight: '' }
+    }
     if (!PREVIEW.test(theme.headerStripLeft ?? '')) return theme
     const rest = theme.headerStripRight ?? ''
     return { ...theme, headerStrip: !!rest && theme.headerStrip !== false, headerStripLeft: rest, headerStripRight: '' }

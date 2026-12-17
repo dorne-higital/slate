@@ -17,6 +17,16 @@ describe('hand over a site', () => {
             .toEqual({ headerStrip: false, headerStripLeft: '', headerStripRight: '', headerStripDot: true })
     })
 
+    it('turns the strip off when the preview text sits alone on the right', () => {
+        expect(withoutPreviewStrip({ headerStrip: true, headerStripLeft: '', headerStripRight: 'A preview site for CK Bell', headerStripDot: true }))
+            .toEqual({ headerStrip: false, headerStripLeft: '', headerStripRight: '', headerStripDot: true })
+    })
+
+    it('keeps the left text when the preview text is on the right', () => {
+        expect(withoutPreviewStrip({ headerStrip: true, headerStripLeft: 'Open today', headerStripRight: 'A preview site for CK Bell' }))
+            .toEqual({ headerStrip: true, headerStripLeft: 'Open today', headerStripRight: '' })
+    })
+
     it('knows the newer wording too', () => {
         expect(withoutPreviewStrip({ headerStrip: true, headerStripLeft: 'A preview site for CK Bell Gas Engineers and Plumbing', headerStripRight: 'Northwich' }))
             .toEqual({ headerStrip: true, headerStripLeft: 'Northwich', headerStripRight: '' })
