@@ -17,6 +17,11 @@ describe('hand over a site', () => {
             .toEqual({ headerStrip: false, headerStripLeft: '', headerStripRight: '', headerStripDot: true })
     })
 
+    it('knows the newer wording too', () => {
+        expect(withoutPreviewStrip({ headerStrip: true, headerStripLeft: 'A preview site for CK Bell Gas Engineers and Plumbing', headerStripRight: 'Northwich' }))
+            .toEqual({ headerStrip: true, headerStripLeft: 'Northwich', headerStripRight: '' })
+    })
+
     it('leaves a strip that isn’t a preview message alone', () => {
         const theme = { headerStrip: true, headerStripLeft: 'Open 7 days', headerStripRight: 'Call 01925 000000' }
         expect(withoutPreviewStrip(theme)).toBe(theme)

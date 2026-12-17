@@ -16,9 +16,10 @@ export function cleanHandOver(input: unknown): { value: HandOver } | { error: st
     return { value: { name, email, goLive: b.goLive === true } }
 }
 
-const PREVIEW = /^a website preview for\b/i
+// "A website preview for …, made with Slate" (the first demos) or "A preview site for …"
+const PREVIEW = /^a (website preview|preview site) for\b/i
 
-/** The theme without a demo's "A website preview for …" strip text. Anything else on the strip stays. */
+/** The theme without a demo's preview strip text. Anything else on the strip stays. */
 export function withoutPreviewStrip<T extends { headerStrip?: boolean, headerStripLeft?: string, headerStripRight?: string }>(theme: T | null | undefined): T {
     if (!theme) return {} as T
     if (!PREVIEW.test(theme.headerStripLeft ?? '')) return theme
