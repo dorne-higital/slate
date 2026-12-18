@@ -1,57 +1,36 @@
-import { eq, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 
 /**
- * The last 30 days of visits for the Overview page. Slate's own exact counts (site_views) once the site has any;
- * before that, Cloudflare Web Analytics, which samples visits so its numbers come in rounded steps.
- * { available: false } when there are no stats yet, or the owner switched them off.
+ * The last 30 days of visits for the Overview page, from Slate's own exact counts (site_views).
+ * A site with no counted views yet shows zeros "since" the day counting could start for it, never Cloudflare's
+ * sampled numbers: those come in steps of 10 and are by address, so a rebuilt site showed the old one's visits.
+ * { available: false } when the owner switched stats off.
  */
-interface Group { count: number, sum?: { visits: number }, dimensions?: { date?: string, requestPath?: string } }
+// Slate started counting client sites' own views on this day (a9aa36e)
+const COUNTING_FROM = '2026-12-17T00:00:00.000Z'
 
 export default defineEventHandler(async (event) => {
     const { site } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!)
     if (site.integrations?.stats === 'off') return { available: false }
     const own = await ownVisitors(site.id).catch(() => null)
     if (own) return own
-    const config = useRuntimeConfig()
-    const token = config.cloudflareDomainsToken
-    if (!token || !config.cfAnalyticsSiteTag || !config.public.cfBeaconToken) return { available: false }
-
-    const domains = await useDb().select({ hostname: schema.domains.hostname }).from(schema.domains).where(eq(schema.domains.siteId, site.id))
-    const hosts = [`${site.slug}.${config.public.sitesDomain}`, ...domains.map(d => d.hostname)]
-    const until = new Date()
-    const since = new Date(until.getTime() - 30 * 86400000)
-    const filter = { siteTag: config.cfAnalyticsSiteTag, requestHost_in: hosts, datetime_geq: since.toISOString(), datetime_leq: until.toISOString() }
-    const query = `query ($account: String!, $filter: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject) {
-        viewer { accounts(filter: { accountTag: $account }) {
-            total: rumPageloadEventsAdaptiveGroups(limit: 1, filter: $filter) { count sum { visits } }
-            days: rumPageloadEventsAdaptiveGroups(limit: 31, filter: $filter, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
-            pages: rumPageloadEventsAdaptiveGroups(limit: 5, filter: $filter, orderBy: [count_DESC]) { count dimensions { requestPath } }
-        } }
-    }`
-    const account = await cloudflareAccountId().catch(() => null)
-    if (!account) return { available: false }
-    const res = await $fetch<{ data?: { viewer: { accounts: { total: Group[], days: Group[], pages: Group[] }[] } }, errors?: unknown }>('https://api.cloudflare.com/client/v4/graphql', {
-        method: 'POST',
-        headers: { authorization: `Bearer ${token}` },
-        body: { query, variables: { account, filter } }
-    }).catch(() => null)
-    const a = res?.data?.viewer.accounts[0]
-    if (!a) return { available: false }
-
-    // Every day in the window, including quiet ones
-    const byDay = new Map(a.days.map(d => [d.dimensions!.date!, d.sum?.visits ?? 0]))
-    const days = Array.from({ length: 30 }, (_, i) => {
-        const date = new Date(since.getTime() + (i + 1) * 86400000).toISOString().slice(0, 10)
-        return { date, visits: byDay.get(date) ?? 0 }
-    })
+    const created = new Date(site.createdAt).toISOString()
     return {
         available: true,
-        visits: a.total[0]?.sum?.visits ?? 0,
-        pageViews: a.total[0]?.count ?? 0,
-        days,
-        pages: a.pages.map(p => ({ path: p.dimensions!.requestPath!, views: p.count }))
+        since: created > COUNTING_FROM ? created : COUNTING_FROM,
+        visits: 0,
+        pageViews: 0,
+        days: lastDays(new Map()),
+        pages: []
     }
 })
+
+function lastDays(byDay: Map<string, number>) {
+    return Array.from({ length: 30 }, (_, i) => {
+        const date = new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10)
+        return { date, visits: byDay.get(date) ?? 0 }
+    })
+}
 
 /** Exact counts from Slate's own beacon (plugins/site-views.client.ts), or null before the site's first counted view */
 async function ownVisitors(siteId: string) {
@@ -79,10 +58,7 @@ async function ownVisitors(siteId: string) {
         since: new Date(first).toISOString(),
         visits: total?.visits ?? 0,
         pageViews: total?.views ?? 0,
-        days: Array.from({ length: 30 }, (_, i) => {
-            const date = new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10)
-            return { date, visits: byDay.get(date) ?? 0 }
-        }),
+        days: lastDays(byDay),
         pages
     }
 }

@@ -19,7 +19,7 @@ interface Stats {
     recent: { kind: 'page' | 'post', id: string, title: string, sub: string, updatedAt: string, by: string | null }[]
 }
 const { data: stats } = await useAsyncData(`stats-${siteId}`, () => fetcher<Stats>(`/api/sites/${siteId}/stats`))
-// Built-in visitor stats (Cloudflare Web Analytics): loaded after the page, hidden until they're set up
+// Built-in visitor stats (Slate's own exact counts): loaded after the page, hidden when the owner turned them off
 interface Visitors { available: boolean, since?: string, visits?: number, pageViews?: number, days?: { date: string, visits: number }[], pages?: { path: string, views: number }[] }
 const { data: visitors } = useLazyAsyncData(`visitors-${siteId}`, () => $fetch<Visitors>(`/api/sites/${siteId}/visitors`).catch((): Visitors => ({ available: false })), { server: false })
 const peak = computed(() => Math.max(1, ...(visitors.value?.days ?? []).map(d => d.visits)))
