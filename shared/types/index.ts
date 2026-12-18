@@ -126,6 +126,8 @@ export interface SiteTheme {
     mobileMenuSize?: 'small' | 'medium' | 'large'
     /** Phone menu: sub-pages open as a next level (arrow beside the parent), or show listed under their parent */
     mobileSubmenus?: 'next' | 'open'
+    /** Footer on phones: everything showing, or each heading a tap-to-open section */
+    footerPhone?: 'open' | 'collapsed'
     /** Show the Closing section system page above the footer on every page without a form */
     closing?: boolean
     /** Top of project pages: classic (cover beside the details) or strip (chip, big title, a strip of facts, buttons, then a wide cover) */

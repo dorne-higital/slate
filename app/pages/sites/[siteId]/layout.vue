@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'footerPhone', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -65,6 +65,13 @@ async function save() {
 
 // Preview size: Phone shows the header in a phone-sized frame, with a working menu button
 const device = ref<'desktop' | 'phone'>('desktop')
+// Settings are split by area; On phones holds the phone-only ones and switches the preview to Phone
+const tabs = [{ key: 'header', name: 'Header' }, { key: 'footer', name: 'Footer' }, { key: 'pages', name: 'Pages' }, { key: 'phones', name: 'On phones' }] as const
+const tab = ref<typeof tabs[number]['key']>('header')
+watch(tab, (now, before) => {
+    if (now === 'phones') device.value = 'phone'
+    else if (before === 'phones') device.value = 'desktop'
+})
 const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page content', text: 'The header and footer above and below appear on every page.', buttonLabel: '', buttonUrl: '' } }]
 </script>
 
@@ -81,8 +88,13 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
         </div>
         <p class="lead">How the header and footer look on every page. What’s in them is set in <NuxtLink :to="`/sites/${siteId}/menus`">Menus</NuxtLink>; colours and fonts in <NuxtLink :to="`/sites/${siteId}/theme`">Theme</NuxtLink>.</p>
 
+        <div class="tabs" role="tablist" aria-label="Layout settings">
+            <button v-for="tb in tabs" :key="tb.key" type="button" role="tab" class="tab" :class="{ on: tab === tb.key }" :aria-selected="tab === tb.key" @click="tab = tb.key">{{ tb.name }}</button>
+        </div>
+
         <div class="two">
             <div class="controls">
+                <template v-if="tab === 'header'">
                 <section class="panel box" aria-labelledby="hs-h">
                     <h2 id="hs-h">Header style</h2>
                     <div class="cards" role="radiogroup" aria-labelledby="hs-h">
@@ -136,23 +148,6 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         </div>
                         <span class="help">For a button you’ve added to the header in Menus, like “Get in touch”.</span>
                     </div>
-                    <fieldset class="field modes">
-                        <legend class="lb">Menu on phones</legend>
-                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="plain" :disabled="!canEdit"> Plain: links on the header colour</label>
-                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="tinted" :disabled="!canEdit"> Coloured blocks: each link a block in one of your tints, on a dark panel</label>
-                    </fieldset>
-                    <p v-if="layout.mobileMenu === 'tinted' && !full.tints.length" class="help">Add tints in <NuxtLink :to="`/sites/${siteId}/theme`">Theme › Colours</NuxtLink>. Until then the blocks use your Soft colour.</p>
-                    <fieldset class="field modes">
-                        <legend class="lb">Phone menu text size</legend>
-                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="small" :disabled="!canEdit"> Small</label>
-                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="medium" :disabled="!canEdit"> Medium</label>
-                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="large" :disabled="!canEdit"> Large</label>
-                    </fieldset>
-                    <fieldset class="field modes">
-                        <legend class="lb">Sub-pages in the phone menu</legend>
-                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="next" :disabled="!canEdit"> Next level: an arrow beside the parent opens its sub-pages, with a Back button</label>
-                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="open" :disabled="!canEdit"> Listed: sub-pages shown under their parent</label>
-                    </fieldset>
                 </section>
 
                 <section class="panel box" aria-labelledby="st-h">
@@ -179,6 +174,9 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     </template>
                 </section>
 
+                </template>
+
+                <template v-if="tab === 'footer'">
                 <section class="panel box" aria-labelledby="fs-h">
                     <h2 id="fs-h">Footer</h2>
                     <div class="cards two-up" role="radiogroup" aria-label="Footer style">
@@ -209,6 +207,9 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     <p class="help">They come from <NuxtLink :to="`/sites/${siteId}/settings`">Settings › Business details</NuxtLink>. Social icons show in the footer whenever you’ve added links there too.</p>
                 </section>
 
+                </template>
+
+                <template v-if="tab === 'pages'">
                 <section class="panel box" aria-labelledby="cl-h">
                     <h2 id="cl-h">Closing section</h2>
                     <label class="check"><input v-model="layout.closing" type="checkbox" :disabled="!canEdit"> Show a closing section above the footer on every page</label>
@@ -235,6 +236,39 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         <input id="pp-u" v-model="layout.projectAskUrl" class="inp" type="text" maxlength="500" placeholder="/contact" :disabled="!canEdit">
                     </div>
                 </section>
+                </template>
+
+                <template v-if="tab === 'phones'">
+                <section class="panel box" aria-labelledby="pm-h">
+                    <h2 id="pm-h">Phone menu</h2>
+                    <fieldset class="field modes">
+                        <legend class="lb">Menu on phones</legend>
+                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="plain" :disabled="!canEdit"> Plain: links on the header colour</label>
+                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="tinted" :disabled="!canEdit"> Coloured blocks: each link a block in one of your tints, on a dark panel</label>
+                    </fieldset>
+                    <p v-if="layout.mobileMenu === 'tinted' && !full.tints.length" class="help">Add tints in <NuxtLink :to="`/sites/${siteId}/theme`">Theme › Colours</NuxtLink>. Until then the blocks use your Soft colour.</p>
+                    <fieldset class="field modes">
+                        <legend class="lb">Phone menu text size</legend>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="small" :disabled="!canEdit"> Small</label>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="medium" :disabled="!canEdit"> Medium</label>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="large" :disabled="!canEdit"> Large</label>
+                    </fieldset>
+                    <fieldset class="field modes">
+                        <legend class="lb">Sub-pages in the phone menu</legend>
+                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="next" :disabled="!canEdit"> Next level: an arrow beside the parent opens its sub-pages, with a Back button</label>
+                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="open" :disabled="!canEdit"> Listed: sub-pages shown under their parent</label>
+                    </fieldset>
+                </section>
+                <section class="panel box" aria-labelledby="pf-h">
+                    <h2 id="pf-h">Footer</h2>
+                    <fieldset class="field modes">
+                        <legend class="lb">Footer on phones</legend>
+                        <label class="check"><input v-model="layout.footerPhone" type="radio" value="open" :disabled="!canEdit"> Everything showing</label>
+                        <label class="check"><input v-model="layout.footerPhone" type="radio" value="collapsed" :disabled="!canEdit"> Collapsed: each heading opens its section, so a long footer stays short</label>
+                    </fieldset>
+                    <p v-if="layout.footerPhone === 'collapsed' && layout.footerStyle === 'simple' && !layout.footerDetails" class="help">The simple footer has no headings to collapse. Choose another footer style, or show your business details.</p>
+                </section>
+                </template>
             </div>
 
             <section aria-label="Layout preview" class="preview-col">
@@ -297,6 +331,12 @@ h2 { font-size: 17px; margin: 0; }
 .preview.phone { align-self: center; border-radius: 28px; height: min(720px, 80vh); transform: translateZ(0); width: 390px; }
 .preview.phone .preview-scroll { height: 100%; overflow-y: auto; }
 .preview.phone :deep(.sh-nav) { height: auto; }
+.tabs { border-bottom: 1px solid var(--line); display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { background: none; border: 0; border-bottom: 2.5px solid transparent; color: var(--text-muted); cursor: pointer; flex: none; font: inherit; font-size: 15px; font-weight: 600; margin-bottom: -1px; padding: 10px 12px 12px; }
+.tab:hover { color: var(--text); }
+.tab.on { border-bottom-color: var(--quarry); color: var(--text); }
+.tab:focus-visible { border-radius: 6px; outline: 3px solid var(--lichen-focus); }
 .prev-top { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
 .seg { background: var(--mist); border-radius: var(--radius-lg); display: inline-flex; gap: 2px; padding: 3px; }
 .seg button { background: transparent; border: 0; border-radius: var(--radius); color: var(--text-body); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; height: 30px; padding: 0 10px; }

@@ -215,6 +215,9 @@ describe('Tea Break site frame options', () => {
         const junk = cleanTheme({ mobileMenuSize: 'huge', mobileSubmenus: 'sideways' })
         expect(junk).not.toHaveProperty('mobileMenuSize')
         expect(junk).not.toHaveProperty('mobileSubmenus')
-        expect(DEFAULT_THEME).toMatchObject({ mobileMenuSize: 'medium', mobileSubmenus: 'next' })
+        expect(DEFAULT_THEME).toMatchObject({ mobileMenuSize: 'medium', mobileSubmenus: 'next', footerPhone: 'open' })
+        // Footer on phones: everything showing, or collapsed into tap-to-open sections
+        expect(cleanTheme({ footerPhone: 'collapsed' })).toMatchObject({ footerPhone: 'collapsed' })
+        expect(cleanTheme({ footerPhone: 'folded' })).not.toHaveProperty('footerPhone')
     })
 })

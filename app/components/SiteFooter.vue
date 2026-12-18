@@ -18,16 +18,27 @@ const details = computed(() => {
     const d = { address: b.address ? b.address.split('\n') : [], phone: b.phone, tel: b.phone.replace(/[^\d+]/g, ''), email: b.email, hours: hoursLines(b.hours), note: b.hoursNote }
     return d.address.length || d.phone || d.email || d.hours.length ? d : null
 })
+// Layout › Footer on phones › Collapsed: each heading opens its section on phones (computers show everything)
+const acc = computed(() => t.value.footerPhone === 'collapsed')
+const opened = ref(new Set<string>())
+const isOpen = (k: string) => opened.value.has(k)
+function flip(k: string) {
+    const s = new Set(opened.value)
+    if (s.has(k)) s.delete(k)
+    else s.add(k)
+    opened.value = s
+}
+const shut = (k: string) => acc.value && !isOpen(k)
 // On a dark or coloured footer, use the light version of the logo if there is one
 const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value.footerColour) && t.value.logoOnDark) || t.value.logo)
 </script>
 
 <template>
-    <footer class="sf" :class="`style-${t.footerStyle}`">
+    <footer class="sf" :class="[`style-${t.footerStyle}`, { acc }]">
         <div class="sf-inner">
             <div v-if="threeCols" class="sf-three" :class="`cols-${colCount}`">
-                <div class="sf-c">
-                    <h2 class="sf-h">Where to find us</h2>
+                <div class="sf-c" :class="{ shut: shut('find') }">
+                    <h2 class="sf-h"><FooterToggle :on="acc" :open="isOpen('find')" @flip="flip('find')">Where to find us</FooterToggle></h2>
                     <address class="sf-addr">
                         <span>{{ name }}</span>
                         <span v-for="(l, i) in addressLines" :key="i">{{ l }}</span>
@@ -36,15 +47,15 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
                     </address>
                     <SocialIcons :socials="socials" :preview="preview" />
                 </div>
-                <nav v-if="items.length" class="sf-c" aria-label="Footer">
-                    <h2 class="sf-h">Useful links</h2>
+                <nav v-if="items.length" class="sf-c" :class="{ shut: shut('links') }" aria-label="Footer">
+                    <h2 class="sf-h"><FooterToggle :on="acc" :open="isOpen('links')" @flip="flip('links')">Useful links</FooterToggle></h2>
                     <template v-for="item in items" :key="item.id">
                         <span v-if="preview">{{ item.label }}</span>
                         <a v-else :href="item.url" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined">{{ item.label }}</a>
                     </template>
                 </nav>
-                <div v-if="hoursTable.length" class="sf-c">
-                    <h2 class="sf-h">Opening hours</h2>
+                <div v-if="hoursTable.length" class="sf-c" :class="{ shut: shut('hours') }">
+                    <h2 class="sf-h"><FooterToggle :on="acc" :open="isOpen('hours')" @flip="flip('hours')">Opening hours</FooterToggle></h2>
                     <dl class="sf-hours">
                         <div v-for="r in hoursTable" :key="r.days"><dt>{{ r.days }}</dt><dd>{{ r.time }}</dd></div>
                     </dl>
@@ -58,24 +69,29 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
                     <SocialIcons :socials="socials" :preview="preview" />
                 </div>
                 <div v-if="details" class="sf-details">
-                    <div v-if="details.address.length || details.phone || details.email" class="sf-col">
-                        <span class="sf-col-title">Find us</span>
+                    <div v-if="details.address.length || details.phone || details.email" class="sf-col" :class="{ shut: shut('find') }">
+                        <span class="sf-col-title"><FooterToggle :on="acc" :open="isOpen('find')" @flip="flip('find')">Find us</FooterToggle></span>
                         <address class="sf-addr">
                             <span v-for="(l, i) in details.address" :key="i">{{ l }}</span>
                             <a v-if="details.phone" :href="preview ? undefined : `tel:${details.tel}`">{{ details.phone }}</a>
                             <a v-if="details.email" :href="preview ? undefined : `mailto:${details.email}`">{{ details.email }}</a>
                         </address>
                     </div>
-                    <div v-if="details.hours.length" class="sf-col">
-                        <span class="sf-col-title">Opening hours</span>
+                    <div v-if="details.hours.length" class="sf-col" :class="{ shut: shut('hours') }">
+                        <span class="sf-col-title"><FooterToggle :on="acc" :open="isOpen('hours')" @flip="flip('hours')">Opening hours</FooterToggle></span>
                         <span v-for="(l, i) in details.hours" :key="i">{{ l }}</span>
                         <span v-if="details.note" class="sf-note">{{ details.note }}</span>
                     </div>
                 </div>
                 <nav v-if="items.length && t.footerStyle === 'columns'" aria-label="Footer" class="sf-cols">
-                    <div v-for="col in columns" :key="col.id" class="sf-col">
-                        <span v-if="preview || !col.url" class="sf-col-title">{{ col.label }}</span>
+                    <div v-for="col in columns" :key="col.id" class="sf-col" :class="{ shut: col.children.length > 0 && shut(col.id) }">
+                        <span v-if="acc && col.children.length" class="sf-col-title"><FooterToggle :on="acc" :open="isOpen(col.id)" @flip="flip(col.id)">{{ col.label }}</FooterToggle></span>
+                        <span v-else-if="preview || !col.url" class="sf-col-title">{{ col.label }}</span>
                         <a v-else :href="col.url" class="sf-col-title">{{ col.label }}</a>
+                        <template v-if="acc && col.children.length && col.url">
+                            <span v-if="preview" class="sf-acc-page">{{ col.label }}</span>
+                            <a v-else :href="col.url" class="sf-acc-page">{{ col.label }}</a>
+                        </template>
                         <template v-for="child in col.children" :key="child.id">
                             <span v-if="preview">{{ child.label }}</span>
                             <a v-else :href="child.url" :target="child.newTab ? '_blank' : undefined" :rel="child.newTab ? 'noopener' : undefined">{{ child.label }}</a>
@@ -146,4 +162,19 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf-addr { display: flex; flex-direction: column; font-style: normal; gap: 4px; }
 .sf-details .sf-col { gap: 6px; }
 .sf-note { font-size: 13px; opacity: .8; }
+/* Layout › Footer on phones › Collapsed. On computers the heading is plain text and everything shows */
+.sf-acc-page { display: none; }
+@container page (max-width: 720px) {
+    .acc .sf-three, .acc .sf-details, .acc .sf-cols { display: flex; flex-direction: column; gap: 0; max-width: none; width: 100%; }
+    .acc .sf-details, .acc .sf-cols { flex: 1 1 100%; }
+    .acc .sf-c, .acc .sf-col { border-bottom: 1px solid color-mix(in srgb, currentcolor 18%, transparent); gap: 10px; padding: 0 0 14px; }
+    .acc .sf-c:first-child, .acc .sf-col:first-child { border-top: 1px solid color-mix(in srgb, currentcolor 18%, transparent); }
+    .acc .sf-h, .acc .sf-col-title { margin: 0; }
+    .acc .shut { padding-bottom: 0; }
+    .acc .shut > :not(.sf-h):not(.sf-col-title) { display: none; }
+    .acc .sf-acc-page { display: block; }
+    .acc :deep(.ft-btn) { cursor: pointer; justify-content: space-between; padding: 14px 0 4px; pointer-events: auto; width: 100%; }
+    .acc .shut :deep(.ft-btn) { padding-bottom: 14px; }
+    .acc :deep(.ft-chev) { display: block; }
+}
 </style>
