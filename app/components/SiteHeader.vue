@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
                 <template v-else>{{ name }}</template>
             </component>
             <span v-if="preview && compact && hasMenu" class="sh-toggle shown" aria-hidden="true"><span class="bars"><i /><i /><i /></span></span>
-            <button v-if="!preview && !compact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
+            <button v-if="!compact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
                 <span class="bars" aria-hidden="true"><i /><i /><i /></span>
             </button>
             <nav v-if="!compact && hasMenu" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
                     <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button, 'is-current': isCurrent(item.url) }" :aria-current="isCurrent(item.url) ? 'page' : undefined" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
                     <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
-                    <button v-if="item.children.length && nextLevel && !preview" type="button" class="sh-more" :aria-label="`${item.label}: show its pages`" @click="sub = item.id">
+                    <button v-if="item.children.length && nextLevel" type="button" class="sh-more" :aria-label="`${item.label}: show its pages`" @click="sub = item.id">
                         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
                     <div v-if="item.children.length" class="sh-sub">
@@ -124,11 +124,13 @@ onBeforeUnmount(() => {
                     </button>
                     <span class="sh-level2-title">{{ subItem.label }}</span>
                     <template v-if="hasPage(subItem.url)">
-                        <NuxtLink v-if="isInternal(subItem.url)" :to="subItem.url" class="sh-sublink sh-all" @click="open = false">View all</NuxtLink>
+                        <span v-if="preview" class="sh-sublink sh-all">View all</span>
+                        <NuxtLink v-else-if="isInternal(subItem.url)" :to="subItem.url" class="sh-sublink sh-all" @click="open = false">View all</NuxtLink>
                         <a v-else :href="subItem.url" class="sh-sublink sh-all" :target="subItem.newTab ? '_blank' : undefined" @click="open = false">View all</a>
                     </template>
                     <template v-for="child in subItem.children" :key="child.id">
-                        <NuxtLink v-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
+                        <span v-if="preview" class="sh-sublink">{{ child.label }}</span>
+                        <NuxtLink v-else-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
                         <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
                     </template>
                 </div>
@@ -238,7 +240,7 @@ onBeforeUnmount(() => {
 .style-mega .sh-sub { border-radius: 0 0 10px 10px; gap: 12px; left: 24px; padding: 24px 28px; right: 24px; }
 /* The mega panel hangs from the bottom of the whole bar, below the link: an invisible strip under the link keeps it open
    while the pointer crosses that gap (computers only; on phones the panel sits inline) */
-@media (min-width: 721px) {
+@container page (min-width: 721px) {
     .style-mega .sh-item.drop > .sh-link { position: relative; }
     .style-mega .sh-item.drop > .sh-link::after { content: ''; height: 48px; left: -8px; position: absolute; right: -8px; top: 100%; }
 }
@@ -247,7 +249,7 @@ onBeforeUnmount(() => {
 
 /* Phones: the menu is a full-screen panel under the header bar. The logo and the button stay where they are,
    links are big at the top, and buttons and social links sit at the bottom. */
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
     .sh-toggle { display: inline-flex; }
     .sh-bar { flex-wrap: nowrap; padding-left: var(--site-gutter-phone, 24px); padding-right: var(--site-gutter-phone, 24px); }
     .style-centred .sh-bar { flex-direction: row; justify-content: space-between; padding: 0 var(--site-gutter-phone, 24px); }
@@ -275,7 +277,8 @@ onBeforeUnmount(() => {
     /* Layout › Sub-pages › Next level: an arrow beside the parent; its sub-pages replace the list, with Back */
     .mm-next .sh-item.drop { align-items: center; display: flex; flex-wrap: wrap; }
     .mm-next .sh-item.drop > .sh-link { flex: 1; }
-    .mm-next .sh-sub { display: none; }
+    /* Also when hovered or focused: otherwise a phone's first tap only "hovers" (showing the list under the parent) and the arrow needs a second tap */
+    .mm-next .sh-sub, .mm-next .sh-item:hover .sh-sub, .mm-next .sh-item:focus-within .sh-sub { display: none; }
     .sh-more { align-items: center; background: color-mix(in srgb, currentcolor 8%, transparent); border: 0; border-radius: 50%; color: inherit; cursor: pointer; display: inline-flex; flex: none; height: 40px; justify-content: center; padding: 0; width: 40px; }
     .sh-more:focus-visible, .sh-back:focus-visible { outline: 2px solid currentcolor; outline-offset: 2px; }
     .in-sub .sh-nav > :not(.sh-level2) { display: none; }

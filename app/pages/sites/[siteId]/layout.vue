@@ -63,6 +63,8 @@ async function save() {
     }
 }
 
+// Preview size: Phone shows the header in a phone-sized frame, with a working menu button
+const device = ref<'desktop' | 'phone'>('desktop')
 const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page content', text: 'The header and footer above and below appear on every page.', buttonLabel: '', buttonUrl: '' } }]
 </script>
 
@@ -236,11 +238,19 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
             </div>
 
             <section aria-label="Layout preview" class="preview-col">
-                <span class="muted">Preview. Hover a header link with links under it to see its dropdown.</span>
-                <div class="preview blocks-area" :style="siteThemeVars(theme)">
+                <div class="prev-top">
+                    <span class="muted">{{ device === 'phone' ? 'Preview. Tap the menu button to try the phone menu.' : 'Preview. Hover a header link with links under it to see its dropdown.' }}</span>
+                    <div class="seg" role="group" aria-label="Preview size">
+                        <button type="button" :class="{ on: device === 'desktop' }" :aria-pressed="device === 'desktop'" @click="device = 'desktop'">Computer</button>
+                        <button type="button" :class="{ on: device === 'phone' }" :aria-pressed="device === 'phone'" @click="device = 'phone'">Phone</button>
+                    </div>
+                </div>
+                <div class="preview" :class="device" :style="siteThemeVars(theme)">
+                    <div class="preview-scroll">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
                     <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />
+                    </div>
                 </div>
             </section>
         </div>
@@ -279,6 +289,18 @@ h2 { font-size: 17px; margin: 0; }
 .check { align-items: center; display: flex; font-size: 14px; gap: 8px; }
 .preview-col { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 16px; }
 .preview { border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(46 52 69 / 8%); overflow: hidden; }
+/* The blocks lay out by the preview's width. On Phone the header and footer do too (page); on Computer they keep
+   their computer layout, since this column is narrower than a real computer screen */
+.preview-scroll { container-name: site; container-type: inline-size; }
+.preview.phone .preview-scroll { container-name: site page; }
+/* Phone: a phone-sized frame. The transform makes the phone menu (fixed to the screen on a real phone) fill this frame */
+.preview.phone { align-self: center; border-radius: 28px; height: min(720px, 80vh); transform: translateZ(0); width: 390px; }
+.preview.phone .preview-scroll { height: 100%; overflow-y: auto; }
+.preview.phone :deep(.sh-nav) { height: auto; }
+.prev-top { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
+.seg { background: var(--mist); border-radius: var(--radius-lg); display: inline-flex; gap: 2px; padding: 3px; }
+.seg button { background: transparent; border: 0; border-radius: var(--radius); color: var(--text-body); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; height: 30px; padding: 0 10px; }
+.seg button.on { background: var(--white); box-shadow: 0 1px 2px rgb(46 52 69 / 15%); color: var(--quarry); }
 @media (max-width: 1100px) { .two { grid-template-columns: minmax(0, 1fr); } .preview-col { position: static; } .cards { grid-template-columns: minmax(0, 1fr); } }
 .img-row { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .logo-prev { border-radius: 4px; height: 40px; max-width: 200px; object-fit: contain; padding: 6px; }

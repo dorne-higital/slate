@@ -49,7 +49,7 @@ useHead(() => {
 </script>
 
 <template>
-    <div class="site" :class="`header-${headerMode}`" :style="shellStyle">
+    <div class="site page-area" :class="`header-${headerMode}`" :style="shellStyle">
         <SiteHeader v-if="headerMode !== 'hidden'" :name="site.name" :items="menus.header" :theme="site.theme" :socials="site.socials" />
         <main class="blocks-area">
             <slot />

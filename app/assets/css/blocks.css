@@ -2,6 +2,8 @@
    previews get the real phone and tablet layouts. Every place that shows blocks has this class: the live site's
    main area, the page editor canvas, the Blocks page and the Theme and Layout previews. */
 .blocks-area { container: site / inline-size; }
+/* The header and footer lay out by the page's width (the whole site on a live site, the phone frame in Layout's preview) */
+.page-area { container: page / inline-size; }
 
 /* Shared layout for client-site blocks. Colours come from the site's theme variables. */
 .blk {
