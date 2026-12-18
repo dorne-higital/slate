@@ -185,4 +185,6 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
     .inset-small { margin: 8px; }
     .inset-large { margin: 14px; }
 }
+/* Phones: a little more room between the words and the buttons */
+@container site (max-width: 600px) { .words > .blk-btns { margin-top: 12px; } }
 </style>
