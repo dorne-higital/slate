@@ -87,5 +87,6 @@ const qrPath = computed(() => {
 .qr span { color: inherit; font-size: 13px; line-height: 1.35; opacity: .85; }
 .other { color: inherit; font-size: 14px; }
 .hint { background: #fff7e6; border-radius: 8px; color: #7a4b05; font-size: 13px; margin: 0; max-width: 34em; padding: 8px 12px; }
-@media (max-width: 800px), (hover: none) { .qr { display: none; } }
+@container site (max-width: 800px) { .qr { display: none; } }
+@media (hover: none) { .qr { display: none; } }
 </style>

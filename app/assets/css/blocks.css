@@ -1,3 +1,8 @@
+/* Blocks lay out by the width of the area they're shown in, not the window, so the editor's phone and tablet
+   previews get the real phone and tablet layouts. Every place that shows blocks has this class: the live site's
+   main area, the page editor canvas, the Blocks page and the Theme and Layout previews. */
+.blocks-area { container: site / inline-size; }
+
 /* Shared layout for client-site blocks. Colours come from the site's theme variables. */
 .blk {
     color: var(--site-text);
@@ -13,12 +18,12 @@
     max-width: var(--site-width, 1120px);
     padding: 0 var(--site-gutter, 24px);
 }
-@media (max-width: 720px) { .blk-inner { padding: 0 var(--site-gutter-phone, 24px); } }
+@container site (max-width: 720px) { .blk-inner { padding: 0 var(--site-gutter-phone, 24px); } }
 
 .blk h2 {
     color: var(--site-heading);
     font-family: var(--site-heading-font);
-    font-size: var(--site-h2-size, clamp(28px, 4vw, 40px));
+    font-size: var(--site-h2-size, clamp(28px, 4cqi, 40px));
     font-weight: var(--site-heading-weight, 800);
     text-transform: var(--site-heading-case, none);
     letter-spacing: var(--site-heading-tracking, -.03em);
@@ -56,9 +61,9 @@
 .blk-alt { background: var(--site-surface); --site-primary-ink: var(--site-primary-ink-soft); }
 
 /* A small heading inside some text ("## Repairs") */
-.blk .blk-h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4vw, 28px); font-weight: var(--site-heading-weight, 700); line-height: 1.2; margin: 6px 0 -6px; }
+.blk .blk-h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4cqi, 28px); font-weight: var(--site-heading-weight, 700); line-height: 1.2; margin: 6px 0 -6px; }
 /* Formatted text (RichText): a smaller heading, lists and links typed into a text box */
-.blk .blk-h4 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(18px, 1.9vw, 21px); font-weight: var(--site-heading-weight, 700); line-height: 1.25; margin: 4px 0 -8px; }
+.blk .blk-h4 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(18px, 1.9cqi, 21px); font-weight: var(--site-heading-weight, 700); line-height: 1.25; margin: 4px 0 -8px; }
 .blk .rich-list { display: flex; flex-direction: column; font-size: 17px; gap: 6px; line-height: 1.65; margin: 0; max-width: 40em; padding-left: 1.3em; }
 .blk .centre .rich-list { list-style-position: inside; padding-left: 0; }
 .blk span.rich-p { display: block; }
@@ -94,12 +99,13 @@ mark.hl::after { content: var(--site-mark-close, '=='); }
 /* Section wrapper (every block): background, spacing, fade-in */
 .sec { --blk-pad: var(--site-pad, 72px); position: relative; }
 /* Theme › Tilted stickers: --site-tilt is 1 when on; flat on phones and for people who'd rather not have movement */
-@media (max-width: 700px), (prefers-reduced-motion: reduce) { .sec { --site-tilt: 0; } }
+@container site (max-width: 700px) { .sec { --site-tilt: 0; } }
+@media (prefers-reduced-motion: reduce) { .sec { --site-tilt: 0; } }
 .sec.space-compact { --blk-pad: 40px; }
 .sec.space-roomy { --blk-pad: 112px; }
 .sec.space-none { --blk-pad: 0px; }
 /* Phones: about two-thirds of the desktop gap between sections */
-@media (max-width: 600px) { .sec { --blk-pad: var(--site-pad-phone, 48px); } .sec.space-compact { --blk-pad: 28px; } .sec.space-roomy { --blk-pad: 72px; } .sec.space-none { --blk-pad: 0px; } }
+@container site (max-width: 600px) { .sec { --blk-pad: var(--site-pad-phone, 48px); } .sec.space-compact { --blk-pad: 28px; } .sec.space-roomy { --blk-pad: 72px; } .sec.space-none { --blk-pad: 0px; } }
 .sec[data-bg] > .blk, .sec[data-bg] > section { background: transparent !important; }
 .sec.bg-soft { background: var(--site-surface); --site-primary-ink: var(--site-primary-ink-soft); }
 .sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --site-surface: rgb(255 255 255 / 8%); --site-bg: rgb(255 255 255 / 6%); --site-primary-ink: var(--site-primary); }

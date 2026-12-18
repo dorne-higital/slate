@@ -41,5 +41,5 @@ const mapSrc = computed(() => (choice('hoursMap', 'map', props.map) === 'embed' 
 .table dd { margin: 0; text-align: right; }
 .note { font-size: 14px; }
 .map { aspect-ratio: 16 / 10; border: 0; border-radius: var(--site-card-radius); display: block; width: 100%; }
-@media (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } }
 </style>

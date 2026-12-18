@@ -46,5 +46,5 @@ dd a { color: inherit; }
 .line { display: block; }
 .map { align-items: center; background: var(--site-surface); border-radius: var(--site-card-radius); color: var(--site-heading); display: flex; flex-direction: column; gap: 8px; justify-content: center; min-height: 220px; padding: 24px; text-align: center; text-decoration: none; }
 .pin { font-size: 40px; }
-@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

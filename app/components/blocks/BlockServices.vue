@@ -48,10 +48,10 @@ a.tcard:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 
 .tmore { font-size: 14px; font-weight: 700; margin-top: auto; padding-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .tcard { transition: none; } }
 /* Phones: a row that scrolls sideways, a card at a time */
-@media (max-width: 640px) {
+@container site (max-width: 640px) {
     .tgrid { display: flex; gap: 12px; margin-left: calc(-1 * var(--site-gutter-phone, 24px)); margin-right: calc(-1 * var(--site-gutter-phone, 24px)); overflow-x: auto; padding: 0 var(--site-gutter-phone, 24px) 8px; scroll-padding: 0 var(--site-gutter-phone, 24px); scroll-snap-type: x mandatory; }
     .tgrid > li { flex: 0 0 240px; scroll-snap-align: start; }
 }
-@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container site (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

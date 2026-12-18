@@ -87,5 +87,5 @@ iframe { border: 0; display: block; height: 100%; width: 100%; }
 button.blk-btn { cursor: pointer; font: inherit; font-weight: 700; }
 .note { color: var(--site-muted); font-size: 13px; }
 .after { margin: 12px 0 0; }
-@media (max-width: 600px) { .h-tall, .h-medium { height: 380px; } }
+@container site (max-width: 600px) { .h-tall, .h-medium { height: 380px; } }
 </style>

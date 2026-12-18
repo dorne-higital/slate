@@ -59,7 +59,7 @@ const ask = computed(() => (props.theme?.projectAskLabel ? { label: props.theme.
 <style scoped>
 .ph { padding-top: 56px; }
 .back { color: var(--site-primary); font-weight: 700; text-decoration: none; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(36px, 5vw, 60px)); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-h1-tracking, var(--site-heading-tracking, -.03em)); line-height: var(--site-h1-leading, 1.05); margin: 0; text-transform: var(--site-heading-case, none); }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(36px, 5cqi, 60px)); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-h1-tracking, var(--site-heading-tracking, -.03em)); line-height: var(--site-h1-leading, 1.05); margin: 0; text-transform: var(--site-heading-case, none); }
 .lead { font-size: 19px; max-width: 40em; }
 .grid { align-items: start; border-top: 1px solid color-mix(in srgb, currentcolor 12%, transparent); display: grid; gap: 48px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); margin-top: 8px; padding-top: 32px; }
 .cover img { border-radius: calc(var(--site-card-radius) + 4px); display: block; height: auto; width: 100%; }
@@ -80,10 +80,10 @@ dd { color: var(--site-heading); font-size: 18px; font-weight: 700; margin: 2px 
 .facts dd { font-size: 17px; }
 .wide { margin-top: 16px; width: 100%; }
 .wide img, .wide .empty { border: var(--site-card-border, 0); border-radius: calc(var(--site-card-radius) + 8px); display: block; height: auto; width: 100%; }
-@media (max-width: 600px) {
+@container site (max-width: 600px) {
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .facts > div, .facts > div + div { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--site-heading) 22%, transparent); padding: 12px 12px 12px 0; }
     .facts > div:nth-child(-n+2) { border-top: 0; }
 }
-@media (max-width: 800px) { .grid { gap: 28px; grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 800px) { .grid { gap: 28px; grid-template-columns: minmax(0, 1fr); } }
 </style>

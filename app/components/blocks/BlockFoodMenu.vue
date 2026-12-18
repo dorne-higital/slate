@@ -104,7 +104,7 @@ const tabsId = useId()
 .sections { display: flex; flex-direction: column; gap: 40px; }
 .sections.two { column-gap: 56px; columns: 2; display: block; }
 .sections.two .section { break-inside: avoid; margin-bottom: 40px; }
-.section h3 { border-bottom: 2px solid color-mix(in srgb, var(--site-primary) 40%, transparent); color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4vw, 28px); margin: 0 0 6px; padding-bottom: 8px; }
+.section h3 { border-bottom: 2px solid color-mix(in srgb, var(--site-primary) 40%, transparent); color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(22px, 2.4cqi, 28px); margin: 0 0 6px; padding-bottom: 8px; }
 .s-intro { font-size: 15px; margin: 0 0 6px; }
 .items { list-style: none; margin: 0; padding: 0; }
 .item { display: flex; gap: 14px; padding: 14px 0; }
@@ -127,7 +127,7 @@ abbr { border: 1.5px solid color-mix(in srgb, var(--site-primary) 50%, transpare
 .foot p { font-size: 14px; margin: 0; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .empty { background: var(--site-surface); border-radius: 8px; color: var(--site-muted); padding: 40px; text-align: center; }
-@media (max-width: 800px) {
+@container site (max-width: 800px) {
     .sections.two { columns: 1; }
     .thumb { width: 60px; }
     .dots { display: none; }

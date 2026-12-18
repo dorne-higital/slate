@@ -36,7 +36,7 @@ b { color: var(--site-heading); font-size: 20px; }
 .ruled .n.blk-tint-white { color: var(--site-dark); }
 .ruled .n[class*='blk-tint-'] { border-color: currentcolor; }
 .ruled b { font-family: var(--site-heading-font); font-size: 28px; font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.02em); line-height: 1.1; margin-top: 8px; }
-@media (max-width: 700px) {
+@container site (max-width: 700px) {
     .ruled { grid-template-columns: minmax(0, 1fr); }
     .ruled li, .ruled li + li { border-bottom: 1px solid color-mix(in srgb, var(--site-heading) 22%, transparent); border-left: 0; padding: 16px 0; }
     .ruled b { font-size: 22px; }

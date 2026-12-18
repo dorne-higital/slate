@@ -226,7 +226,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
 
             <section aria-label="Layout preview" class="preview-col">
                 <span class="muted">Preview. Hover a header link with links under it to see its dropdown.</span>
-                <div class="preview" :style="siteThemeVars(theme)">
+                <div class="preview blocks-area" :style="siteThemeVars(theme)">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
                     <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />

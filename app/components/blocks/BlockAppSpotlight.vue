@@ -87,13 +87,13 @@ h2 { margin: 0; }
 h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: 20px; margin: 0; }
 .points p { font-size: 15px; line-height: 1.5; margin: 0; }
 
-@media (max-width: 900px) {
+@container site (max-width: 900px) {
     .points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .f-phone { gap: 20px; height: 480px; }
     .f-phone .screen { width: 210px; }
     .f-phone .screen.side { width: 190px; }
 }
-@media (max-width: 700px) {
+@container site (max-width: 700px) {
     .blk-inner { gap: 36px; }
     .icon { height: 68px; width: 68px; }
     .words :deep(p) { font-size: 17px; }
@@ -103,5 +103,5 @@ h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
     .f-picture { flex-direction: column; align-items: center; padding: 28px 20px; gap: 20px; }
     .f-picture .screen { max-width: 100%; width: 100%; }
 }
-@media (max-width: 480px) { .points { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 480px) { .points { grid-template-columns: minmax(0, 1fr); } }
 </style>

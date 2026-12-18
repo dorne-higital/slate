@@ -18,6 +18,6 @@ describe('blocks on phones', () => {
 
     it('use less space between sections on phones', () => {
         const css = readFileSync('app/assets/css/blocks.css', 'utf8')
-        expect(css).toMatch(/@media \(max-width: 600px\) \{[^}]*\.sec \{ --blk-pad: (\d+px|var\(--site-pad-phone, \d+px\))/)
+        expect(css).toMatch(/@container site \(max-width: 600px\) \{[^}]*\.sec \{ --blk-pad: (\d+px|var\(--site-pad-phone, \d+px\))/)
     })
 })

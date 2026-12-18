@@ -91,7 +91,7 @@ const preview = inject<boolean>('blockPreview', false)
 <style scoped>
 .hero { padding: calc(var(--blk-pad, 72px) + 32px) 0 calc(var(--blk-pad, 72px) + 16px); position: relative; }
 .words { display: flex; flex-direction: column; gap: 22px; }
-h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6vw, 64px)); text-transform: var(--site-heading-case, none); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-h1-tracking, var(--site-heading-tracking, -.035em)); line-height: var(--site-h1-leading, 1.02); margin: 0; max-width: 16em; }
+h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-size: var(--site-h1-size, clamp(40px, 6cqi, 64px)); text-transform: var(--site-heading-case, none); font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-h1-tracking, var(--site-heading-tracking, -.035em)); line-height: var(--site-h1-leading, 1.02); margin: 0; max-width: 16em; }
 :deep(.lead) { font-size: 19px; max-width: 36em; }
 .split { align-items: center; display: grid; gap: 56px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 .art img { display: block; height: auto; max-height: 520px; object-fit: contain; width: 100%; }
@@ -172,8 +172,8 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 /* Bottom edge: a V or a slant cut out of the section */
 .shape-point { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 50% 100%, 0 calc(100% - var(--cut))); padding-bottom: calc(var(--blk-pad, 72px) + 16px + var(--cut)); }
 .shape-slant { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%); padding-bottom: calc(var(--blk-pad, 72px) + 16px + var(--cut)); }
-.hero { --cut: clamp(28px, 5vw, 72px); }
-@media (max-width: 800px) {
+.hero { --cut: clamp(28px, 5cqi, 72px); }
+@container site (max-width: 800px) {
     .split { gap: 32px; grid-template-columns: minmax(0, 1fr); }
     .rounded { max-width: 380px; padding: 0 8px 0 12px; }
     .badge { bottom: 18px; left: -12px; padding: 12px 16px; }

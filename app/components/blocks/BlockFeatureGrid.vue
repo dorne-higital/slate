@@ -52,10 +52,10 @@ li :deep(p) { font-size: 15px; line-height: 1.55; }
 .tints h3 { color: inherit; font-size: 22px; font-weight: var(--site-heading-weight, 800); letter-spacing: var(--site-heading-tracking, -.02em); line-height: 1.1; }
 .tints :deep(.blk-muted) { color: inherit; opacity: .9; }
 .num { align-self: flex-start; border: 1.5px solid currentcolor; border-radius: 8px; font-family: var(--site-eyebrow-font, inherit); font-size: 13px; padding: 2px 8px; }
-@media (max-width: 640px) {
+@container site (max-width: 640px) {
     .grid.tints { display: flex; gap: 12px; margin-left: calc(-1 * var(--site-gutter-phone, 24px)); margin-right: calc(-1 * var(--site-gutter-phone, 24px)); overflow-x: auto; padding: 0 var(--site-gutter-phone, 24px) 8px; scroll-padding: 0 var(--site-gutter-phone, 24px); scroll-snap-type: x mandatory; }
     .tints li { flex: 0 0 250px; scroll-snap-align: start; }
 }
-@media (max-width: 900px) { .c-3, .c-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr) !important; } }
+@container site (max-width: 900px) { .c-3, .c-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container site (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr) !important; } }
 </style>

@@ -259,7 +259,7 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 <style scoped>
 .narrow { max-width: 720px; }
 /* On a card: the form sits on a white panel with a soft shadow, a little narrower than the page */
-.boxed { background: #fff; padding: clamp(24px, 4vw, 44px); width: calc(100% - 48px); }
+.boxed { background: #fff; padding: clamp(24px, 4cqi, 44px); width: calc(100% - 48px); }
 .boxed.narrow { max-width: 760px; }
 .frm { display: flex; flex-direction: column; gap: 18px; }
 .fld { display: flex; flex-direction: column; gap: 8px; }
@@ -300,7 +300,7 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .blk-btn.wide { text-align: center; width: 100%; }
 .small .fld label { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
 .small .fld { gap: 4px; }
-@media (max-width: 700px) { .two .cols { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 700px) { .two .cols { grid-template-columns: minmax(0, 1fr); } }
 .blk-btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .blk-btn:disabled { cursor: default; opacity: .7; }
 .sent { background: var(--site-surface); border-radius: var(--site-card-radius); display: flex; flex-direction: column; gap: 6px; padding: 24px; }
@@ -333,6 +333,6 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .note { align-items: center; flex-direction: row; font-weight: 600; gap: 12px; padding: 20px 24px; }
 .dot { background: var(--site-primary); border-radius: 50%; flex: none; height: 12px; width: 12px; }
 .has-side { max-width: var(--site-width, 1120px); }
-@media (max-width: 860px) { .side-grid { grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 860px) { .side-grid { grid-template-columns: minmax(0, 1fr); } }
 .missing { background: var(--site-surface); border: 2px dashed color-mix(in srgb, var(--site-text) 25%, transparent); border-radius: 8px; color: var(--site-muted); padding: 24px; text-align: center; }
 </style>

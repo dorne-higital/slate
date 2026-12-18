@@ -74,8 +74,8 @@ h3 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 .c-3 .card { padding: 28px; }
 .c-3 h3 { font-size: 23px; }
 .c-3 .icon { height: 60px; width: 60px; }
-@media (max-width: 960px) { .c-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) {
+@container site (max-width: 960px) { .c-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container site (max-width: 700px) {
     .grid { gap: 18px; grid-template-columns: minmax(0, 1fr) !important; }
     .card, .c-3 .card { padding: 26px; }
     h3 { font-size: 24px; }

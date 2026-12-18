@@ -43,7 +43,7 @@ const rows = computed(() => (props.items ?? []).map((r, i) => ({
 .ticks { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 4px 0 0; padding: 0; }
 .ticks li { align-items: flex-start; display: flex; font-size: 17px; gap: 12px; }
 .tick { align-items: center; background: color-mix(in srgb, var(--site-primary) 15%, transparent); border-radius: 50%; color: var(--site-primary); display: inline-flex; flex: none; font-size: 12px; font-weight: 800; height: 24px; justify-content: center; width: 24px; }
-@media (max-width: 800px) {
+@container site (max-width: 800px) {
     .rows { gap: 56px; }
     .row { gap: 28px; grid-template-columns: minmax(0, 1fr); }
     .row.flip .pic { order: 0; }

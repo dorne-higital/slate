@@ -338,7 +338,7 @@ function setFont(key: FontKey, f: GoogleFont) {
 
             <section aria-label="Theme preview" class="preview-col">
                 <span class="muted">Preview, updates as you change the theme. Page width only shows on your site.</span>
-                <div class="preview" :style="siteThemeVars(theme)">
+                <div class="preview blocks-area" :style="siteThemeVars(theme)">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
                     <SiteFooter :name="site?.name ?? ''" :items="menus?.footer ?? []" :legal="menus?.legal ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />

@@ -17,5 +17,5 @@ const centre = computed(() => choice('text', 'align', props.align) === 'centre')
 .narrow { max-width: 820px; }
 .centre { align-items: center; text-align: center; }
 .large { max-width: 1060px; }
-.large :deep(p) { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(20px, 2.2vw, 26px); line-height: 1.4; max-width: none; }
+.large :deep(p) { color: var(--site-heading); font-family: var(--site-heading-font); font-size: clamp(20px, 2.2cqi, 26px); line-height: 1.4; max-width: none; }
 </style>

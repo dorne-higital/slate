@@ -28,5 +28,5 @@ li::after { background: var(--site-primary); border-radius: 50%; content: ''; he
 .when { color: var(--site-muted); font-weight: 700; }
 .what { display: flex; flex-direction: column; gap: 6px; padding-left: 24px; }
 b { color: var(--site-heading); font-size: 19px; }
-@media (max-width: 600px) { li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-left: 24px; } li::before { left: 5px; } li::after { left: 0; } .what { padding-left: 0; } }
+@container site (max-width: 600px) { li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-left: 24px; } li::before { left: 5px; } li::after { left: 0; } .what { padding-left: 0; } }
 </style>

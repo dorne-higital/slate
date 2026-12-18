@@ -73,6 +73,6 @@ blockquote p { color: inherit; font-family: var(--site-heading-font); font-size:
 .more::after { content: ' →'; }
 .foot { align-items: center; border-top: 2px solid var(--site-heading); display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: space-between; margin-top: 16px; padding-top: 24px; }
 .foot p { margin: 0; }
-@media (max-width: 900px) { .wall, .wall.cols-2 { columns: 2; } }
-@media (max-width: 600px) { .wall, .wall.cols-2 { columns: 1; } .card { --tilt: 0deg; padding: 22px; } }
+@container site (max-width: 900px) { .wall, .wall.cols-2 { columns: 2; } }
+@container site (max-width: 600px) { .wall, .wall.cols-2 { columns: 1; } .card { --tilt: 0deg; padding: 22px; } }
 </style>

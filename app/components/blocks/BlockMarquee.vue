@@ -19,7 +19,7 @@ const seconds = computed(() => ({ slow: 60, normal: 36, fast: 20 })[choice('marq
 .track { display: flex; width: max-content; animation: slide var(--secs) linear infinite; }
 .run { display: flex; flex: none; }
 .w { align-items: center; color: var(--site-heading); display: inline-flex; font-family: var(--site-heading-font); font-weight: 800; gap: 32px; padding-right: 32px; text-transform: var(--site-heading-case, none); white-space: nowrap; }
-.m-large .w { font-size: clamp(40px, 7vw, 88px); }
+.m-large .w { font-size: clamp(40px, 7cqi, 88px); }
 .m-small .w { font-size: 22px; }
 .dot { background: var(--site-primary); border-radius: 50%; display: inline-block; height: .25em; width: .25em; }
 @keyframes slide { to { transform: translateX(-50%); } }

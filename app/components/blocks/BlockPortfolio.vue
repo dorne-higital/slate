@@ -116,7 +116,7 @@ figcaption { font-size: 14px; }
 .close { right: 16px; top: 16px; }
 .prev { left: 12px; top: 50%; }
 .next { right: 12px; top: 50%; }
-@media (max-width: 800px) {
+@container site (max-width: 800px) {
     .l-masonry { column-count: 2; column-gap: 10px; }
     .l-masonry li { margin-bottom: 10px; }
     .l-square, .l-wide { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

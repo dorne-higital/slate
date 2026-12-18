@@ -103,8 +103,8 @@ function update() {
 .track::-webkit-scrollbar { display: none; }
 .track:focus-visible { outline: 2px solid var(--site-primary); outline-offset: 2px; }
 .slide { flex: none; scroll-snap-align: start; }
-.f-phone .slide { width: min(230px, 62vw); }
-.f-browser .slide, .f-photo .slide, .f-plain .slide { width: min(460px, 82vw); }
+.f-phone .slide { width: min(230px, 62cqi); }
+.f-browser .slide, .f-photo .slide, .f-plain .slide { width: min(460px, 82cqi); }
 figure { display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .pic { color: inherit; display: block; text-decoration: none; }
 a.pic :deep(.sf) { transition: transform .2s, box-shadow .2s; }

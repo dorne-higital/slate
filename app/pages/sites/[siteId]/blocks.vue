@@ -104,7 +104,7 @@ watch(selectedType, () => {
                         <button type="button" :class="{ on: device === 'phone' }" :aria-pressed="device === 'phone'" @click="device = 'phone'">Phone</button>
                     </div>
                 </div>
-                <div class="canvas" :class="device" :style="siteThemeVars(theme)">
+                <div class="canvas blocks-area" :class="device" :style="siteThemeVars(theme)">
                     <BlockView :key="selected.id" :block="selected" />
                 </div>
             </section>

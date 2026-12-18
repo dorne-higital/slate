@@ -421,7 +421,7 @@ async function deletePage() {
             </aside>
 
             <main class="canvas-wrap" aria-label="Page canvas" @click.self="selectedId = null">
-                <div class="canvas" :class="device" :style="themeVars">
+                <div class="canvas blocks-area" :class="device" :style="themeVars">
                     <div class="shared">
                         <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="(site?.theme as SiteTheme)" :socials="(site?.socials as SiteSocials)" preview :compact="device === 'phone'" />
                         <NuxtLink class="tag" :to="`/sites/${siteId}/menus`">Header, shared on every page. Edit in Menus</NuxtLink>

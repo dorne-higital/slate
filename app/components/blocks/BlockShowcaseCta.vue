@@ -36,7 +36,7 @@ const frame = computed(() => choice('showcaseCta', 'frame', props.frame))
 .pic { align-self: end; display: flex; justify-content: center; margin-bottom: -70px; }
 .f-phone .pic :deep(.sf) { max-width: 230px; }
 .f-browser .pic, .f-photo .pic, .f-plain .pic { margin-bottom: -30px; }
-@media (max-width: 800px) {
+@container site (max-width: 800px) {
     .cta-panel, .cta-panel.has-pic { gap: 28px; grid-template-columns: minmax(0, 1fr); padding: 36px 24px 0; }
     .words, .has-pic .words { padding-bottom: 36px; }
     .pic { margin-bottom: -60px; }

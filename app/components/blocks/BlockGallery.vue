@@ -72,5 +72,5 @@ figcaption.lab { font-family: var(--site-eyebrow-font, inherit); font-size: 12px
 .close { right: 16px; top: 16px; }
 .prev { left: 12px; top: 50%; }
 .next { right: 12px; top: 50%; }
-@media (max-width: 800px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lb { padding: 56px 12px; } }
+@container site (max-width: 800px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lb { padding: 56px 12px; } }
 </style>

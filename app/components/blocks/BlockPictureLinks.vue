@@ -57,7 +57,7 @@ a.card:hover .pic img { transform: scale(1.04); }
 a.card:focus-visible { outline: 3px solid var(--site-accent); outline-offset: 3px; }
 
 .label { display: flex; flex-direction: column; gap: 4px; }
-.name { font-family: var(--site-heading-font); font-size: clamp(20px, 2.2vw, 26px); font-weight: var(--site-heading-weight, 400); line-height: 1.2; }
+.name { font-family: var(--site-heading-font); font-size: clamp(20px, 2.2cqi, 26px); font-weight: var(--site-heading-weight, 400); line-height: 1.2; }
 .line { font-size: 15px; line-height: 1.45; opacity: .88; }
 
 /* A see-through strip along the bottom of the photo */
@@ -77,6 +77,6 @@ a.card:focus-visible { outline: 3px solid var(--site-accent); outline-offset: 3p
 .al-left .label { align-items: flex-start; text-align: left; }
 
 .empty { background: var(--site-surface); border-radius: 8px; color: var(--site-muted); padding: 40px; text-align: center; }
-@media (max-width: 800px) { .grid { grid-template-columns: repeat(min(var(--cols), 2), minmax(0, 1fr)); } }
-@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+@container site (max-width: 800px) { .grid { grid-template-columns: repeat(min(var(--cols), 2), minmax(0, 1fr)); } }
+@container site (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
 </style>

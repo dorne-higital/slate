@@ -51,7 +51,7 @@ useHead(() => {
 <template>
     <div class="site" :class="`header-${headerMode}`" :style="shellStyle">
         <SiteHeader v-if="headerMode !== 'hidden'" :name="site.name" :items="menus.header" :theme="site.theme" :socials="site.socials" />
-        <main>
+        <main class="blocks-area">
             <slot />
         </main>
         <SiteFooter :name="site.name" :items="menus.footer" :legal="menus.legal" :theme="site.theme" :socials="site.socials" :business="business" :cookie-settings="hasCookies" @cookie-settings="tracking?.reopen()" />

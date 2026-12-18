@@ -160,8 +160,8 @@ a.card:hover .card-img img { transform: scale(1.04); }
 .row-img { aspect-ratio: 4 / 3; background: var(--site-surface); border-radius: calc(var(--site-card-radius) + 4px); display: block; overflow: hidden; }
 .row-img img { height: 100%; object-fit: cover; width: 100%; }
 .row-words { align-items: flex-start; display: flex; flex-direction: column; gap: 14px; }
-.row-words h3 { font-family: var(--site-heading-font); font-size: clamp(26px, 3vw, 36px); margin: 0; }
+.row-words h3 { font-family: var(--site-heading-font); font-size: clamp(26px, 3cqi, 36px); margin: 0; }
 .row-words h3 a { color: var(--site-heading); text-decoration: none; }
 .cat { color: var(--site-primary); color: var(--site-primary-ink, var(--site-primary)); font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-@media (max-width: 800px) { .row { gap: 20px; grid-template-columns: minmax(0, 1fr); } .row.flip .row-img { order: 0; } .track { grid-auto-columns: 82%; } }
+@container site (max-width: 800px) { .row { gap: 20px; grid-template-columns: minmax(0, 1fr); } .row.flip .row-img { order: 0; } .track { grid-auto-columns: 82%; } }
 </style>

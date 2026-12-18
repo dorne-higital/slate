@@ -81,7 +81,7 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 .who > span { display: flex; flex-direction: column; font-size: 15px; }
 .photo { border-radius: 50%; height: 48px; object-fit: cover; width: 48px; }
 .feature { background: var(--site-surface); border-radius: calc(var(--site-card-radius) * 2); display: flex; flex-direction: column; gap: 20px; margin: 0 auto; max-width: 900px; padding: 48px; position: relative; }
-.feature blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; }
+.feature blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.4cqi, 28px); font-weight: 600; }
 .mark { color: var(--site-primary); font-family: Georgia, serif; font-size: 72px; height: 40px; line-height: 1; }
 .dots { display: flex; gap: 8px; }
 /* 24px to tap, 8px to see */
@@ -92,7 +92,7 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 /* One at a time, centred, with arrows at the sides */
 .slider { display: flex; flex-direction: column; gap: 28px; padding: 24px 56px 0; position: relative; }
 .slide { margin: 0; text-align: center; }
-.slide blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.2vw, 26px); font-weight: var(--site-heading-weight, 600); line-height: 1.4; margin: 0 auto 14px; max-width: 46em; }
+.slide blockquote p { color: var(--site-heading); font-size: clamp(20px, 2.2cqi, 26px); font-weight: var(--site-heading-weight, 600); line-height: 1.4; margin: 0 auto 14px; max-width: 46em; }
 .by { color: var(--site-text); font-size: 15px; }
 .arrow { align-items: center; background: none; border: 0; color: var(--site-heading); cursor: pointer; display: flex; font-size: 34px; height: 48px; justify-content: center; line-height: 1; position: absolute; top: calc(50% - 40px); width: 44px; }
 .arrow:hover { opacity: .6; }
@@ -110,11 +110,11 @@ blockquote p { font-family: var(--site-heading-font); font-size: 20px; line-heig
 .tilt-2 { --tilt: -.6deg; }
 .qm { font-family: var(--site-heading-font); font-size: 64px; font-weight: 800; height: 36px; line-height: 1; }
 .tcard blockquote p { color: inherit; font-size: 19px; }
-.solo .tcard { padding: clamp(28px, 4vw, 48px); }
-.solo .tcard blockquote p { font-size: clamp(21px, 2.4vw, 28px); font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+.solo .tcard { padding: clamp(28px, 4cqi, 48px); }
+.solo .tcard blockquote p { font-size: clamp(21px, 2.4cqi, 28px); font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
 .tcard .role { font-size: 14px; opacity: .8; }
 .tnote { align-items: flex-start; display: flex; flex-direction: column; gap: 18px; }
-@media (max-width: 800px) { .tc.with-note { gap: 28px; grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .tcard { --tilt: 0deg; padding: 22px; } }
-@media (max-width: 600px) { .feature { padding: 28px; } .slider { padding: 8px 36px 0; } .arrow { width: 32px; } }
+@container site (max-width: 800px) { .tc.with-note { gap: 28px; grid-template-columns: minmax(0, 1fr); } }
+@container site (max-width: 600px) { .tcard { --tilt: 0deg; padding: 22px; } }
+@container site (max-width: 600px) { .feature { padding: 28px; } .slider { padding: 8px 36px 0; } .arrow { width: 32px; } }
 </style>

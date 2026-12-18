@@ -44,6 +44,6 @@ const style = computed(() => choice('imageText', 'imageStyle', props.imageStyle)
 .ticks { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 4px 0 0; padding: 0; }
 .ticks li { align-items: flex-start; display: flex; gap: 12px; font-size: 17px; }
 .tick { align-items: center; background: color-mix(in srgb, var(--site-primary) 15%, transparent); border-radius: 50%; color: var(--site-primary); display: inline-flex; flex: none; font-size: 12px; font-weight: 800; height: 24px; justify-content: center; width: 24px; }
-@media (max-width: 760px) { .split { gap: 28px; grid-template-columns: minmax(0, 1fr); } .img-right .pic-wrap { order: 0; } }
+@container site (max-width: 760px) { .split { gap: 28px; grid-template-columns: minmax(0, 1fr); } .img-right .pic-wrap { order: 0; } }
 @media (prefers-reduced-motion: reduce) { .s-tilted .pic { transform: none !important; } }
 </style>
