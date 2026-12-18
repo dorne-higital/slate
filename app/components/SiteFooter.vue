@@ -34,8 +34,13 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 </script>
 
 <template>
-    <footer class="sf" :class="[`style-${t.footerStyle}`, { acc }]">
+    <footer class="sf" :class="[`style-${t.footerStyle}`, { acc, 'logo-top': t.footerPhoneLogo === 'top' }]">
         <div class="sf-inner">
+            <!-- Layout › On phones › Logo on phones: the three-column footer has no logo of its own, so phones get one here -->
+            <div v-if="threeCols && t.footerPhoneLogo === 'top'" class="sf-phone-logo">
+                <img v-if="logo" :src="logo" :alt="name" class="sf-logo">
+                <b v-else class="sf-name">{{ name }}</b>
+            </div>
             <div v-if="threeCols" class="sf-three" :class="`cols-${colCount}`">
                 <div class="sf-c" :class="{ shut: shut('find') }">
                     <h2 class="sf-h"><FooterToggle :on="acc" :open="isOpen('find')" @flip="flip('find')">Where to find us</FooterToggle></h2>
@@ -135,6 +140,11 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf-cookie { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; }
 .sf-cookie:hover { text-decoration: underline; }
 .sf-brand { display: flex; flex-direction: column; gap: 12px; }
+.sf-phone-logo { display: none; }
+@container page (max-width: 720px) {
+    .logo-top .sf-phone-logo { display: flex; justify-content: center; margin-bottom: 32px; }
+    .logo-top .sf-brand { align-items: center; text-align: center; width: 100%; }
+}
 .sf-logo { display: block; height: var(--site-logo-height, 36px); max-width: 220px; object-fit: contain; width: auto; }
 .sf-cols { display: grid; flex: 1 1 280px; gap: 24px 40px; min-width: 0; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-width: 720px; }
 .sf-col { display: flex; flex-direction: column; gap: 10px; }

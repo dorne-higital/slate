@@ -219,5 +219,9 @@ describe('Tea Break site frame options', () => {
         // Footer on phones: everything showing, or collapsed into tap-to-open sections
         expect(cleanTheme({ footerPhone: 'collapsed' })).toMatchObject({ footerPhone: 'collapsed' })
         expect(cleanTheme({ footerPhone: 'folded' })).not.toHaveProperty('footerPhone')
+        // Logo on phones: centred at the top of the footer (the default), or as on computers
+        expect(DEFAULT_THEME.footerPhoneLogo).toBe('top')
+        expect(cleanTheme({ footerPhoneLogo: 'same' })).toMatchObject({ footerPhoneLogo: 'same' })
+        expect(cleanTheme({ footerPhoneLogo: 'big' })).not.toHaveProperty('footerPhoneLogo')
     })
 })

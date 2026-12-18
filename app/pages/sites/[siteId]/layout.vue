@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'footerPhone', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'footerPhone', 'footerPhoneLogo', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -267,6 +267,11 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         <label class="check"><input v-model="layout.footerPhone" type="radio" value="collapsed" :disabled="!canEdit"> Collapsed: each heading opens its section, so a long footer stays short</label>
                     </fieldset>
                     <p v-if="layout.footerPhone === 'collapsed' && layout.footerStyle === 'simple' && !layout.footerDetails" class="help">The simple footer has no headings to collapse. Choose another footer style, or show your business details.</p>
+                    <fieldset class="field modes">
+                        <legend class="lb">Logo on phones</legend>
+                        <label class="check"><input v-model="layout.footerPhoneLogo" type="radio" value="top" :disabled="!canEdit"> Centred at the top of the footer</label>
+                        <label class="check"><input v-model="layout.footerPhoneLogo" type="radio" value="same" :disabled="!canEdit"> As on computers<template v-if="layout.footerStyle === 'details'"> (the “Find us, links and hours” footer has no logo)</template></label>
+                    </fieldset>
                 </section>
                 </template>
             </div>

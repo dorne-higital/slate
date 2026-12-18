@@ -128,6 +128,8 @@ export interface SiteTheme {
     mobileSubmenus?: 'next' | 'open'
     /** Footer on phones: everything showing, or each heading a tap-to-open section */
     footerPhone?: 'open' | 'collapsed'
+    /** Footer on phones: the logo centred at the top (added to the three-column footer, which has none), or as on computers */
+    footerPhoneLogo?: 'top' | 'same'
     /** Show the Closing section system page above the footer on every page without a form */
     closing?: boolean
     /** Top of project pages: classic (cover beside the details) or strip (chip, big title, a strip of facts, buttons, then a wide cover) */
