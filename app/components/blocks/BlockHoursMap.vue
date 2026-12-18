@@ -33,7 +33,10 @@ const mapSrc = computed(() => (choice('hoursMap', 'map', props.map) === 'embed' 
 
 <style scoped>
 .two { align-items: start; display: grid; gap: 40px 56px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.two.solo { grid-template-columns: minmax(0, 560px); }
+/* No map: the hours sit in the middle, with the heading and note centred above and below the table */
+.two.solo { grid-template-columns: minmax(0, 560px); justify-content: center; }
+.solo .hours { text-align: center; }
+.solo .table { text-align: left; }
 .hours { display: flex; flex-direction: column; gap: 20px; }
 .table { display: flex; flex-direction: column; margin: 0; }
 .table div { border-bottom: 1px solid color-mix(in srgb, currentcolor 10%, transparent); display: flex; font-size: 16px; gap: 16px; justify-content: space-between; padding: 10px 0; }
