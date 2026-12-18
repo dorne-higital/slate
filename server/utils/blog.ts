@@ -62,6 +62,6 @@ export async function publicShell(site: typeof schema.sites.$inferSelect) {
     const [menus, address] = await Promise.all([loadMenus(site.id), liveAddress(site)])
     return {
         site: { name: site.name, theme: site.theme ?? {}, seo: site.seo ?? {}, integrations: site.integrations ?? {}, socials: site.socials ?? {}, address, business: cleanBusinessDetails(site.business ?? {}) },
-        menus: { header: menus.header, footer: menus.footer, legal: menus.legal }
+        menus: { header: menus.header, footer: menus.footer, legal: withPrivacyLink(site, menus.legal) }
     }
 }

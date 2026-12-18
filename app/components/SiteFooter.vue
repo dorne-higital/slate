@@ -130,6 +130,8 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf a:hover { text-decoration: underline; }
 .sf-bottom { border-top: 1px solid currentcolor; display: flex; flex-wrap: wrap; font-size: 13px; gap: 12px 24px; justify-content: space-between; opacity: .75; padding-top: 20px; }
 .sf-legal { display: flex; flex-wrap: wrap; gap: 20px; }
+/* Phones: the legal links on their own line under the copyright */
+@container page (max-width: 720px) { .sf-bottom { align-items: flex-start; flex-direction: column; } }
 .sf-cookie { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; }
 .sf-cookie:hover { text-decoration: underline; }
 .sf-brand { display: flex; flex-direction: column; gap: 12px; }
@@ -157,8 +159,7 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
 .sf-hours { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .sf-hours div { display: flex; gap: 16px; justify-content: space-between; }
 .sf-hours dd { margin: 0; text-align: right; }
-.style-details .sf-bottom { justify-content: center; opacity: 1; text-align: center; }
-.style-details .sf-bottom .sf-legal { justify-content: center; width: 100%; }
+.style-details .sf-bottom { opacity: 1; }
 .sf-addr { display: flex; flex-direction: column; font-style: normal; gap: 4px; }
 .sf-details .sf-col { gap: 6px; }
 .sf-note { font-size: 13px; opacity: .8; }

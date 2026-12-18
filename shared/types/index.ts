@@ -168,6 +168,8 @@ export interface SiteSeo {
     defaultShareImage?: string
     /** Served as /app-ads.txt: the ad networks allowed to sell ads in the owner's apps (AdMob checks it on the developer's site) */
     appAdsTxt?: string
+    /** 'off' when the owner has switched off the privacy policy Slate writes for them (Pages › Privacy policy) */
+    privacyPolicy?: 'off'
 }
 
 /** Third-party tools connected to a site. Each value is validated against the tool's format. */

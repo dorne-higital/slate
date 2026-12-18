@@ -23,6 +23,16 @@ export default defineEventHandler(async (event) => {
         // Sent as a "not found" carrying where to go, so the page data keeps one shape
         if (redirect) throw createError({ statusCode: 404, statusMessage: 'Moved', data: { redirect } })
     }
+    // …the privacy policy Slate writes, when the site has no page of its own at /privacy…
+    if (!found && path === PRIVACY_PATH && !offlinePage && autoPrivacy(site)) {
+        const blocks = await privacyPolicyBlocks(site)
+        setResponseHeader(event, 'cache-control', 'public, max-age=30, stale-while-revalidate=300')
+        return {
+            ...shell, notFound: false, offline: false, posts: [], projects: [], foodMenus: [], portfolio: [], forms: {} as Record<string, FormDefinition>,
+            page: { title: PRIVACY_TITLE, path: PRIVACY_PATH, seoTitle: PRIVACY_TITLE, seoDescription: `How ${site.name} uses the personal information collected through this website.`, shareImage: null, noIndex: false, kind: 'page' as const, project: null, blocks },
+            closing: [] as Block[]
+        }
+    }
     // …or else the site's own "Page not found" page, if it's published
     const page = found ?? await useDb().query.pages.findFirst({
         where: and(eq(schema.pages.siteId, site.id), eq(schema.pages.path, '/_404'), eq(schema.pages.kind, 'system'), eq(schema.pages.status, 'published'))

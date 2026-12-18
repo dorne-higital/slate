@@ -124,6 +124,7 @@ export async function siteHealth(site: Site) {
 
     // Broken internal links (blocks on published pages, plus menus)
     const valid = new Set<string>(['/', '/blog'])
+    if (autoPrivacy(site)) valid.add(PRIVACY_PATH)
     pages.filter(p => p.status === 'published' && p.kind !== 'system').forEach(p => valid.add(redirectKey(p.path)))
     posts.forEach(p => valid.add(`/blog/${p.slug}`))
     redirects.forEach(r => valid.add(r.fromPath))
@@ -159,7 +160,8 @@ export async function siteHealth(site: Site) {
 
     // Privacy policy (UK GDPR) when the site collects anything
     const collects = (forms[0]?.n ?? 0) > 0 || !!integrations.ga4 || !!integrations.metaPixel
-    const hasPrivacy = pages.some(p => p.status === 'published' && /privacy/i.test(`${p.path} ${p.title}`))
+    // Slate writes one for every site unless the owner switched it off
+    const hasPrivacy = autoPrivacy(site) || pages.some(p => p.status === 'published' && /privacy/i.test(`${p.path} ${p.title}`))
     add({ key: 'privacy', ok: !collects || hasPrivacy, level: 'medium', title: 'Add a privacy policy', okTitle: hasPrivacy ? 'Has a privacy policy' : 'No privacy policy needed yet', detail: 'Your site collects details through forms or analytics, so UK law expects a page explaining what you keep and why.', to: '/pages', fixLabel: 'Add a page' })
 
     // Forms waiting

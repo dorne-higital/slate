@@ -19,6 +19,25 @@ useHead({ title: 'Pages · Slate' })
 type Filter = 'all' | 'published' | 'changed' | 'draft'
 const filter = ref<Filter>('all')
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
+const canAdmin = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
+
+// The privacy policy Slate writes for the site (until they make their own page at /privacy)
+const { data: privacy, refresh: refreshPrivacy } = useLazyFetch<{ mode: 'own' | 'auto' | 'off', pageId: string | null, url: string }>(`/api/sites/${siteId}/privacy`, { server: false })
+const privacyBusy = ref(false)
+const privacyError = ref('')
+async function privacyAction(action: 'own' | 'off' | 'on') {
+    privacyBusy.value = true
+    privacyError.value = ''
+    try {
+        const r = await $fetch<{ pageId?: string }>(`/api/sites/${siteId}/privacy`, { method: 'POST', body: { action } })
+        if (r.pageId) return navigateTo(`/sites/${siteId}/pages/${r.pageId}`)
+        await refreshPrivacy()
+    } catch (e) {
+        privacyError.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t change the privacy policy. Check your connection and try again.'
+    } finally {
+        privacyBusy.value = false
+    }
+}
 
 const counts = computed(() => {
     const list = pages.value ?? []
@@ -286,6 +305,26 @@ async function onDrop() {
             <TablePager :table="paged" noun="pages" />
         </section>
 
+        <section v-if="privacy && privacy.mode !== 'own'" class="panel sys" aria-labelledby="pp-h">
+            <ul class="sys-list first">
+                <li>
+                    <span class="lock" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" /></svg></span>
+                    <span class="sys-text">
+                        <b id="pp-h">Privacy policy</b>
+                        <span v-if="privacy.mode === 'auto'" class="muted">Written by Slate from your business details, forms and integrations, and kept up to date as they change. Linked at the bottom of every page.</span>
+                        <span v-else class="muted">Switched off. UK law expects one if your site collects details through forms or analytics.</span>
+                        <span v-if="privacyError" class="err" role="alert">{{ privacyError }}</span>
+                    </span>
+                    <template v-if="privacy.mode === 'auto'">
+                        <a class="btn btn-ghost btn-sm" :href="privacy.url" target="_blank" rel="noopener">View</a>
+                        <button v-if="canEdit" class="btn btn-ghost btn-sm" type="button" :disabled="privacyBusy" @click="privacyAction('own')">Make it my own</button>
+                        <button v-if="canAdmin" class="btn btn-plain btn-sm" type="button" :disabled="privacyBusy" @click="privacyAction('off')">Turn off</button>
+                    </template>
+                    <button v-else-if="canAdmin" class="btn btn-ghost btn-sm" type="button" :disabled="privacyBusy" @click="privacyAction('on')">Turn on</button>
+                </li>
+            </ul>
+        </section>
+
         <section v-if="systemRows.length" class="panel sys" aria-labelledby="sys-h">
             <div class="sys-head">
                 <h2 id="sys-h">System pages</h2>
@@ -315,6 +354,8 @@ h2 { font-size: 18px; margin: 0; }
 .sys { display: flex; flex-direction: column; }
 .sys-head { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px 12px; }
 .sys-list { list-style: none; margin: 0; padding: 0; }
+.sys-list.first li { border-top: 0; }
+.sys .err { color: var(--danger, #b42318); font-size: 13px; }
 .sys-list li { align-items: center; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 14px 20px; }
 .lock { align-items: center; background: var(--mist); border-radius: 8px; color: var(--text-muted); display: flex; height: 30px; justify-content: center; width: 30px; }
 .sys-text { display: flex; flex: 1 1 260px; flex-direction: column; gap: 2px; }
