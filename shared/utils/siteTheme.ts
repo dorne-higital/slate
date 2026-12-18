@@ -82,6 +82,8 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     headerCurrent: 'none',
     headerButton: 'main',
     mobileMenu: 'plain',
+    mobileMenuSize: 'medium',
+    mobileSubmenus: 'next',
     closing: false,
     projectHeader: 'classic',
     projectMore: false,
@@ -174,6 +176,8 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('headerCurrent', ['none', 'marker'])
     pick('headerButton', ['main', 'dark'])
     pick('mobileMenu', ['plain', 'tinted'])
+    pick('mobileMenuSize', ['small', 'medium', 'large'])
+    pick('mobileSubmenus', ['next', 'open'])
     pick('headerStripDotColour', ['auto', 'primary', 'accent', 'page'])
     pick('projectHeader', ['classic', 'strip'])
     if (typeof t.projectAskLabel === 'string') out.projectAskLabel = t.projectAskLabel.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 60)

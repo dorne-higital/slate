@@ -12,7 +12,7 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
 const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
@@ -136,10 +136,21 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                     </div>
                     <fieldset class="field modes">
                         <legend class="lb">Menu on phones</legend>
-                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="plain" :disabled="!canEdit"> Plain: big links on the header colour</label>
+                        <label class="check"><input v-model="layout.mobileMenu" type="radio" value="plain" :disabled="!canEdit"> Plain: links on the header colour</label>
                         <label class="check"><input v-model="layout.mobileMenu" type="radio" value="tinted" :disabled="!canEdit"> Coloured blocks: each link a block in one of your tints, on a dark panel</label>
                     </fieldset>
                     <p v-if="layout.mobileMenu === 'tinted' && !full.tints.length" class="help">Add tints in <NuxtLink :to="`/sites/${siteId}/theme`">Theme › Colours</NuxtLink>. Until then the blocks use your Soft colour.</p>
+                    <fieldset class="field modes">
+                        <legend class="lb">Phone menu text size</legend>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="small" :disabled="!canEdit"> Small</label>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="medium" :disabled="!canEdit"> Medium</label>
+                        <label class="check"><input v-model="layout.mobileMenuSize" type="radio" value="large" :disabled="!canEdit"> Large</label>
+                    </fieldset>
+                    <fieldset class="field modes">
+                        <legend class="lb">Sub-pages in the phone menu</legend>
+                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="next" :disabled="!canEdit"> Next level: an arrow beside the parent opens its sub-pages, with a Back button</label>
+                        <label class="check"><input v-model="layout.mobileSubmenus" type="radio" value="open" :disabled="!canEdit"> Listed: sub-pages shown under their parent</label>
+                    </fieldset>
                 </section>
 
                 <section class="panel box" aria-labelledby="st-h">

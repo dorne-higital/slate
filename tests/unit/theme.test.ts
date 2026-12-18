@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buttonColours, cleanTheme, contrastRatio, inkOn, primaryTextColour, readableOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
+import { buttonColours, cleanTheme, DEFAULT_THEME, contrastRatio, inkOn, primaryTextColour, readableOn, themeFontsHref, themeFontStack } from '../../shared/utils/siteTheme'
 import { siteThemeVars } from '../../app/utils/siteThemeVars'
 import { findGoogleFont, fontCss, googleFonts } from '../../shared/utils/fontCatalogue'
 import type { SiteTheme } from '../../shared/types'
@@ -210,5 +210,11 @@ describe('Tea Break site frame options', () => {
         expect(cleanTheme({ headerCurrent: 'marker', headerButton: 'dark', mobileMenu: 'tinted', closing: true })).toMatchObject({ headerCurrent: 'marker', headerButton: 'dark', mobileMenu: 'tinted', closing: true })
         const bad = cleanTheme({ headerCurrent: 'glow', headerButton: 'pink', mobileMenu: 'fancy', closing: 'on' })
         for (const k of ['headerCurrent', 'headerButton', 'mobileMenu', 'closing']) expect(bad).not.toHaveProperty(k)
+        // Phone menu text size and how sub-pages show (old sites: medium, next level)
+        expect(cleanTheme({ mobileMenuSize: 'large', mobileSubmenus: 'open' })).toMatchObject({ mobileMenuSize: 'large', mobileSubmenus: 'open' })
+        const junk = cleanTheme({ mobileMenuSize: 'huge', mobileSubmenus: 'sideways' })
+        expect(junk).not.toHaveProperty('mobileMenuSize')
+        expect(junk).not.toHaveProperty('mobileSubmenus')
+        expect(DEFAULT_THEME).toMatchObject({ mobileMenuSize: 'medium', mobileSubmenus: 'next' })
     })
 })

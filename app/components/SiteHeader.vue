@@ -11,6 +11,15 @@ const buttons = computed(() => tree.value.filter(i => i.button))
 // No links, buttons or social icons: just the logo, with no empty menu (or menu button) beside it
 const hasMenu = computed(() => tree.value.length > 0 || !!t.value.headerSocials)
 const open = ref(false)
+// Phone menu › Next level: the parent whose sub-pages are showing (null: the main list)
+const sub = ref<string | null>(null)
+const subItem = computed(() => links.value.find(i => i.id === sub.value) ?? null)
+const nextLevel = computed(() => t.value.mobileSubmenus !== 'open')
+// A parent that's a real page or section (not just "#") gets a "View all" link at the top of its next level
+const hasPage = (url: string) => !!url && url !== '#'
+watch(open, (v) => {
+    if (!v) sub.value = null
+})
 const toggle = ref<HTMLButtonElement | null>(null)
 const isInternal = (url: string) => url.startsWith('/')
 const t = computed(() => ({ ...DEFAULT_THEME, ...props.theme }))
@@ -72,7 +81,7 @@ onBeforeUnmount(() => {
 
 <template>
     <header class="sh" :class="[`style-${t.headerStyle}`, {
-        'cur-marker': t.headerCurrent === 'marker', 'hb-dark': t.headerButton === 'dark', 'mm-tinted': t.mobileMenu === 'tinted', 'has-strip': strip, 'ink-line': t.cardStyle === 'outlined', pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
+        'cur-marker': t.headerCurrent === 'marker', 'hb-dark': t.headerButton === 'dark', 'mm-tinted': t.mobileMenu === 'tinted', [`mm-${t.mobileMenuSize}`]: true, 'mm-next': nextLevel, 'in-sub': !!subItem, 'has-strip': strip, 'ink-line': t.cardStyle === 'outlined', pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
         <div v-if="strip" class="sh-strip">
             <div class="sh-strip-in">
                 <span v-if="t.headerStripLeft" class="sh-strip-l">{{ t.headerStripLeft }}</span>
@@ -84,6 +93,7 @@ onBeforeUnmount(() => {
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
                 <template v-else>{{ name }}</template>
             </component>
+            <span v-if="preview && compact && hasMenu" class="sh-toggle shown" aria-hidden="true"><span class="bars"><i /><i /><i /></span></span>
             <button v-if="!preview && !compact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
                 <span class="bars" aria-hidden="true"><i /><i /><i /></span>
             </button>
@@ -92,6 +102,9 @@ onBeforeUnmount(() => {
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
                     <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button, 'is-current': isCurrent(item.url) }" :aria-current="isCurrent(item.url) ? 'page' : undefined" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>
                     <a v-else :href="item.url" class="sh-link" :class="{ btn: item.button }" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
+                    <button v-if="item.children.length && nextLevel && !preview" type="button" class="sh-more" :aria-label="`${item.label}: show its pages`" @click="sub = item.id">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </button>
                     <div v-if="item.children.length" class="sh-sub">
                         <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>
                         <div class="sh-sub-links">
@@ -102,6 +115,22 @@ onBeforeUnmount(() => {
                             </template>
                         </div>
                     </div>
+                </div>
+                <!-- Phone menu › Next level: one parent's sub-pages, with Back and (if the parent is a page) View all -->
+                <div v-if="subItem" class="sh-level2">
+                    <button type="button" class="sh-back" @click="sub = null">
+                        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        Back
+                    </button>
+                    <span class="sh-level2-title">{{ subItem.label }}</span>
+                    <template v-if="hasPage(subItem.url)">
+                        <NuxtLink v-if="isInternal(subItem.url)" :to="subItem.url" class="sh-sublink sh-all" @click="open = false">View all</NuxtLink>
+                        <a v-else :href="subItem.url" class="sh-sublink sh-all" :target="subItem.newTab ? '_blank' : undefined" @click="open = false">View all</a>
+                    </template>
+                    <template v-for="child in subItem.children" :key="child.id">
+                        <NuxtLink v-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
+                        <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
+                    </template>
                 </div>
                 <div v-if="buttons.length || t.headerSocials" class="sh-end">
                     <div v-for="item in buttons" :key="item.id" class="sh-item">
@@ -176,6 +205,8 @@ onBeforeUnmount(() => {
 
 /* Menu button for phones: three lines in a soft round button, turning into a cross when the menu is open */
 .sh-toggle { align-items: center; background: color-mix(in srgb, currentcolor 8%, transparent); border: 0; border-radius: 50%; color: inherit; cursor: pointer; display: none; height: 44px; justify-content: center; padding: 0; width: 44px; }
+.sh-toggle.shown { display: inline-flex; }
+.sh-more, .sh-level2 { display: none; }
 .sh-toggle:focus-visible { outline: 2px solid currentcolor; outline-offset: 2px; }
 .bars { display: block; height: 14px; position: relative; width: 20px; }
 .bars i { background: currentcolor; border-radius: 2px; height: 2px; left: 0; position: absolute; transition: transform .22s ease, opacity .15s ease, top .22s ease; width: 100%; }
@@ -230,13 +261,32 @@ onBeforeUnmount(() => {
     }
     .sh-nav.open { opacity: 1; transform: none; transition: opacity .2s ease, transform .2s ease; visibility: visible; }
     .sh-item { border-bottom: 1px solid color-mix(in srgb, currentcolor 10%, transparent); }
-    .sh-link, .pill .sh-link { border-radius: 0; display: block; font-family: var(--site-heading-font); font-size: 26px; font-weight: 600; padding: 16px 0; }
+    /* Layout › Phone menu text size */
+    .sh { --mm-link: 21px; --mm-sub: 17px; }
+    .mm-small { --mm-link: 18px; --mm-sub: 16px; }
+    .mm-large { --mm-link: 26px; --mm-sub: 18px; }
+    .sh-link, .pill .sh-link { border-radius: 0; display: block; font-family: var(--site-heading-font); font-size: var(--mm-link); font-weight: 600; padding: 14px 0; }
     .pill .sh-link:not(.btn):hover, .pill .sh-link.router-link-exact-active:not(.btn) { background: none; }
     .sh-link.router-link-exact-active, .sh-link:hover { text-decoration: underline; text-decoration-color: var(--site-accent, currentcolor); text-decoration-thickness: 3px; text-underline-offset: 8px; }
     .drop > .sh-link::after { content: none; }
     .sh-sub, .style-mega .sh-sub { background: transparent; box-shadow: none; color: inherit; display: flex; left: auto; padding: 0 0 14px; position: static; right: auto; }
     .style-mega .sh-sub-links { display: flex; }
-    .sh-sublink { color: inherit; font-size: 18px; padding: 8px 0 8px 16px; }
+    .sh-sublink { color: inherit; font-size: var(--mm-sub); padding: 8px 0 8px 16px; }
+    /* Layout › Sub-pages › Next level: an arrow beside the parent; its sub-pages replace the list, with Back */
+    .mm-next .sh-item.drop { align-items: center; display: flex; flex-wrap: wrap; }
+    .mm-next .sh-item.drop > .sh-link { flex: 1; }
+    .mm-next .sh-sub { display: none; }
+    .sh-more { align-items: center; background: color-mix(in srgb, currentcolor 8%, transparent); border: 0; border-radius: 50%; color: inherit; cursor: pointer; display: inline-flex; flex: none; height: 40px; justify-content: center; padding: 0; width: 40px; }
+    .sh-more:focus-visible, .sh-back:focus-visible { outline: 2px solid currentcolor; outline-offset: 2px; }
+    .in-sub .sh-nav > :not(.sh-level2) { display: none; }
+    .sh-level2 { display: flex; flex-direction: column; }
+    .sh-back { align-items: center; align-self: flex-start; background: none; border: 0; color: inherit; cursor: pointer; display: inline-flex; font: inherit; font-size: 15px; font-weight: 600; gap: 4px; margin: 0 0 12px -4px; opacity: .75; padding: 8px 4px; }
+    .sh-level2-title { border-bottom: 1px solid color-mix(in srgb, currentcolor 10%, transparent); font-size: 13px; font-weight: 700; letter-spacing: .06em; opacity: .7; padding: 0 0 10px; text-transform: uppercase; }
+    .sh-level2 .sh-sublink { border-bottom: 1px solid color-mix(in srgb, currentcolor 10%, transparent); border-radius: 0; font-family: var(--site-heading-font); font-size: var(--mm-link); font-weight: 600; padding: 14px 0; }
+    .sh-level2 .sh-all { font-weight: 700; }
+    .mm-tinted .sh-level2 { color: var(--site-on-dark); }
+    .mm-tinted .sh-nav > .sh-item.drop > .sh-link:not(.btn) { border-radius: 16px; }
+    .mm-tinted .sh-more { background: color-mix(in srgb, var(--site-on-dark) 14%, transparent); color: var(--site-on-dark); margin-left: 8px; }
     .sh-sublink:hover { background: none; text-decoration: underline; }
     .sh-mega-title { display: none; }
     .sh-end { align-items: stretch; display: flex; flex-direction: column; gap: 18px; margin-top: auto; padding-top: 32px; }
