@@ -162,6 +162,44 @@ async function createPage() {
     }
 }
 
+// ── Row actions: duplicate (asks for a new title first) and delete (asks first) ──
+const dialog = ref<{ kind: 'duplicate' | 'delete', page: PageListItem } | null>(null)
+const dupTitle = ref('')
+const dupParent = ref<string | null>(null)
+const dialogBusy = ref(false)
+const dialogError = ref('')
+function openDialog(kind: 'duplicate' | 'delete', page: PageListItem) {
+    dialog.value = { kind, page }
+    dialogError.value = ''
+    if (kind === 'duplicate') {
+        dupTitle.value = `${page.title} copy`
+        dupParent.value = page.path === '/' ? null : page.parentId
+        nextTick(() => (document.getElementById('dup-title') as HTMLInputElement | null)?.select())
+    } else {
+        nextTick(() => document.getElementById('del-keep')?.focus())
+    }
+}
+async function runDialog() {
+    const d = dialog.value
+    if (!d) return
+    dialogBusy.value = true
+    dialogError.value = ''
+    try {
+        if (d.kind === 'duplicate') {
+            const page = await $fetch<{ id: string }>(`/api/sites/${siteId}/pages/${d.page.id}/duplicate`, { method: 'POST', body: { title: dupTitle.value, parentId: dupParent.value } })
+            await navigateTo(`/sites/${siteId}/pages/${page.id}`)
+        } else {
+            await $fetch(`/api/sites/${siteId}/pages/${d.page.id}`, { method: 'DELETE' })
+            allRows.value = (allRows.value ?? []).filter(p => p.id !== d.page.id)
+            dialog.value = null
+        }
+    } catch (err) {
+        dialogError.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? `Couldn’t ${d.kind} the page. Check your connection and try again.`
+    } finally {
+        dialogBusy.value = false
+    }
+}
+
 // ── Drag to reorder among siblings (same parent). Not while filtering. ──
 const canReorder = computed(() => !searching.value && canEdit.value && paged.pageCount === 1)
 const dragId = ref<string | null>(null)
@@ -296,7 +334,12 @@ async function onDrop() {
                         <td class="muted">{{ formatWhen(r.page.updatedAt) }}</td>
                         <td class="muted">{{ r.page.updatedByName?.split(' ')[0] ?? '' }}</td>
                         <td class="end">
-                            <button v-if="canEdit && r.page.path !== '/' && r.page.kind !== 'project'" class="btn btn-plain btn-sm add-child" type="button" :aria-label="`Add a page under ${r.page.title}`" @click="startAdd(r.page.id)">+ Page inside</button>
+                            <span v-if="canEdit" class="acts">
+                                <NuxtLink class="act" :to="`/sites/${siteId}/pages/${r.page.id}`" :aria-label="`Edit ${r.page.title}`" data-tip="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg></NuxtLink>
+                                <button v-if="r.page.path !== '/' && r.page.kind !== 'project'" class="act" type="button" :aria-label="`Add a page under ${r.page.title}`" data-tip="Add a page inside" @click="startAdd(r.page.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+                                <button v-if="r.page.kind === 'page'" class="act" type="button" :aria-label="`Duplicate ${r.page.title}`" data-tip="Duplicate" @click="openDialog('duplicate', r.page)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg></button>
+                                <button v-if="r.page.path !== '/'" class="act danger" type="button" :aria-label="`Delete ${r.page.title}`" data-tip="Delete" @click="openDialog('delete', r.page)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
+                            </span>
                         </td>
                     </tr>
                     <tr v-if="!rows.length"><td colspan="5" class="muted">No pages match.</td></tr>
@@ -304,6 +347,33 @@ async function onDrop() {
             </table>
             <TablePager :table="paged" noun="pages" />
         </section>
+
+        <div v-if="dialog" class="dlg-back" @click.self="dialog = null" @keydown.esc="dialog = null">
+            <form class="panel dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h" @submit.prevent="runDialog">
+                <template v-if="dialog.kind === 'duplicate'">
+                    <h2 id="dlg-h">Duplicate “{{ dialog.page.title }}”</h2>
+                    <p class="muted">The copy starts as a draft with the same content, so visitors won’t see it until you publish.</p>
+                    <div class="field"><label for="dup-title">New page title</label><input id="dup-title" v-model="dupTitle" class="inp" type="text" maxlength="120" required></div>
+                    <div class="field">
+                        <label for="dup-parent">Put it under</label>
+                        <select id="dup-parent" v-model="dupParent" class="inp">
+                            <option :value="null">Nothing (a main page)</option>
+                            <option v-for="o in parentOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
+                        </select>
+                    </div>
+                </template>
+                <template v-else>
+                    <h2 id="dlg-h">Delete “{{ dialog.page.title }}”?</h2>
+                    <p class="muted">It goes from your site straight away, and this can’t be undone. Links to {{ dialog.page.path }} will show “Page not found” unless you add a redirect.</p>
+                </template>
+                <p v-if="dialogError" class="error-box" role="alert">{{ dialogError }}</p>
+                <div class="row">
+                    <button v-if="dialog.kind === 'duplicate'" class="btn btn-dark" type="submit" :disabled="dialogBusy">{{ dialogBusy ? 'Duplicating…' : 'Duplicate and open' }}</button>
+                    <button v-else class="btn del-btn" type="submit" :disabled="dialogBusy">{{ dialogBusy ? 'Deleting…' : 'Delete page' }}</button>
+                    <button id="del-keep" class="btn btn-plain" type="button" @click="dialog = null">{{ dialog.kind === 'delete' ? 'Keep it' : 'Cancel' }}</button>
+                </div>
+            </form>
+        </div>
 
         <section v-if="privacy && privacy.mode !== 'own'" class="panel sys" aria-labelledby="pp-h">
             <ul class="sys-list first">
@@ -394,10 +464,20 @@ tr.child td:first-child { background: linear-gradient(90deg, #fafbfc, transparen
 .handle { color: var(--text-muted); cursor: grab; font-size: 16px; line-height: 1; user-select: none; }
 .handle:active { cursor: grabbing; }
 .end { text-align: right; white-space: nowrap; }
-.add-child { color: var(--text-muted); font-size: 13px; opacity: 0; }
-tr:hover .add-child, .add-child:focus-visible { opacity: 1; }
+.acts { display: inline-flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+tr:hover .acts, .acts:focus-within { opacity: 1; }
+.act { align-items: center; background: none; border: 0; border-radius: var(--radius); color: var(--text-muted); cursor: pointer; display: inline-flex; height: 32px; justify-content: center; padding: 0; position: relative; width: 32px; }
+.act:hover, .act:focus-visible { background: var(--mist); color: var(--quarry); }
+.act.danger:hover, .act.danger:focus-visible { background: #fdecea; color: var(--danger); }
+.act:hover::after, .act:focus-visible::after { background: var(--quarry); border-radius: 6px; bottom: calc(100% + 6px); color: #fff; content: attr(data-tip); font-size: 12px; font-weight: 600; padding: 4px 8px; pointer-events: none; position: absolute; right: 0; white-space: nowrap; z-index: 5; }
+.dlg-back { align-items: center; background: rgb(20 24 33 / 45%); display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 60; }
+.dlg { display: flex; flex-direction: column; gap: 14px; max-width: 460px; padding: 22px; width: 100%; }
+.dlg p { margin: 0; }
+.del-btn { background: var(--danger); color: var(--white); }
+.del-btn:hover { filter: brightness(.92); }
+.dlg .inp { font-size: 15px; height: 42px; }
 tr.dragging td { opacity: .45; }
 tr.drop-before td { box-shadow: inset 0 3px 0 var(--quarry); }
 tr.drop-after td { box-shadow: inset 0 -3px 0 var(--quarry); }
-@media (hover: none) { .add-child { opacity: 1; } }
+@media (hover: none) { .acts { opacity: 1; } }
 </style>
