@@ -37,11 +37,13 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
                 }))).filter(a => !!a)
             : []
         const fileNote = files.length ? (attachments.length === files.length ? ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.` : ' Open it in Slate to see their files.') : ''
+        // Settings › General › Form emails: from the person (or "{site} via Slate"), with the owner's subject
+        const { fromName, subject } = formEmailParts(site.formEmail, site.name, form, data)
         await sendEmail({
             to,
-            fromName: `${site.name} via Slate`,
+            fromName,
             replyTo: visitorEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitorEmail) ? visitorEmail : undefined,
-            subject: `New reply to ${form.name}`,
+            subject,
             text: `Someone sent your ${form.name} form${page ? ` on ${page}` : ''}.${fileNote}${visitorEmail ? ' Reply to this email to answer them.' : ''}`,
             rows: Object.entries(data),
             attachments,

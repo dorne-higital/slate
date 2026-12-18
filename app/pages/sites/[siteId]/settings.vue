@@ -14,7 +14,9 @@ const { data: site, refresh: refreshSite } = await useAsyncData(`site-${siteId}`
 useHead({ title: 'Settings · Slate' })
 
 // ── General ──
-const general = reactive({ name: site.value?.name ?? '', replyEmail: site.value?.replyEmail ?? '' })
+const general = reactive({ name: site.value?.name ?? '', replyEmail: site.value?.replyEmail ?? '', formEmail: cleanFormEmail(site.value?.formEmail) })
+// What the form email will look like, with a made-up reply
+const formEmailExample = computed(() => formEmailParts(general.formEmail, general.name || 'Your site', { name: 'Get in touch', fields: [{ label: 'Your name', kind: 'text' }] }, { 'Your name': 'Jane Smith' }))
 const generalState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 const generalError = ref('')
 async function saveGeneral() {
@@ -148,6 +150,23 @@ async function deleteSite() {
                         <span class="help">Leave empty to use the site owner’s email.</span>
                     </div>
                 </div>
+                <fieldset class="field fe">
+                    <legend class="lbl">Form emails</legend>
+                    <span class="help">How the email about each new form reply looks in your inbox. It’s sent by Slate, and Reply goes to the person who filled it in.</span>
+                    <div class="fe-from">
+                        <span class="lbl-sm">Shows as from</span>
+                        <label class="check"><input v-model="general.formEmail.from" type="radio" value="person" :disabled="!isAdmin"> The person who filled it in</label>
+                        <label class="check"><input v-model="general.formEmail.from" type="radio" value="site" :disabled="!isAdmin"> {{ general.name || 'Your site' }} via Slate</label>
+                    </div>
+                    <label class="lbl-sm" for="fe-subject">Subject</label>
+                    <input id="fe-subject" v-model="general.formEmail.subject" class="inp" type="text" :maxlength="FORM_EMAIL_SUBJECT_MAX" :placeholder="DEFAULT_FORM_EMAIL.subject" :disabled="!isAdmin">
+                    <span class="help">Write <b>{name}</b> for their name and <b>{form}</b> for the form’s name.</span>
+                    <div class="fe-example" aria-live="polite">
+                        <span class="muted">In your inbox:</span>
+                        <b>{{ formEmailExample.fromName }}</b>
+                        <span>{{ formEmailExample.subject }}</span>
+                    </div>
+                </fieldset>
                 <div class="field">
                     <span class="lbl">Free address</span>
                     <span class="mono">{{ site?.freeAddress }}</span>
@@ -387,4 +406,9 @@ h2 { font-size: 17px; margin: 0; }
 @media (max-width: 560px) {
     .pair, .soc-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.fe { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.fe-from { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
+.lbl-sm { font-size: 13px; font-weight: 700; }
+.fe .check { align-items: center; display: flex; font-size: 14px; font-weight: 400; gap: 8px; }
+.fe-example { background: var(--mist); border-radius: var(--radius); display: flex; flex-direction: column; font-size: 14px; gap: 2px; padding: 10px 14px; }
 </style>

@@ -8,6 +8,7 @@ import type { DomainOrderStatus } from '../shared/utils/domainPrices'
 import type { FormField } from '../shared/utils/forms'
 import type { FoodSection } from '../shared/utils/foodMenus'
 import type { BusinessDetails } from '../shared/utils/businessDetails'
+import type { FormEmailSettings } from '../shared/utils/formEmail'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
 
@@ -78,6 +79,8 @@ export const sites = pgTable('sites', {
     billingUserId: text('billing_user_id').references(() => user.id, { onDelete: 'set null' }),
     // Where form reply notifications go (used once email sending is set up)
     replyEmail: text('reply_email'),
+    // Settings › General › Form emails: who the email shows as from, and its subject (shared/utils/formEmail)
+    formEmail: jsonb('form_email').$type<FormEmailSettings>(),
     // Visitors see a holding page; everything stays saved
     offline: boolean('offline').notNull().default(false),
     // Optional CMS sections tucked away for this site (SectionKey: blog, projects, forms, food). The owner can show them again

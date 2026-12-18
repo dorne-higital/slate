@@ -281,6 +281,13 @@
       "when": 1797523424080,
       "tag": "0039_modern_virginia_dare",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797600935320,
+      "tag": "0040_true_gorilla_man",
+      "breakpoints": true
     }
   ]
 }
