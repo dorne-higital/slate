@@ -104,7 +104,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                             <span class="muted">{{ h.desc }}</span>
                         </button>
                     </div>
-                    <p v-if="layout.headerStyle === 'mega'" class="help">Nest links under a header link in <NuxtLink :to="`/sites/${siteId}/menus`">Menus</NuxtLink> to fill its panel.</p>
+                    <p v-if="layout.headerStyle === 'mega'" class="help">Nest links under a header link in <NuxtLink :to="`/sites/${siteId}/menus`">Menus</NuxtLink> to fill its panel. Pick that header link there to add a feature: a picture and a highlighted link on the right of the panel.</p>
                 </section>
 
                 <section class="panel box" aria-labelledby="hc-h">

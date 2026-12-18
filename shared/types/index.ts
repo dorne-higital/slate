@@ -246,6 +246,20 @@ export interface MenuItem {
     depth: 0 | 1
     button?: boolean
     newTab?: boolean
+    /** Header, top-level links only: a card on the right of the dropdown when the header style is Mega */
+    feature?: MenuFeature
+}
+
+/** A picture and a highlighted link in a megamenu dropdown (a new page, an offer, the latest work) */
+export interface MenuFeature {
+    /** Media library or https image address */
+    image: string
+    imageAlt: string
+    title: string
+    text: string
+    /** Button words, like "See bathrooms" */
+    label: string
+    url: string
 }
 
 export interface SiteSummary {

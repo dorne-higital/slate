@@ -22,6 +22,8 @@ watch(open, (v) => {
 })
 const toggle = ref<HTMLButtonElement | null>(null)
 const isInternal = (url: string) => url.startsWith('/')
+// Menus › Feature in the dropdown: a card beside the links, for the Mega header style only
+const featureOf = (item: MenuItem) => t.value.headerStyle === 'mega' && item.feature && (item.feature.title || item.feature.image) ? item.feature : null
 const t = computed(() => ({ ...DEFAULT_THEME, ...props.theme }))
 // See-through over the first section until you scroll (then the normal header colour, if it stays at the top)
 const overlay = computed(() => t.value.headerMode === 'overlay')
@@ -105,15 +107,23 @@ onBeforeUnmount(() => {
                     <button v-if="item.children.length && nextLevel" type="button" class="sh-more" :aria-label="`${item.label}: show its pages`" @click="sub = item.id">
                         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
-                    <div v-if="item.children.length" class="sh-sub">
-                        <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>
-                        <div class="sh-sub-links">
-                            <template v-for="child in item.children" :key="child.id">
-                                <span v-if="preview" class="sh-sublink">{{ child.label }}</span>
-                                <NuxtLink v-else-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
-                                <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
+                    <div v-if="item.children.length" class="sh-sub" :class="{ 'has-feature': !!featureOf(item) }">
+                        <div class="sh-mega-main">
+                            <span v-if="t.headerStyle === 'mega'" class="sh-mega-title">{{ item.label }}</span>
+                            <div class="sh-sub-links">
+                                <template v-for="child in item.children" :key="child.id">
+                                    <span v-if="preview" class="sh-sublink">{{ child.label }}</span>
+                                    <NuxtLink v-else-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
+                                    <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
+                                </template>
+                            </div>
+                            <template v-if="featureOf(item) && hasPage(item.url)">
+                                <span v-if="preview" class="sh-mega-all">View all {{ item.label.toLowerCase() }} →</span>
+                                <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-mega-all" @click="open = false">View all {{ item.label.toLowerCase() }} <span aria-hidden="true">→</span></NuxtLink>
+                                <a v-else :href="item.url" class="sh-mega-all">View all {{ item.label.toLowerCase() }} <span aria-hidden="true">→</span></a>
                             </template>
                         </div>
+                        <MegaFeature v-if="featureOf(item)" :feature="featureOf(item)!" :preview="preview" @go="open = false" />
                     </div>
                 </div>
                 <!-- Phone menu › Next level: one parent's sub-pages, with Back and (if the parent is a page) View all -->
@@ -133,6 +143,7 @@ onBeforeUnmount(() => {
                         <NuxtLink v-else-if="isInternal(child.url)" :to="child.url" class="sh-sublink" @click="open = false">{{ child.label }}</NuxtLink>
                         <a v-else :href="child.url" class="sh-sublink" :target="child.newTab ? '_blank' : undefined" @click="open = false">{{ child.label }}</a>
                     </template>
+                    <MegaFeature v-if="featureOf(subItem)" :feature="featureOf(subItem)!" :preview="preview" class="sh-level2-feature" @go="open = false" />
                 </div>
                 <div v-if="buttons.length || t.headerSocials" class="sh-end">
                     <div v-for="item in buttons" :key="item.id" class="sh-item">
@@ -246,6 +257,14 @@ onBeforeUnmount(() => {
 }
 .style-mega .sh-mega-title { color: var(--site-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .style-mega .sh-sub-links { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.sh-mega-main { display: flex; flex-direction: column; gap: 12px; }
+/* With a feature card: the links on the left, the card on the right */
+.style-mega .sh-sub.has-feature { align-items: stretch; flex-direction: row; gap: 40px; }
+.style-mega .sh-sub.has-feature .sh-mega-main { flex: 1; min-width: 0; }
+.style-mega .sh-sub.has-feature .sh-sub-links { align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.style-mega .sh-sub.has-feature .sh-sublink { font-size: 17px; font-weight: 600; padding: 10px 12px; }
+.sh-mega-all { color: var(--site-primary); font-size: 14px; font-weight: 700; margin-top: auto; padding: 0 12px; text-decoration: none; }
+.sh-mega-all:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Phones: the menu is a full-screen panel under the header bar. The logo and the button stay where they are,
    links are big at the top, and buttons and social links sit at the bottom. */
@@ -292,6 +311,10 @@ onBeforeUnmount(() => {
     .mm-tinted .sh-more { background: color-mix(in srgb, var(--site-on-dark) 14%, transparent); color: var(--site-on-dark); margin-left: 8px; }
     .sh-sublink:hover { background: none; text-decoration: underline; }
     .sh-mega-title { display: none; }
+    /* Phones: the feature card goes under the links (one-level lists), or at the end of the next level */
+    .style-mega .sh-sub.has-feature { flex-direction: column; gap: 14px; }
+    .sh-level2-feature { margin-top: 20px; }
+    .sh-mega-all { display: none; }
     .sh-end { align-items: stretch; display: flex; flex-direction: column; gap: 18px; margin-top: auto; padding-top: 32px; }
     .sh-end .sh-item { border: 0; }
     .sh-end .sh-link.btn, .pill .sh-end .sh-link.btn { font-family: var(--site-body-font); font-size: 18px; margin: 0; padding: 16px 20px; text-align: center; }

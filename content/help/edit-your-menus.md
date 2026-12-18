@@ -15,6 +15,17 @@ popular: true
 
 ![The Menus screen](shot:menus)
 
+## A picture in a mega menu
+
+With **Layout › Header style** set to **Mega menu**, a dropdown can show a feature on the right: a picture, a heading, a line and a button, for a new page, an offer or your latest work.
+
+1. In **Menus › Header**, pick the link that has the dropdown under it.
+2. Under **Feature in the dropdown**, press **Add a feature**.
+3. Choose a picture, then add a heading and, if you like, a line, button words and where it goes.
+4. Press **Save menu**.
+
+On phones the feature shows under the dropdown's links.
+
 ## Tips
 
 - A button-style “Get a quote” link at the end of your header menu works well for most businesses.

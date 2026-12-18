@@ -50,6 +50,27 @@ const target = computed({
     }
 })
 
+// Feature in the dropdown: for a top-level header link with links under it
+const selectedIndex = computed(() => items.value.findIndex(i => i.id === selectedId.value))
+const hasDropdown = computed(() => slot.value === 'header' && selected.value?.depth === 0 && items.value[selectedIndex.value + 1]?.depth === 1)
+const isMega = computed(() => (site.value?.theme as SiteTheme | undefined)?.headerStyle === 'mega')
+const featureOpen = ref(false)
+watch(selectedId, () => {
+    featureOpen.value = !!selected.value?.feature
+})
+function feature() {
+    if (!selected.value) throw new Error('No link picked')
+    selected.value.feature ??= { image: '', imageAlt: '', title: '', text: '', label: '', url: '' }
+    return selected.value.feature
+}
+function setFeature<K extends keyof MenuFeature>(key: K, value: MenuFeature[K]) {
+    feature()[key] = value
+}
+function removeFeature() {
+    if (selected.value) delete selected.value.feature
+    featureOpen.value = false
+}
+
 function describe(item: MenuItem) {
     const page = pageByPath.value.get(item.url)
     const where = page ? `Page: ${page.title}` : item.url || 'No link yet'
@@ -157,7 +178,33 @@ const themeVars = computed(() => siteThemeVars(site.value?.theme as SiteTheme))
                     </div>
                     <label v-if="slot === 'header'" class="check"><input v-model="selected.button" type="checkbox">Show as a button</label>
                     <label class="check"><input v-model="selected.newTab" type="checkbox">Open in a new tab</label>
-                    <button class="btn btn-danger" type="button" @click="remove(selected.id)">Remove link</button>
+                    <fieldset v-if="hasDropdown" class="feat">
+                        <legend>Feature in the dropdown</legend>
+                        <p class="muted small">A picture and a highlighted link beside this dropdown’s links, like a new page, an offer or your latest work.{{ isMega ? '' : ' It shows when Layout › Header style is Mega.' }}</p>
+                        <template v-if="featureOpen">
+                            <div class="field">
+                                <span class="lbl">Picture</span>
+                                <span class="img-row">
+                                    <img v-if="selected.feature?.image" :src="selected.feature.image" alt="" class="img-thumb">
+                                    <MediaPicker :site-id="siteId" @pick="setFeature('image', $event.url)" />
+                                    <button v-if="selected.feature?.image" class="btn btn-plain btn-sm" type="button" @click="setFeature('image', '')">Remove</button>
+                                </span>
+                            </div>
+                            <div v-if="selected.feature?.image" class="field"><label for="fa">Describe the picture</label><input id="fa" class="inp" type="text" maxlength="200" :value="selected.feature.imageAlt" @input="setFeature('imageAlt', ($event.target as HTMLInputElement).value)"></div>
+                            <div class="field"><label for="ft">Heading</label><input id="ft" class="inp" type="text" maxlength="80" placeholder="e.g. Planning a new bathroom?" :value="selected.feature?.title" @input="setFeature('title', ($event.target as HTMLInputElement).value)"></div>
+                            <div class="field"><label for="fx">A line under it (optional)</label><input id="fx" class="inp" type="text" maxlength="200" :value="selected.feature?.text" @input="setFeature('text', ($event.target as HTMLInputElement).value)"></div>
+                            <div class="field"><label for="fb">Button words (optional)</label><input id="fb" class="inp" type="text" maxlength="40" placeholder="e.g. See bathrooms" :value="selected.feature?.label" @input="setFeature('label', ($event.target as HTMLInputElement).value)"></div>
+                            <div class="field">
+                                <label for="fu">Goes to</label>
+                                <input id="fu" class="inp" type="text" list="fu-pages" placeholder="Pick a page or type an address" :value="selected.feature?.url" @input="setFeature('url', ($event.target as HTMLInputElement).value)">
+                                <datalist id="fu-pages"><option v-for="p in pages" :key="p.id" :value="p.path">{{ p.title }}</option></datalist>
+                            </div>
+                            <span v-if="selected.feature && !selected.feature.title && !selected.feature.image" class="muted small">Add a heading or a picture, or it won’t show.</span>
+                            <button class="btn btn-plain btn-sm rm-feat" type="button" @click="removeFeature">Remove the feature</button>
+                        </template>
+                        <button v-else class="btn btn-ghost btn-sm" type="button" @click="featureOpen = true">Add a feature</button>
+                    </fieldset>
+                                        <button class="btn btn-danger" type="button" @click="remove(selected.id)">Remove link</button>
                 </template>
                 <template v-else>
                     <h2 id="e-h">Edit link</h2>
@@ -210,6 +257,15 @@ h2 { font-size: 18px; margin: 0; }
 .check input { accent-color: var(--quarry); height: 18px; width: 18px; }
 .btn-danger { align-self: flex-start; background: var(--white); box-shadow: inset 0 0 0 1.5px #e3b2ac; color: var(--danger); }
 .btn-danger:hover { box-shadow: inset 0 0 0 1.5px var(--danger); color: var(--danger); }
+.feat { border: 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; margin: 4px 0 0; padding: 16px 0 0; }
+.feat legend { float: left; font-size: 15px; font-weight: 700; padding: 0; width: 100%; }
+.feat > * { clear: both; }
+.small { font-size: 13px; margin: 0; }
+.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.img-row { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.img-thumb { border-radius: 6px; height: 48px; object-fit: cover; width: 72px; }
+.feat .btn { align-self: flex-start; }
+.rm-feat { color: var(--danger); }
 .mini { border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line); margin-top: 8px; overflow: hidden; pointer-events: none; zoom: .8; }
 
 @media (max-width: 1100px) { .two { grid-template-columns: minmax(0, 1fr); } }
