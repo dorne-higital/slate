@@ -217,7 +217,7 @@ if (siteId.value) await loadSite()
                                 </span>
                                 <span>{{ endAsk === 'now' ? 'Their site goes offline straight away, and nothing more is charged.' : `Their site stays online until ${endDay}, then goes offline.` }}</span>
                             </template>
-                            <span v-else>Withdraw the plan waiting for their card? Nothing has been charged, and their site carries on as it is until their trial ends.</span>
+                            <span v-else>Withdraw the plan waiting for their card? Nothing has been charged. {{ cb?.trialEndsAt && new Date(cb.trialEndsAt) > new Date() ? `Their site stays online until ${date(cb.trialEndsAt)}, then pauses unless you set another plan.` : 'Their site stays paused until you set another plan.' }}</span>
                             <span class="row">
                                 <button class="btn btn-sm del" type="button" @click="endPlan">{{ runningPaid || cb?.agreed?.free ? 'End the plan' : 'Withdraw it' }}</button>
                                 <button class="btn btn-plain btn-sm" type="button" @click="endAsk = null">Back</button>

@@ -135,6 +135,17 @@ export async function syncSubscription(sub: Record<string, any>) {
     const before = await db.query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) })
     // A late event about a subscription that already ended (or was replaced) changes nothing
     if (ended && before?.stripeSubscriptionId !== sub.id) return
+    // A new subscription Slate didn't set up (an old checkout page, a second tab, a price since changed) is cancelled
+    // rather than taken on, and admins are told so they can refund anything it took
+    if (!ended && before && sub.id !== before.stripeSubscriptionId) {
+        const live = before.stripeSubscriptionId && before.status && !['canceled', 'incomplete_expired'].includes(before.status)
+        const wrongPrice = before.customPriceId && planItem?.price?.id !== before.customPriceId
+        if (live || wrongPrice || before.freePlan) {
+            await stripe('DELETE', `subscriptions/${sub.id}`).catch(err => console.error('[billing] stray subscription not cancelled', sub.id, err))
+            await alertPlatformAdmins('A payment set-up was stopped', `A new Stripe subscription (${sub.id}) for customer ${customerId} didn't match the plan set in Admin › Billing, so it was cancelled. If Stripe took a payment for it, refund it in Stripe.`).catch(() => {})
+            return
+        }
+    }
     if (before?.freePlan) {
         // A free plan replaced this subscription: only forget the subscription, so a late event can't undo the free plan
         if (ended) await db.update(schema.billingAccounts).set({ stripeSubscriptionId: null, status: null, updatedAt: new Date() }).where(eq(schema.billingAccounts.userId, userId))

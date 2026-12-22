@@ -55,13 +55,13 @@ describe('setting up payments', () => {
         expect(session.line_items.data[0].price.id).toBe(a!.custom_price_id)
     })
 
-    it('charges on the day when the first payment is under 2 days away (Stripe’s minimum for a start date)', async () => {
+    it('takes nothing before the first payment date, even when it is under 2 days away', async () => {
         const c = await newAccount('cbill-soon')
         await setPlan(c, { plan: 'starter', interval: 'month', amount: 1200, firstPaymentAt: dayAhead(1) })
         const r = await c.client.req('POST', `/api/sites/${c.siteId}/billing/checkout`, {})
         expect(r.status, r.text).toBe(200)
         const session = await stripeGet(`checkout/sessions/${/cs_test_[A-Za-z0-9]+/.exec(r.json.url)![0]}`)
-        expect(session.amount_total).toBe(1200)
+        expect(session.amount_total).toBe(0)
     })
 })
 

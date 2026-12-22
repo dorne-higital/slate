@@ -72,11 +72,40 @@ export async function setClientPlan(site: Site, input: PlanInput) {
         await saveAccount(who.user.id, { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400000) })
         account = await loadAccount(who.user.id)
     }
-    const running = account.stripeSubscriptionId && !account.freePlan && accountStatus(account, false) !== 'expired' ? account.stripeSubscriptionId : null
+    const wasFree = account.freePlan
+    const wasExpired = accountStatus(account, false) === 'expired'
+    const running = account.stripeSubscriptionId && !account.freePlan && !wasExpired ? account.stripeSubscriptionId : null
+
+    // Check everything Stripe would refuse (or we shouldn't do) before changing anything
+    const sub = running ? await adminStripe('GET', `subscriptions/${running}`) : null
+    const line = sub ? planLine(sub) : null
+    if (sub && !line) throw createError({ statusCode: 400, statusMessage: 'Their subscription in Stripe has no Slate plan on it. Sort it out in Stripe first.' })
+    if (sub && line && input.amount > 0) {
+        const current = line.price?.recurring?.interval
+        if (current !== input.interval && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'Changing how often they pay starts a new period today. Pick "Straight away".' })
+        // Stripe applies a price's features as soon as it's on the subscription, so new features can't wait
+        if (accountPlan(account) !== input.plan && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'New features apply straight away. Pick "Straight away".' })
+        if (current !== input.interval && (sub.items?.data ?? []).length > 1) throw createError({ statusCode: 400, statusMessage: `They pay ${current}ly with extras on the same bill, so the price must be ${current}ly too.` })
+        if (input.collection === 'card' && sub.collection_method !== 'charge_automatically') {
+            const c = await adminStripe('GET', `customers/${customer}`)
+            if (!sub.default_payment_method && !c.invoice_settings?.default_payment_method) throw createError({ statusCode: 400, statusMessage: NO_CARD })
+        }
+    }
+
+    // A checkout page they opened for the old plan must not start it now
+    await expireOpenCheckouts(customer)
+    // A subscription that's stopped (unpaid, incomplete, paused) or is being replaced by a free plan ends first,
+    // so there's never a second one billing alongside
+    const stopped = account.stripeSubscriptionId && !account.freePlan && (!running || input.amount === 0) ? account.stripeSubscriptionId : null
+    if (stopped) {
+        const ended = await adminStripe('DELETE', `subscriptions/${stopped}`).catch(() => null)
+        if (ended) await syncSubscription(ended)
+        await saveAccount(who.user.id, { stripeSubscriptionId: null })
+        account = await loadAccount(who.user.id)
+    }
     let outcome: 'waiting' | 'started' | 'free' | 'changed'
 
     if (input.amount === 0) {
-        if (running) await adminStripe('DELETE', `subscriptions/${running}`)
         await archivePrice(account.customPriceId)
         await saveAccount(who.user.id, {
             ...NO_AGREED_PLAN, freePlan: true, customPlan: input.plan, customAmount: 0, plan: input.plan, interval: null,
@@ -84,39 +113,32 @@ export async function setClientPlan(site: Site, input: PlanInput) {
         })
         outcome = 'free'
     } else {
-        // Check everything Stripe would refuse (or we shouldn't do) before changing anything
-        const sub = running ? await adminStripe('GET', `subscriptions/${running}`) : null
-        const line = sub ? planLine(sub) : null
-        if (sub && line) {
-            const current = line.price?.recurring?.interval
-            if (current !== input.interval && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'Changing how often they pay starts a new period today. Pick "Straight away".' })
-            if (current !== input.interval && (sub.items?.data ?? []).length > 1) throw createError({ statusCode: 400, statusMessage: `They pay ${current}ly with extras on the same bill, so the price must be ${current}ly too.` })
-            if (input.collection === 'card' && sub.collection_method !== 'charge_automatically') {
-                const c = await adminStripe('GET', `customers/${customer}`)
-                if (!sub.default_payment_method && !c.invoice_settings?.default_payment_method) throw createError({ statusCode: 400, statusMessage: NO_CARD })
-            }
-        }
         const base = await listPrice(input.plan, input.interval)
         const price = await adminStripe('POST', 'prices', {
             product: base.product, unit_amount: input.amount, currency: 'gbp', recurring: { interval: input.interval },
             nickname: `Price for ${who.user.email}`, metadata: { slate_plan: input.plan, slate_special: '1', userId: who.user.id }
         })
-        await archivePrice(account.customPriceId)
-        await saveAccount(who.user.id, {
+        const agreed = {
             freePlan: false, customPriceId: price.id, customPlan: input.plan, customInterval: input.interval, customAmount: input.amount,
             collection: input.collection, daysUntilDue: input.collection === 'invoice' ? input.daysUntilDue : null, firstPaymentAt: input.firstPaymentAt,
             // A free plan that this replaces leaves its features behind until the new plan starts
-            ...(account.freePlan ? { plan: null, cancelAtPeriodEnd: false, currentPeriodEnd: null } : {})
-        })
+            ...(wasFree ? { plan: null, cancelAtPeriodEnd: false, currentPeriodEnd: null } : {})
+        }
+        const oldPrice = account.customPriceId
         if (sub && line) {
-            await adminStripe('POST', `subscription_items/${line.id}`, { price: price.id, proration_behavior: input.when === 'now' ? 'always_invoice' : 'none' })
-            await adminStripe('POST', `subscriptions/${sub.id}`, input.collection === 'invoice'
-                ? { collection_method: 'send_invoice', days_until_due: input.daysUntilDue }
-                : { collection_method: 'charge_automatically' })
-            await syncSubscription(await adminStripe('GET', `subscriptions/${sub.id}`))
+            // One call, so the price and how they pay change together or not at all; saved here only once Stripe agrees
+            const updated = await adminStripe('POST', `subscriptions/${sub.id}`, {
+                items: [{ id: line.id, price: price.id }],
+                proration_behavior: input.when === 'now' ? 'always_invoice' : 'none',
+                collection_method: input.collection === 'invoice' ? 'send_invoice' : 'charge_automatically',
+                days_until_due: input.collection === 'invoice' ? input.daysUntilDue : undefined
+            })
+            await saveAccount(who.user.id, agreed)
+            await syncSubscription(updated)
             await syncExtraSites(who.user.id)
             outcome = 'changed'
         } else if (input.collection === 'invoice') {
+            await saveAccount(who.user.id, agreed)
             const created = await adminStripe('POST', 'subscriptions', {
                 customer, items: [{ price: price.id }], collection_method: 'send_invoice', days_until_due: input.daysUntilDue,
                 trial_end: input.firstPaymentAt ? unix(input.firstPaymentAt) : undefined, metadata: { userId: who.user.id }
@@ -128,15 +150,25 @@ export async function setClientPlan(site: Site, input: PlanInput) {
             await syncSubscription(created)
             outcome = 'started'
         } else {
-            // Their site stays up until the first payment date while they add their card. Coming off a free plan
-            // (their trial long over), they get the usual trial length to do it, so the site doesn't pause at once.
-            const until = input.firstPaymentAt ?? (account.freePlan ? new Date(Date.now() + TRIAL_DAYS * 86400000) : null)
-            if (until && (!account.trialEndsAt || account.trialEndsAt < until)) await saveAccount(who.user.id, { trialEndsAt: until })
+            await saveAccount(who.user.id, agreed)
+            // Their site stays up until the first payment date while they add their card. Coming off a free plan, a
+            // paused account or a site Slate covered, they get the usual trial length, so the site never pauses at once.
+            const needsTime = wasFree || wasExpired || !who.isPayer
+            const until = input.firstPaymentAt ?? (needsTime ? new Date(Date.now() + TRIAL_DAYS * 86400000) : null)
+            const fresh = await loadAccount(who.user.id)
+            if (until && (!fresh.trialEndsAt || fresh.trialEndsAt < until)) await saveAccount(who.user.id, { trialEndsAt: until })
             outcome = 'waiting'
         }
+        if (oldPrice !== price.id) await archivePrice(oldPrice)
     }
     if (input.email) await sendPlanEmail(who.user, site, outcome, input).catch(err => console.error('[billing] plan email failed', err))
     return { user: who.user, outcome }
+}
+
+/** Closes any Stripe Checkout page the customer still has open, so an old plan can't be started from it. */
+async function expireOpenCheckouts(customer: string) {
+    const open = await adminStripe<{ data: { id: string }[] }>('GET', 'checkout/sessions', { customer, status: 'open', limit: 20 }).catch(() => ({ data: [] }))
+    for (const s of open.data) await adminStripe('POST', `checkout/sessions/${s.id}/expire`).catch(() => {})
 }
 
 /** Ends a client's plan: now, or at the end of the period they've paid for (a free plan: in 14 days). */
@@ -152,7 +184,8 @@ export async function endClientPlan(userId: string, when: 'now' | 'period') {
             : await adminStripe('POST', `subscriptions/${account.stripeSubscriptionId}`, { cancel_at_period_end: true })
         await syncSubscription(sub)
     } else if (account.customPriceId) {
-        // A card plan they never started: withdraw it
+        // A card plan they never started: withdraw it, and close any checkout page they have open for it
+        if (account.stripeCustomerId) await expireOpenCheckouts(account.stripeCustomerId)
         await archivePrice(account.customPriceId)
         await saveAccount(userId, NO_AGREED_PLAN)
     } else {
