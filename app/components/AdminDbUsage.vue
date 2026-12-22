@@ -13,7 +13,7 @@ const level = computed(() => {
     if (u.total.cost >= budget.value) return 'over'
     return u.projected > budget.value ? 'heading' : ''
 })
-const maxDay = computed(() => Math.max(0.0001, ...(usage.value?.days ?? []).map(d => d.cost)))
+const pct = (used: number, limit: number) => `${Math.min(100, Math.max(used > 0 ? 2 : 0, (used / limit) * 100))}%`
 const loadMessage = computed(() => (loadError.value as { data?: { statusMessage?: string } } | null)?.data?.statusMessage ?? 'Couldn’t reach Neon. Try again in a minute.')
 
 // The limit
@@ -60,14 +60,21 @@ async function reload() {
                 <p v-if="level === 'over'" class="warn">That’s past your {{ money(budget) }} limit. See where it’s going in Neon’s console under Monitoring.</p>
                 <p v-else-if="level === 'heading'" class="warn">At this rate it will pass your {{ money(budget) }} limit this month.</p>
             </div>
-            <ul class="db-nums">
-                <li><b>{{ num(usage.total.computeHours) }}</b> compute hours</li>
-                <li><b>{{ num(usage.total.storageGbMonths, 2) }}</b> GB-months stored</li>
-                <li><b>{{ num(usage.total.transferGb, 2) }}</b> GB sent out</li>
+            <ul class="meters">
+                <li v-if="budget" :class="{ past: usage.total.cost >= budget }">
+                    <span class="m-label"><span>Spent so far</span><span>{{ money(usage.total.cost) }} of {{ money(budget) }}</span></span>
+                    <span class="m-bar"><span :style="{ width: pct(usage.total.cost, budget) }" /></span>
+                </li>
+                <li v-if="budget" :class="{ past: usage.projected > budget }">
+                    <span class="m-label"><span>On track for</span><span>{{ money(usage.projected) }} of {{ money(budget) }}</span></span>
+                    <span class="m-bar"><span :style="{ width: pct(usage.projected, budget) }" /></span>
+                </li>
+                <li :class="{ past: usage.total.transferGb > NEON_FREE_TRANSFER_GB }">
+                    <span class="m-label"><span>Data sent out</span><span>{{ num(usage.total.transferGb, 2) }} of {{ NEON_FREE_TRANSFER_GB }} GB free</span></span>
+                    <span class="m-bar"><span :style="{ width: pct(usage.total.transferGb, NEON_FREE_TRANSFER_GB) }" /></span>
+                </li>
             </ul>
-            <div v-if="usage.days.length" class="db-bars" role="img" :aria-label="`Cost each day this month, up to ${money(maxDay)}`">
-                <span v-for="d in usage.days" :key="d.date" class="db-bar" :style="{ height: `${Math.max(3, (d.cost / maxDay) * 100)}%` }" :title="`${new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${money(d.cost)}, ${num(d.computeHours)} compute hours`" />
-            </div>
+            <p class="db-nums"><b>{{ num(usage.total.computeHours) }}</b> compute hours · <b>{{ num(usage.total.storageGbMonths, 2) }}</b> GB-months stored</p>
             <details v-if="usage.projects.length > 1" class="db-projects">
                 <summary>By project</summary>
                 <ul>
@@ -103,9 +110,14 @@ async function reload() {
 .spend { font-size: 17px; }
 .spend b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .warn { color: var(--danger); font-weight: 600; margin-top: 4px !important; }
-.db-nums { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0; padding: 0; }
-.db-bars { align-items: flex-end; display: flex; gap: 3px; height: 64px; }
-.db-bar { background: var(--quarry); border-radius: 3px 3px 0 0; flex: 1; max-width: 22px; min-width: 3px; }
+.db-nums { color: var(--text-muted); font-size: 14px; }
+.db-nums b { color: var(--quarry); }
+.meters { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.m-label { display: flex; font-size: 14px; gap: 12px; justify-content: space-between; margin-bottom: 4px; }
+.m-label span:last-child { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.m-bar { background: var(--mist); border-radius: 999px; display: block; height: 8px; overflow: hidden; }
+.m-bar span { background: var(--quarry); border-radius: 999px; display: block; height: 100%; }
+.past .m-bar span { background: var(--danger); }
 .db-projects summary { cursor: pointer; font-weight: 600; }
 .db-projects ul { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 8px 0 0; padding: 0; }
 .db-projects li { display: flex; gap: 12px; justify-content: space-between; }
