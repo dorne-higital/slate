@@ -29,9 +29,17 @@ describe('domain guides', () => {
         for (const p of DNS_PROVIDERS) {
             expect(p.steps.filter(s => s.records === 'cname'), p.key).toHaveLength(1)
             expect(p.steps.filter(s => s.records === 'txt'), p.key).toHaveLength(1)
-            expect(p.steps.at(-1)!.text, p.key).toMatch(/https:\/\/www\.\{root\}|www\.\{root\}/)
+            if (!p.keepRoot) expect(p.steps.at(-1)!.text, p.key).toMatch(/https:\/\/www\.\{root\}|www\.\{root\}/)
             if (p.key !== 'other') expect(p.sources.length, p.key).toBeGreaterThan(0)
             for (const s of [...p.steps.map(x => x.text), ...p.notes]) expect(s, p.key).not.toMatch(/!/)
         }
+    })
+    it('points a Hostinger bare domain at Slate (its redirects refuse www of the same domain) and keeps both connected', () => {
+        const h = findDnsProvider('hostinger')
+        expect(h.keepRoot).toBe(true)
+        expect(h.steps.map(s => s.text).join(' ')).toMatch(/name @/)
+        expect(h.steps.map(s => s.text).join(' ')).not.toMatch(/Redirects in hPanel/)
+        expect(finishSteps('connelly.co.uk', true).join(' ')).not.toMatch(/Disconnect/)
+        expect(finishSteps('connelly.co.uk').join(' ')).toMatch(/Disconnect/)
     })
 })

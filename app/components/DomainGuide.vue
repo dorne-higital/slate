@@ -2,7 +2,9 @@
 // Step-by-step instructions for connecting a domain at the company that runs its DNS (GoDaddy, 123-reg…), with the
 // site's own records to copy inside the steps. Opens on the provider worked out from the domain's nameservers.
 // The same steps are the public guides on slatecms.co.uk/guides (shared/utils/dnsGuides.ts).
-const props = defineProps<{ siteId: string, root: string, target: string, cname: { name: string, value: string }[], txt: { name: string, value: string }[] }>()
+const props = defineProps<{ siteId: string, root: string, target: string, cname: GuideRecord[], txt: GuideRecord[] }>()
+// root: the record is for the bare domain, which most providers forward to www instead of pointing at Slate
+interface GuideRecord { name: string, value: string, root?: boolean }
 
 // Starts on the general guide, then moves to the detected provider unless they've already picked one
 const chosen = ref<DnsProviderKey>('other')
@@ -18,8 +20,11 @@ onMounted(async () => {
     }
 })
 const provider = computed(() => findDnsProvider(chosen.value))
+const forProvider = (list: GuideRecord[]) => provider.value.keepRoot ? list : list.filter(r => !r.root)
+const cname = computed(() => forProvider(props.cname))
+const txt = computed(() => forProvider(props.txt))
 // The TXT ownership record is only for a bare domain pointed at Slate; forwarded instead, there's usually none to add
-const steps = computed(() => provider.value.steps.filter(s => s.records !== 'txt' || props.txt.length))
+const steps = computed(() => provider.value.steps.filter(s => s.records !== 'txt' || txt.value.length))
 const fill = (text: string) => fillDnsStep(text, props.root, props.target)
 
 const copied = ref<string | null>(null)
@@ -68,7 +73,7 @@ const uid = useId()
                     </table>
                 </div>
             </li>
-            <li v-for="(t, i) in finishSteps(root)" :key="`finish-${i}`"><p>{{ t }}</p></li>
+            <li v-for="(t, i) in finishSteps(root, provider.keepRoot)" :key="`finish-${i}`"><p>{{ t }}</p></li>
         </ol>
 
         <ul class="notes">
