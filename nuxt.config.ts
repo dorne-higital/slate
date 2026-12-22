@@ -88,8 +88,9 @@ export default defineNuxtConfig({
     nitro: {
         experimental: { tasks: true },
         scheduledTasks: { '0 3 * * *': ['purge:deleted-sites'], '0 9 * * *': ['billing:trial-reminders'], '0 2 * * 1,4': ['backup:database'], '*/10 * * * *': ['domains:check-pending'] },
-        // Media library files: a local folder in development, R2 in production (below)
-        devStorage: { media: { driver: 'fs', base: './.data/media' }, backups: { driver: 'fs', base: './.data/backups' } }
+        // Media library files, backups and small notes kept between runs (state: whether any domain is still waiting,
+        // see server/utils/domainCheck.ts): a local folder in development, R2 in production (below)
+        devStorage: { media: { driver: 'fs', base: './.data/media' }, backups: { driver: 'fs', base: './.data/backups' }, state: { driver: 'fs', base: './.data/state' } }
     },
 
     // Local dev: accept any hostname, so client custom domains can be tried with a Host header
@@ -105,7 +106,7 @@ export default defineNuxtConfig({
             // Nitro's entry, plus: a build file missing mid-deploy isn't cached by browsers (see the file)
             entry: fileURLToPath(new URL('./server/entry/cloudflare.ts', import.meta.url)),
             cloudflare: { nodeCompat: true },
-            storage: { media: { driver: 'cloudflare-r2-binding', binding: 'MEDIA' }, backups: { driver: 'cloudflare-r2-binding', binding: 'MEDIA', base: '_backups' } }
+            storage: { media: { driver: 'cloudflare-r2-binding', binding: 'MEDIA' }, backups: { driver: 'cloudflare-r2-binding', binding: 'MEDIA', base: '_backups' }, state: { driver: 'cloudflare-r2-binding', binding: 'MEDIA', base: '_state' } }
         }
     }
 })

@@ -72,6 +72,7 @@ export async function connectDomain(site: typeof schema.sites.$inferSelect, host
         const cf = await createCustomHostname(hostname)
         await db.insert(schema.domains).values({ hostname, siteId: site.id, cloudflareId: cf.id, status: 'pending' }).onConflictDoNothing()
     }
+    if (fresh.length) await markDomainsBusy()
 
     // The first domain a site connects becomes its main one: the one people type, without www
     if (!site.customDomain) {

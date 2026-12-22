@@ -75,6 +75,8 @@ export async function moveDomainToZone(order: typeof schema.domainOrders.$inferS
     await setUpRecords(zone.id, apex)
     if (zone.status !== 'active') await setNameservers(apex, zone.name_servers)
     await db.update(schema.domainOrders).set({ cloudflareZoneId: zone.id, updatedAt: new Date() }).where(eq(schema.domainOrders.id, order.id))
+    // Email forwarding and the www hostname finish in the 10-minute check, so make sure it runs
+    await markDomainsBusy()
     // Ask Cloudflare to look for the new nameservers now rather than on its own schedule
     await cf('PUT', `/zones/${zone.id}/activation_check`).catch(() => {})
 
