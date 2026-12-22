@@ -7,7 +7,7 @@ useHead({ meta: [{ key: 'robots-demo', name: 'robots', content: 'noindex' }] })
 
 <template>
     <aside class="demo" aria-label="About this demo">
-        <p><b>Demo site</b> made with Slate. The business is made up.</p>
+        <p><b>Demo site</b> made with Slate.<span class="wide"> The business is made up.</span></p>
         <a class="go" :href="makeItYours">Make it yours</a>
     </aside>
 </template>
@@ -47,5 +47,6 @@ useHead({ meta: [{ key: 'robots-demo', name: 'robots', content: 'noindex' }] })
 @media (max-width: 560px) {
     .demo { bottom: 16px; left: 16px; max-width: calc(100vw - 108px); }
     .demo p { font-size: 13px; }
+    .wide { display: none; }
 }
 </style>

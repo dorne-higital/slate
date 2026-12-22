@@ -99,6 +99,17 @@ Dan chose: refresh the design, projects as their own content type.
 3. [x] Past invoices on the Billing page (already there: plans, domains, custom)
 4. [x] Discount codes made from Admin → Billing
 
+## Showcase demos (23 Dec 2026)
+
+Three made-up businesses on slatecms.co.uk's front page (spec: docs/superpowers/specs/2026-12-23-showcase-demos-design.md).
+
+1. [x] Platform setting `showcase` lists the demo sites (PUT /api/admin/showcase); cards under the enquiry, cached
+2. [x] Demo sites show a "Demo site made with Slate" card with Make it yours (to /?demo=slug) and are noindex
+3. [x] The enquiry keeps the demo they liked (checked against the list); Applications shows "Liked: … demo"
+4. [x] Create account and site from such an application: the demo's theme (not its logo), block layouts and section options, the client's own pages and words
+5. [x] Demos built with tea-break/demos (sites4.mts: Hearth & Crumb, Oakline Kitchens & Bathrooms, Fern & Fold), cards pictured by showcase.mts
+6. [ ] Live: build the three demos and run showcase.mts prod after this code is deployed
+
 ## Admin-led billing (22 Dec 2026)
 
 Clients no longer pick plans: Slate sets each one in Admin → Billing (spec: docs/superpowers/specs/2026-12-22-admin-led-billing-design.md).
