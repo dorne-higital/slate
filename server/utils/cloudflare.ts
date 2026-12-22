@@ -72,11 +72,12 @@ export function ownershipRecord(h: CfCustomHostname | null) {
     return { name: h.ownership_verification.name, value: h.ownership_verification.value }
 }
 
-/** Our simple status from Cloudflare's: live only once both the hostname and its certificate are active. */
-export function summariseHostname(h: CfCustomHostname | null): { status: 'pending' | 'active' | 'error', detail: string | null } {
-    if (!h) return { status: 'error', detail: 'Cloudflare has no record of this domain. Remove it and add it again.' }
-    if (h.status === 'active' && h.ssl?.status === 'active') return { status: 'active', detail: null }
+/** Our simple status from Cloudflare's: live only once both the hostname and its certificate are active.
+ *  stage, while pending: 'records' until Cloudflare has seen the DNS records, then 'certificate' while it issues HTTPS. */
+export function summariseHostname(h: CfCustomHostname | null): { status: 'pending' | 'active' | 'error', detail: string | null, stage: DomainStage | null } {
+    if (!h) return { status: 'error', detail: 'Cloudflare has no record of this domain. Remove it and add it again.', stage: null }
+    if (h.status === 'active' && h.ssl?.status === 'active') return { status: 'active', detail: null, stage: null }
     const problem = h.ssl?.validation_errors?.[0]?.message ?? h.verification_errors?.[0]
-    if (h.status === 'blocked' || h.status === 'moved') return { status: 'error', detail: problem ?? `Cloudflare marked this domain as ${h.status}.` }
-    return { status: 'pending', detail: null }
+    if (h.status === 'blocked' || h.status === 'moved') return { status: 'error', detail: problem ?? `Cloudflare marked this domain as ${h.status}.`, stage: null }
+    return { status: 'pending', detail: null, stage: h.status === 'active' ? 'certificate' : 'records' }
 }

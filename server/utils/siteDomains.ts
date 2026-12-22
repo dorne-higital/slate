@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
 
 /** Everything the Domains page shows for one site. */
-export async function loadSiteDomains(site: typeof schema.sites.$inferSelect) {
+export async function loadSiteDomains(site: typeof schema.sites.$inferSelect, stages: Map<string, DomainStage | null> = new Map()) {
     const config = useRuntimeConfig()
     const rows = await useDb().select().from(schema.domains).where(eq(schema.domains.siteId, site.id)).orderBy(asc(schema.domains.createdAt))
     return {
@@ -14,6 +14,8 @@ export async function loadSiteDomains(site: typeof schema.sites.$inferSelect) {
             detail: d.statusDetail,
             isMain: d.hostname === site.customDomain,
             checkedAt: d.checkedAt?.toISOString() ?? null,
+            // Only known straight after asking Cloudflare (Check again, and the page's own checks)
+            stage: stages.get(d.hostname) ?? null,
             verify: d.status !== 'active' && d.verifyName && d.verifyValue ? { name: d.verifyName, value: d.verifyValue } : null
         }))
     }
@@ -22,14 +24,14 @@ export async function loadSiteDomains(site: typeof schema.sites.$inferSelect) {
 /** Asks Cloudflare how a domain is doing and saves the answer. */
 export async function refreshDomain(row: typeof schema.domains.$inferSelect) {
     const live = row.cloudflareId ? await getCustomHostname(row.cloudflareId) : await findCustomHostname(row.hostname)
-    const { status, detail } = summariseHostname(live)
+    const { status, detail, stage } = summariseHostname(live)
     const verify = status === 'active' ? null : ownershipRecord(live)
     await useDb().update(schema.domains)
         .set({ status, statusDetail: detail, cloudflareId: live?.id ?? row.cloudflareId, verifyName: verify?.name ?? null, verifyValue: verify?.value ?? null, checkedAt: new Date() })
         .where(eq(schema.domains.hostname, row.hostname))
     // A domain we registered: we run its DNS, so add the ownership record ourselves
     if (verify && status === 'pending') await addVerifyRecordIfOurs(row.hostname, verify).catch(err => console.error('[domains] TXT record', row.hostname, (err as Error).message))
-    return status
+    return { status, stage }
 }
 
 async function addVerifyRecordIfOurs(hostname: string, verify: { name: string, value: string }) {

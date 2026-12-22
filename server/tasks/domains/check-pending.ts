@@ -16,7 +16,7 @@ export default defineTask({
         const rows = await useDb().select().from(schema.domains).where(and(eq(schema.domains.status, 'pending'), gt(schema.domains.createdAt, since))).limit(50)
         let live = 0
         for (const row of rows) {
-            if (await refreshDomain(row).catch(() => 'pending') === 'active') live++
+            if ((await refreshDomain(row).catch(() => null))?.status === 'active') live++
         }
         const waiting = await useDb().select({ id: schema.domainOrders.id }).from(schema.domainOrders)
             .where(and(eq(schema.domainOrders.status, 'active'), isNotNull(schema.domainOrders.cloudflareZoneId), isNull(schema.domainOrders.forwardingSetUpAt), gt(schema.domainOrders.createdAt, since))).limit(20)
