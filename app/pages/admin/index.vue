@@ -51,11 +51,14 @@ const planBars = computed(() => {
     const max = Math.max(1, ...rows.map(r => r.n))
     return rows.map(r => ({ ...r, pct: Math.round((r.n / max) * 100) }))
 })
-const statusFilter = ref<'all' | BillingStatus>('all')
 const whose = ref<'all' | 'mine' | 'clients'>('all')
-// Deleted sites stay restorable for 30 days; they're hidden from the list unless asked for
-const showDeleted = ref(false)
-const deletedCount = computed(() => (data.value?.sites ?? []).filter(s => s.deletedAt).length)
+// The dropdowns beside the search box. Deleted sites (restorable for 30 days) only show under Status: Deleted
+const filters = reactive<SiteFilters>({ ...NO_SITE_FILTERS })
+const clearFilters = () => Object.assign(filters, NO_SITE_FILTERS)
+const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'paused', 'offline', 'guides', 'deleted']
+const stageCount = (st: SiteStage) => (data.value?.sites ?? []).filter(s => s.stage === st).length
+const stageOptions = computed(() => [{ value: 'any', label: 'Any status' }, ...STAGE_ORDER.filter(st => stageCount(st)).map(st => ({ value: st, label: `${SITE_STAGE_LABELS[st].label} (${stageCount(st)})` }))])
+const planOptions = sitePlanOptions(PLANS.map(p => p.name))
 const whoseName = { all: 'All', mine: 'Your sites', clients: 'Client sites' } as const
 const whoseCount = (w: 'all' | 'mine' | 'clients') => (data.value?.sites ?? []).filter(s => !s.deletedAt && (w === 'all' || (w === 'mine') === s.mine)).length
 const statusName: Record<BillingStatus, string> = { comped: 'No bill', trial: 'Trial', active: 'Paying', past_due: 'Payment failed', expired: 'Paused' }
@@ -92,7 +95,7 @@ const { comingSoon } = useRuntimeConfig().public
 const table = useDataTable(() => data.value?.sites ?? [], {
     sorters: { site: x => x.name, owner: x => x.ownerName ?? x.ownerEmail, plan: x => x.billing.plan ?? statusName[x.billing.status], pages: x => x.pageCount, created: x => x.createdAt },
     search: x => [x.name, x.address, x.ownerName ?? '', x.ownerEmail ?? ''].join(' '),
-    filter: () => x => (showDeleted.value || !x.deletedAt) && (statusFilter.value === 'all' || x.billing.status === statusFilter.value) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
+    filter: () => x => matchesSiteFilters(x, filters) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
     initialSort: { key: 'created', dir: 'desc' }
 })
 async function restore(id: string) {
@@ -278,16 +281,34 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 <div class="seg" role="group" aria-label="Whose sites">
                     <button v-for="w in (['all', 'mine', 'clients'] as const)" :key="w" type="button" :class="{ on: whose === w }" :aria-pressed="whose === w" @click="whose = w">{{ whoseName[w] }} <span class="n">{{ whoseCount(w) }}</span></button>
                 </div>
-                <div class="seg" role="group" aria-label="Filter by plan">
-                    <button v-for="f in (['all', 'active', 'trial', 'expired', 'comped'] as const)" :key="f" type="button" :class="{ on: statusFilter === f }" :aria-pressed="statusFilter === f" @click="statusFilter = f">{{ f === 'all' ? 'All' : statusName[f] }}</button>
-                </div>
-                <button v-if="deletedCount" class="btn btn-ghost btn-sm" type="button" :aria-pressed="showDeleted" @click="showDeleted = !showDeleted">{{ showDeleted ? 'Hide deleted' : `Show deleted (${deletedCount})` }}</button>
             </div>
 
-            <label class="search">
-                <span class="visually-hidden">Search sites</span>
-                <input v-model="table.q" class="inp" type="search" placeholder="Search by site, address or owner">
-            </label>
+            <div class="filters">
+                <label class="search">
+                    <span class="visually-hidden">Search sites</span>
+                    <input v-model="table.q" class="inp" type="search" placeholder="Search sites, addresses, owners">
+                </label>
+                <label class="filter" :class="{ set: filters.stage !== 'any' }">
+                    <span class="visually-hidden">Status</span>
+                    <select v-model="filters.stage" class="inp"><option v-for="o in stageOptions" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+                </label>
+                <label class="filter" :class="{ set: filters.plan !== 'any' }">
+                    <span class="visually-hidden">Plan</span>
+                    <select v-model="filters.plan" class="inp"><option v-for="o in planOptions" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+                </label>
+                <label class="filter" :class="{ set: filters.created !== 'any' }">
+                    <span class="visually-hidden">Created</span>
+                    <select v-model="filters.created" class="inp"><option v-for="o in SITE_CREATED_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+                </label>
+                <label class="filter" :class="{ set: filters.pages !== 'any' }">
+                    <span class="visually-hidden">Pages</span>
+                    <select v-model="filters.pages" class="inp"><option v-for="o in SITE_PAGES_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+                </label>
+                <p v-if="activeSiteFilters(filters) || table.q" class="filter-sum muted" aria-live="polite">
+                    {{ table.total }} {{ table.total === 1 ? 'site matches' : 'sites match' }}.
+                    <button class="linkish" type="button" @click="clearFilters(); table.q = ''">Clear filters</button>
+                </p>
+            </div>
 
             <section class="panel scroll" aria-label="All sites">
                 <table class="tbl">
@@ -412,7 +433,14 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
 .head { display: flex; flex-direction: column; gap: 6px; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .big { font-size: 15px; margin: 0; }
-.search { max-width: 420px; }
+.search { flex: 1 1 220px; max-width: 360px; }
+.filters { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.filter { flex: none; }
+.filter select { cursor: pointer; max-width: 210px; padding-right: 32px; width: auto; }
+.filter.set select { border-color: var(--quarry); box-shadow: inset 0 0 0 1px var(--quarry); font-weight: 600; }
+.filter-sum { flex-basis: 100%; font-size: 14px; margin: 0; }
+.linkish { background: none; border: 0; color: var(--heather); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; }
+@media (max-width: 640px) { .filter { flex: 1 1 calc(50% - 4px); min-width: 0; } .filter select { max-width: none; width: 100%; } }
 .scroll { overflow-x: auto; }
 .site { align-items: center; display: flex; gap: 12px; }
 .badge { align-items: center; background: var(--heather); border-radius: var(--radius); color: var(--white); display: flex; flex: none; font-weight: 800; height: 34px; justify-content: center; width: 34px; }
