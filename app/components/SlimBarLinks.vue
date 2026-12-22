@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// What sits right of the logo on the enquiry-led slatecms.co.uk: Guides, then sign in (or your sites)
+// What sits right of the logo on the enquiry-led slatecms.co.uk: Guides, Help, then sign in (or your sites)
 const { me } = useMe()
 </script>
 
 <template>
     <nav class="sl" aria-label="Main">
         <NuxtLink to="/guides" class="lk">Guides</NuxtLink>
+        <NuxtLink to="/help" class="lk">Help</NuxtLink>
         <NuxtLink v-if="me" to="/sites" class="btn btn-ghost btn-sm">Your sites</NuxtLink>
         <NuxtLink v-else to="/login" class="btn btn-ghost btn-sm">Sign in</NuxtLink>
     </nav>

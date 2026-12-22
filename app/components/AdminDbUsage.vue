@@ -48,7 +48,7 @@ async function reload() {
 <template>
     <section class="panel db" :class="level" aria-labelledby="db-h">
         <div class="db-top">
-            <h2 id="db-h">Database this month</h2>
+            <h2 id="db-h">Database · Neon</h2>
             <button v-if="usage" type="button" class="btn btn-ghost btn-sm" :disabled="pending" @click="reload">Check again</button>
         </div>
         <p v-if="!data && !loadError" class="muted">Asking Neon…</p>

@@ -136,7 +136,10 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
                     <h2 id="guides-h">Guides</h2>
                     <p class="lead">Plain-English help with getting found on Google, what to put on your site and the rules UK small businesses need to know.</p>
                 </div>
-                <NuxtLink to="/guides" class="btn btn-ghost btn-sm">All guides</NuxtLink>
+                <div class="g-links">
+                    <NuxtLink to="/guides" class="btn btn-ghost btn-sm">All guides</NuxtLink>
+                    <NuxtLink to="/help" class="btn btn-ghost btn-sm">Help centre: how to do everything in Slate</NuxtLink>
+                </div>
             </div>
             <ul class="g-list">
                 <li v-for="g in guides" :key="g.slug">
@@ -202,7 +205,8 @@ form .btn { align-self: flex-start; }
 /* The latest guides: plain cards, lighter than the demos */
 .guides { display: flex; flex-direction: column; gap: 22px; padding-bottom: 88px; }
 .g-head { align-items: end; display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
-.g-head > div { display: flex; flex-direction: column; gap: 12px; }
+.g-head > div:first-child { display: flex; flex-direction: column; gap: 12px; }
+.g-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .guides h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.035em; margin: 0; }
 .guides .lead { font-size: 18px; }
 .g-list { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
