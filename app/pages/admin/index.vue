@@ -53,7 +53,7 @@ const planBars = computed(() => {
 })
 const whose = ref<'all' | 'mine' | 'clients'>('all')
 // The dropdowns beside the search box. Deleted sites (restorable for 30 days) only show under Status: Deleted
-const filters = reactive<SiteFilters>({ ...NO_SITE_FILTERS })
+const filters = reactive<SiteFilters>({ ...NO_SITE_FILTERS, stage: 'live' })
 const clearFilters = () => Object.assign(filters, NO_SITE_FILTERS)
 const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'paused', 'offline', 'guides', 'deleted']
 const stageCount = (st: SiteStage) => (data.value?.sites ?? []).filter(s => s.stage === st).length
@@ -96,7 +96,22 @@ const table = useDataTable(() => data.value?.sites ?? [], {
     sorters: { site: x => x.name, owner: x => x.ownerName ?? x.ownerEmail, plan: x => x.billing.plan ?? statusName[x.billing.status], pages: x => x.pageCount, created: x => x.createdAt },
     search: x => [x.name, x.address, x.ownerName ?? '', x.ownerEmail ?? ''].join(' '),
     filter: () => x => matchesSiteFilters(x, filters) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
-    initialSort: { key: 'created', dir: 'desc' }
+    initialSort: { key: 'created', dir: 'desc' },
+    pageSize: 10
+})
+
+// Live sites, 10 a page, until you choose otherwise; then this browser remembers your last view
+const VIEW_KEY = 'slate-admin-sites-view'
+onMounted(() => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as { filters?: Partial<SiteFilters>, whose?: typeof whose.value, pageSize?: number } | null
+        if (saved?.filters) Object.assign(filters, { ...NO_SITE_FILTERS, ...saved.filters })
+        if (saved?.whose && saved.whose in whoseName) whose.value = saved.whose
+        if (saved?.pageSize && PAGE_SIZES.includes(saved.pageSize)) table.pageSize = saved.pageSize
+    } catch { /* a broken saved view just means the defaults */ }
+    watch([filters, whose, () => table.pageSize], () => {
+        localStorage.setItem(VIEW_KEY, JSON.stringify({ filters: { ...filters }, whose: whose.value, pageSize: table.pageSize }))
+    }, { deep: true })
 })
 async function restore(id: string) {
     await $fetch(`/api/admin/sites/${id}/restore`, { method: 'POST' })
