@@ -5,6 +5,7 @@ import * as fontCatalogue from '../shared/utils/fontCatalogue'
 import * as forms from '../shared/utils/forms'
 import * as googleFonts from '../shared/utils/googleFonts'
 import * as bookingTools from '../shared/utils/bookingTools'
+import * as trustBadges from '../shared/utils/trustBadges'
 import * as integrations from '../shared/utils/integrations'
 import * as systemPages from '../shared/utils/systemPages'
 import * as menus from '../shared/utils/menus'
@@ -20,4 +21,4 @@ import * as helpAreas from '../shared/utils/helpAreas'
 import * as marketingSectors from '../shared/utils/marketingSectors'
 import * as marketingCompare from '../shared/utils/marketingCompare'
 
-Object.assign(globalThis, bookingTools, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, marketingSectors, marketingCompare, helpAreas)
+Object.assign(globalThis, bookingTools, trustBadges, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, marketingSectors, marketingCompare, helpAreas)

@@ -141,6 +141,17 @@ describe('review blocks', () => {
     })
 })
 
+describe('Trusted by block', () => {
+    it('keeps badges with a safe profile link and a known scheme', () => {
+        const [b] = cleanBlocks([{ id: 't', type: 'trust', props: { style: 'cards', items: [{ service: 'checkatrade', url: 'https://www.checkatrade.com/trades/bramble', note: 'Members since 2019' }, { service: 'gassafe', url: 'javascript:alert(1)' }] } }])
+        const items = b!.props.items as Record<string, string>[]
+        expect(items[0]).toMatchObject({ service: 'checkatrade', url: 'https://www.checkatrade.com/trades/bramble', note: 'Members since 2019' })
+        expect(items[1]!.url ?? '').not.toContain('javascript')
+        expect(findTrustService('nonsense').key).toBe('checkatrade')
+        expect(findTrustService('other').name).toBe('Another scheme')
+    })
+})
+
 describe('block library', () => {
     it('puts every block in one of the six sections, each section in a sensible order', () => {
         expect(BLOCK_GROUPS).toEqual(['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Reviews and people', 'Get in touch'])
