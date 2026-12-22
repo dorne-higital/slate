@@ -27,4 +27,10 @@ describe('cleanShowcase', () => {
         expect(cleanShowcase(null)).toEqual([])
         expect(cleanShowcase({ siteId: id(1) })).toEqual([])
     })
+    it('keeps the wide flag only when it is exactly true', () => {
+        const [a, b, c] = cleanShowcase([entry(1, { wide: true }), entry(2, { wide: 'yes' }), entry(3)])
+        expect(a!.wide).toBe(true)
+        expect(b).not.toHaveProperty('wide')
+        expect(c).not.toHaveProperty('wide')
+    })
 })

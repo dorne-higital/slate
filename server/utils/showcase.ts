@@ -21,7 +21,7 @@ export async function showcaseDemos(): Promise<Demo[]> {
     for (const e of list) {
         const s = sites.find(x => x.id === e.siteId)
         if (!s || s.offline || s.deletedAt) continue
-        demos.push({ siteId: s.id, slug: s.slug, name: s.name, kind: e.kind, blurb: e.blurb, image: e.image, url: siteAddress(s) })
+        demos.push({ siteId: s.id, slug: s.slug, name: s.name, kind: e.kind, blurb: e.blurb, image: e.image, url: siteAddress(s), ...(e.wide ? { wide: true } : {}) })
     }
     kept = { at: Date.now(), demos }
     return demos

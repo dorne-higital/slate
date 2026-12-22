@@ -114,7 +114,7 @@ function isActive(item: NavItem) {
             <span class="site-badge" aria-hidden="true">{{ site?.name?.[0] ?? '·' }}</span>
             <span class="site-text">
                 <b>{{ site?.name ?? 'Your site' }}</b>
-                <span>{{ site?.customDomain ?? `${site?.slug}` }}</span>
+                <span v-if="site">{{ site.customDomain ?? site.slug }}</span>
             </span>
             <span class="all">{{ me?.isPlatformAdmin ? 'All sites' : 'Switch' }}</span>
         </NuxtLink>

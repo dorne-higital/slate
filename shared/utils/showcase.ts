@@ -10,6 +10,8 @@ export interface ShowcaseEntry {
     blurb: string
     /** A picture of the demo's home page */
     image: string
+    /** A bigger, fuller build: shown as a wide card under the others */
+    wide?: boolean
 }
 
 /** A front page card: the entry plus the site's name and address */
@@ -20,6 +22,7 @@ export interface ShowcaseCard {
     blurb: string
     image: string
     url: string
+    wide?: boolean
 }
 
 export const SHOWCASE_MAX = 6
@@ -41,7 +44,7 @@ export function cleanShowcase(input: unknown): ShowcaseEntry[] {
         const siteId = typeof e.siteId === 'string' ? e.siteId.toLowerCase() : ''
         if (!SITE_ID.test(siteId) || seen.has(siteId)) continue
         seen.add(siteId)
-        out.push({ siteId, kind: words(e.kind, 40), blurb: words(e.blurb, 140), image: picture(e.image) })
+        out.push({ siteId, kind: words(e.kind, 40), blurb: words(e.blurb, 140), image: picture(e.image), ...(e.wide === true ? { wide: true } : {}) })
         if (out.length === SHOWCASE_MAX) break
     }
     return out
