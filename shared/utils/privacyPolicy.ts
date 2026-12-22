@@ -1,3 +1,4 @@
+import { BOOKING_TOOLS } from './bookingTools'
 /**
  * The privacy policy Slate writes for every client site (served at /privacy until the owner makes their own page
  * there). Built from what the site actually does: its business details, the questions its forms ask, the tools it
@@ -49,7 +50,7 @@ export function privacyPolicyText(input: PrivacyInput): string {
     if (has('mailchimp') || has('brevo')) {
         collect.push(`**When you sign up for our emails:** your details are added to our mailing list in ${has('mailchimp') ? 'Mailchimp' : 'Brevo'}. Every email has a link to unsubscribe.`)
     }
-    const booking = [i.timely && 'Timely', i.fresha && 'Fresha', i.treatwell && 'Treatwell', i.calendly && 'Calendly'].filter(Boolean) as string[]
+    const booking = BOOKING_TOOLS.filter(t => i[t.key]).map(t => t.name)
     if (booking.length) {
         collect.push(`**When you book:** online bookings are made through ${list(booking)}, which ${booking.length > 1 ? 'handle' : 'handles'} the details you enter under ${booking.length > 1 ? 'their' : 'its'} own privacy policy.`)
     }

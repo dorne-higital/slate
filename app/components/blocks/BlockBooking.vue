@@ -3,26 +3,21 @@ const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, 
 const integrations = inject<Ref<SiteIntegrations>>('siteIntegrations', ref({}))
 const preview = inject<boolean>('blockPreview', false)
 
-type Booking = 'calendly' | 'timely' | 'fresha' | 'treatwell'
-const ORDER: Booking[] = ['calendly', 'timely', 'fresha', 'treatwell']
-const NAMES: Record<Booking, string> = { calendly: 'Calendly', timely: 'Timely', fresha: 'Fresha', treatwell: 'Treatwell' }
-
-// Which booking tool: the one chosen, or the first connected (Calendly, Timely, Fresha, then Treatwell)
-const which = computed<Booking | ''>(() => {
+// Which booking app: the one chosen, or the first connected, in the order of BOOKING_TOOLS
+const tool = computed(() => {
     const pick = choice('booking', 'calendar', props.calendar)
-    if (pick !== 'auto') return integrations.value[pick as Booking] ? pick as Booking : ''
-    return ORDER.find(k => integrations.value[k]) ?? ''
+    if (pick !== 'auto') {
+        const t = findBookingTool(pick)
+        return t && integrations.value[t.key] ? t : undefined
+    }
+    return BOOKING_TOOLS.find(t => integrations.value[t.key])
 })
-const link = computed(() => (which.value ? integrations.value[which.value] ?? '' : ''))
-// Treatwell's widget address can sit in the page; Fresha and Treatwell salon pages refuse to, so they're a button
-const framed = computed(() => which.value === 'calendly' || which.value === 'timely'
-    || (which.value === 'treatwell' && link.value.startsWith('https://widget.')))
-const src = computed(() => {
-    if (which.value === 'calendly') return `${link.value.replace(/\/$/, '')}?hide_gdpr_banner=1&embed_type=Inline`
-    if (which.value === 'timely') return `https://bookings.gettimely.com/${encodeURIComponent(link.value)}/bb/book`
-    return link.value
-})
-const name = computed(() => (which.value ? NAMES[which.value] : ''))
+const which = computed(() => tool.value?.key ?? '')
+const link = computed(() => (tool.value ? integrations.value[tool.value.key] ?? '' : ''))
+// Apps that refuse to show inside other sites (Fresha, Booksy and others) are a Book now button
+const framed = computed(() => !!tool.value && tool.value.inPage(link.value))
+const src = computed(() => (tool.value ? tool.value.src(link.value) : ''))
+const name = computed(() => tool.value?.name ?? '')
 const label = computed(() => props.button?.trim() || 'Book now')
 
 const layout = computed(() => choice('booking', 'layout', props.layout))
@@ -46,7 +41,7 @@ const classes = computed(() => [
                 </div>
                 <div class="tool">
                     <div v-if="preview && (!which || framed)" class="placeholder">
-                        {{ which ? `Your ${name} booking calendar shows here.` : 'Connect Calendly, Timely, Fresha or Treatwell in Integrations to take bookings here.' }}
+                        {{ which ? `Your ${name} booking calendar shows here.` : 'Connect your booking app (Calendly, Fresha, Setmore and others) in Integrations › Bookings to take bookings here.' }}
                     </div>
                     <iframe v-else-if="framed" :src="src" :title="heading || 'Book a time'" loading="lazy" class="cal" />
                     <p v-else-if="which" class="book">

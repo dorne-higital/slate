@@ -28,6 +28,7 @@ useMarketingSeo(`/guides/${slug}`, {
         ...(post.value.coverImage ? { image: post.value.coverImage } : {})
     }]
 })
+const { maintenance } = useRuntimeConfig().public
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
@@ -42,7 +43,12 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
         <div v-if="post.coverImage" class="mk-wrap cover"><img :src="post.coverImage" alt="" width="1200" height="630" fetchpriority="high"></div>
         <div class="mk-wrap body">
             <RichText :text="post.body" :top="2" />
-            <aside class="try">
+            <aside v-if="maintenance" class="try">
+                <b>Want us to build your website?</b>
+                <span>Tell us about your project. We design and build it, host it and look after the changes, and a real person replies within a working day.</span>
+                <NuxtLink class="btn btn-lichen" to="/">Tell us about your project</NuxtLink>
+            </aside>
+            <aside v-else class="try">
                 <b>Make your website with Slate</b>
                 <span>Ready-made blocks, your own domain, forms and a site health check, from {{ formatPence(Math.min(...PLANS.map(p => p.monthly))) }} a month. {{ TRIAL_DAYS }} days free, no card needed.</span>
                 <NuxtLink class="btn btn-lichen" to="/get-started">Get started</NuxtLink>
@@ -77,6 +83,7 @@ h1 { font-size: clamp(36px, 4.6vw, 54px); font-weight: 900; letter-spacing: -.04
 .try { background: var(--quarry); border-radius: 12px; color: #c3c8d1; display: flex; flex-direction: column; font-size: 16px; gap: 10px; margin-top: 24px; padding: 24px 26px; }
 .try b { color: var(--white); font-size: 20px; }
 .try .btn { align-self: flex-start; margin-top: 6px; }
+.body .try a.btn { color: var(--quarry); text-decoration: none; }
 .more { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); list-style: none; margin: 0; padding: 0; }
 .more a { background: var(--white); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); box-sizing: border-box; color: inherit; display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 20px 22px; text-decoration: none; }
 .more a:hover { box-shadow: 0 0 0 1px var(--quarry), 3px 3px 0 var(--lichen); }

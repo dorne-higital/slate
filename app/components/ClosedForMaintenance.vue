@@ -7,13 +7,16 @@ useHead({
 })
 
 const EMAIL = 'hello@slatecms.co.uk'
-const { me } = useMe()
 const { data } = await useFetch<{ available: boolean, form: FormDefinition | null }>('/api/marketing/enquiry')
 const answers = reactive<Record<string, string>>({})
 // The demo sites below the enquiry, and the one they came from (Make it yours on a demo links here with ?demo=)
 const route = useRoute()
 const { data: demos } = await useFetch<ShowcaseCard[]>('/api/marketing/showcase', { default: () => [] })
 const liked = ref<ShowcaseCard | null>(demos.value.find(d => d.slug === route.query.demo) ?? null)
+// The latest guides, below the demos
+const { data: guideList } = await useFetch('/api/marketing/guides', { default: () => ({ guides: [], categories: [] }) })
+const guides = computed(() => guideList.value.guides.slice(0, 3))
+const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 const website = ref('')
 const startedAt = ref(0)
 onMounted(() => { startedAt.value = Date.now() })
@@ -59,10 +62,7 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
 
 <template>
     <div class="landing">
-        <SlateBar>
-            <NuxtLink v-if="me" to="/sites" class="btn btn-ghost btn-sm top-btn">Your sites</NuxtLink>
-            <NuxtLink v-else to="/login" class="btn btn-ghost btn-sm top-btn">Sign in</NuxtLink>
-        </SlateBar>
+        <SlateBar><SlimBarLinks /></SlateBar>
 
         <main class="mk-wrap main">
             <section class="intro">
@@ -129,12 +129,33 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
                 </li>
             </ul>
         </section>
+
+        <section v-if="guides.length" class="mk-wrap guides" aria-labelledby="guides-h">
+            <div class="g-head">
+                <div>
+                    <h2 id="guides-h">Guides</h2>
+                    <p class="lead">Plain-English help with getting found on Google, what to put on your site and the rules UK small businesses need to know.</p>
+                </div>
+                <NuxtLink to="/guides" class="btn btn-ghost btn-sm">All guides</NuxtLink>
+            </div>
+            <ul class="g-list">
+                <li v-for="g in guides" :key="g.slug">
+                    <NuxtLink :to="`/guides/${g.slug}`">
+                        <span v-if="g.category" class="kind">{{ g.category.name }}</span>
+                        <b>{{ g.title }}</b>
+                        <span class="sum">{{ g.summary }}</span>
+                        <time :datetime="g.publishedAt">{{ when(g.publishedAt) }}</time>
+                    </NuxtLink>
+                </li>
+            </ul>
+        </section>
+
+        <SlimFooter />
     </div>
 </template>
 
 <style scoped>
 .landing { background: var(--paper); color: var(--quarry); min-height: 100vh; }
-.top-btn { margin-left: auto; }
 .main { align-items: start; display: grid; gap: 64px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 96px; padding-top: 48px; }
 .intro { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; position: sticky; top: 96px; }
 .eyebrow { color: var(--lichen-edge); font-size: 14px; font-weight: 800; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
@@ -177,6 +198,20 @@ form .btn { align-self: flex-start; }
 .hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
 .small { color: var(--text-muted); font-size: 14px; margin: 0; }
 .liked { align-items: center; background: color-mix(in srgb, var(--lichen) 18%, var(--white)); border: 1.5px solid var(--lichen); border-radius: 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin: 0; padding: 14px 18px; }
+
+/* The latest guides: plain cards, lighter than the demos */
+.guides { display: flex; flex-direction: column; gap: 22px; padding-bottom: 88px; }
+.g-head { align-items: end; display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
+.g-head > div { display: flex; flex-direction: column; gap: 12px; }
+.guides h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.035em; margin: 0; }
+.guides .lead { font-size: 18px; }
+.g-list { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.g-list a { background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; box-sizing: border-box; color: inherit; display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 22px 24px; text-decoration: none; }
+.g-list a:hover { border-color: var(--quarry); box-shadow: 4px 4px 0 var(--lichen); }
+.g-list b { font-size: 19px; letter-spacing: -.01em; line-height: 1.25; }
+.sum { color: var(--text-body); font-size: 15.5px; line-height: 1.55; }
+.g-list time { color: var(--text-muted); font-size: 14px; margin-top: auto; padding-top: 4px; }
+@media (max-width: 900px) { .g-list { grid-template-columns: minmax(0, 1fr); } }
 
 /* The demo sites */
 .demos { display: flex; flex-direction: column; gap: 14px; padding-bottom: 96px; }
