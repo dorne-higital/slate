@@ -4,9 +4,8 @@ const route = useRoute()
 const category = computed(() => typeof route.query.category === 'string' ? route.query.category : '')
 const { data } = await useFetch('/api/marketing/guides', { query: { category } })
 const page = useMarketingSeo('/guides')
-// While the front page is enquiry-led, the guides stay slim: no sign-up pitch, and help is for people signed in
+// While the front page is enquiry-led, the guides stay slim: the enquiry instead of the sign-up pitch
 const { maintenance } = useRuntimeConfig().public
-const { me } = useMe()
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
@@ -47,7 +46,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
                 <span class="go">Tell us about it <span aria-hidden="true">→</span></span>
             </NuxtLink>
         </section>
-        <section v-if="!maintenance || me" class="mk-wrap help-link">
+        <section class="mk-wrap help-link">
             <NuxtLink to="/help" class="hl">
                 <span><b>Looking for how to do something in Slate?</b><span>Step-by-step help for adding pages, moving blocks, forms, domains and more.</span></span>
                 <span class="go">Visit the help centre <span aria-hidden="true">→</span></span>

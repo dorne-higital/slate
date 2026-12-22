@@ -9,6 +9,7 @@ const year = new Date().getFullYear()
             <span>© {{ year }} Slate</span>
             <nav aria-label="Footer">
                 <NuxtLink to="/guides">Guides</NuxtLink>
+                <NuxtLink to="/help">Help centre</NuxtLink>
                 <NuxtLink to="/privacy">Privacy</NuxtLink>
                 <NuxtLink to="/terms">Terms</NuxtLink>
                 <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>

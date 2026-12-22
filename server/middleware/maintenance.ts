@@ -1,14 +1,14 @@
 /**
  * "Closed for maintenance" for Slate's own address (NUXT_PUBLIC_MAINTENANCE=true). Client sites are untouched.
- * - Everyone sees the enquiry home page, the guides, privacy and terms; every other page sends them back home, and the API answers 503.
+ * - Everyone sees the enquiry home page, the guides, the help centre, privacy and terms; every other page sends them back home, and the API answers 503.
  * - Log in, password reset, applicants' login links (/welcome) and invitations to join a site are open to everyone, so people with accounts can get back in. Signing up stays closed.
  * - Anyone signed in gets the CMS (their sites, account, help); platform admins get everything as normal.
  * - /{NUXT_MAINTENANCE_DOOR} still works: it goes to the log in page.
  * - Webhooks, client sites' public API, media and the files a page needs keep working.
  */
-const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/(enquiry|showcase|guides(\/[\w-]+)?)$|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
-// The guides, privacy and terms: open to everyone, in the landing page's slim layout (middleware/marketing.ts)
-const OPEN_PAGES = /^\/(guides(\/[\w-]+)?|privacy|terms)$/
+const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/(enquiry|showcase|guides(\/[\w-]+)?)$|api\/help(\/[\w-]+)?$|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
+// The guides, the help centre, privacy and terms: open to everyone, in the landing page's slim layout (middleware/marketing.ts)
+const OPEN_PAGES = /^\/(guides(\/[\w-]+)?|help(\/[\w-]+)?|privacy|terms)$/
 // Static files from public/ (images, fonts, videos)
 const FILE = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm|css|js|txt|xml|json|webmanifest)$/i
 // Open to everyone: the log in and reset pages and the auth calls behind them (but never sign-up)

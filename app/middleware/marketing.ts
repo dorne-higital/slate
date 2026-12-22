@@ -3,7 +3,7 @@
 // (no menus linking to pages that aren't out yet).
 const OPEN = (path: string) => ['/privacy', '/terms', '/help'].includes(path) || path.startsWith('/help/')
 // While the front page is enquiry-led, these are open to everyone and keep its slim top bar and footer
-const SLIM = (path: string) => ['/guides', '/privacy', '/terms'].includes(path) || path.startsWith('/guides/')
+const SLIM = (path: string) => ['/guides', '/help', '/privacy', '/terms'].includes(path) || path.startsWith('/guides/') || path.startsWith('/help/')
 
 export default defineNuxtRouteMiddleware(async (to) => {
     const { comingSoon, maintenance } = useRuntimeConfig().public
