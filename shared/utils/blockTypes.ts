@@ -1,4 +1,5 @@
 import { BOOKING_TOOLS } from './bookingTools'
+import { TRUST_SERVICES } from './trustBadges'
 import { SHOWCASE_ICONS } from './showcaseIcons'
 import { cleanMediaCategory } from './portfolio'
 
@@ -491,6 +492,22 @@ export const BLOCK_TYPES: BlockType[] = [
             { quote: 'A second review, so the arrows have somewhere to go.', full: '', name: 'Their name', role: 'Where they’re from', photo: '', details: '', linkLabel: '', linkUrl: '', tint: '' }] }
     },
     {
+        type: 'trust',
+        group: 'Reviews and people',
+        name: 'Trusted by',
+        desc: 'Badges for Checkatrade, Trustpilot, Gas Safe and other schemes you belong to, each linking to your profile',
+        fields: [eyebrow, heading, intro,
+            { key: 'style', label: 'Show as', kind: 'select', options: opts(['cards', 'Cards with a note'], ['badges', 'Badges in a row'], ['strip', 'A slim strip']) },
+            { key: 'align', label: 'Line up', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'In the middle']) }],
+        items: { label: 'Badge', max: 12, fields: [
+            { key: 'service', label: 'Where', kind: 'select', options: opts(...TRUST_SERVICES.map(t => [t.key, t.name] as [string, string])) },
+            { key: 'name', label: 'Name of the scheme', kind: 'text', max: 60, help: 'Only for Another scheme.' },
+            { key: 'url', label: 'Your profile link', kind: 'url', max: 500, help: 'The page that shows your reviews or membership, so people can check it themselves.' },
+            { key: 'note', label: 'Note (optional)', kind: 'text', max: 80, help: 'Like “Members since 2019” or “Registration number 123456”. Don’t type a score here: it goes out of date, and your profile shows the real one.' }
+        ] },
+        defaults: { eyebrow: '', heading: 'Checked and trusted', intro: '', style: 'cards', align: 'left', items: [{ service: 'checkatrade', name: '', url: '', note: '' }, { service: 'trustpilot', name: '', url: '', note: '' }] }
+    },
+    {
         type: 'team',
         group: 'Reviews and people',
         name: 'Team',
@@ -643,7 +660,7 @@ const LIBRARY_ORDER = [
     // Work and posts
     'projects', 'portfolio', 'gallery', 'beforeAfter', 'latestPosts',
     // Reviews and people
-    'reviews', 'reviewWall', 'reviewSpotlight', 'team', 'stats', 'logos', 'timeline',
+    'reviews', 'reviewWall', 'reviewSpotlight', 'trust', 'team', 'stats', 'logos', 'timeline',
     // Get in touch
     'cta', 'showcaseCta', 'buttonRow', 'form', 'contact', 'hoursMap', 'map', 'socials', 'booking'
 ]

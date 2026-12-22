@@ -194,87 +194,6 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 <h1>Slate dashboard</h1>
                 <p class="muted big">Everything across Slate. {{ ov?.live ? 'Payments are live.' : 'Payments are in Stripe test mode, so revenue here is test money.' }}</p>
             </div>
-            <AdminSlateEmail />
-            <AdminCosts />
-
-            <ul v-if="ov" class="kpis" aria-label="Key numbers">
-                <li class="panel kpi hi"><span>Monthly revenue</span><b>{{ formatPence(ov.billing.mrr) }}</b><small>{{ ov.billing.paying }} paying {{ ov.billing.paying === 1 ? 'account' : 'accounts' }}<template v-if="ov.billing.domainRevenueYear"> · domains {{ formatPence(ov.billing.domainRevenueYear) }}/yr</template></small></li>
-                <li class="panel kpi"><span>On free trial</span><b>{{ ov.billing.trial }}</b><small>{{ ov.billing.expired }} paused after trial</small></li>
-                <li class="panel kpi"><span>Live sites</span><b>{{ ov.sites.live }}</b><small>{{ ov.sites.new7 }} new this week · {{ ov.sites.offline }} offline</small></li>
-                <li class="panel kpi"><span>People</span><b>{{ ov.people.total }}</b><small>{{ ov.people.new7 }} this week · {{ ov.people.new30 }} this month</small></li>
-                <li class="panel kpi"><span>Custom domains</span><b>{{ ov.domains.active }}</b><small>{{ ov.domains.pending }} waiting · {{ ov.domains.bought }} bought through Slate</small></li>
-                <li class="panel kpi"><NuxtLink to="/admin/support" class="kpi-link"><span>Support waiting</span><b>{{ ov.support.open }}</b><small>{{ ov.support.open ? 'Reply in Support' : 'All answered' }}</small></NuxtLink></li>
-                <li class="panel kpi"><span>Activity this week</span><b>{{ ov.activity.replies7 }}</b><small>form replies · {{ ov.activity.published7 }} pages published</small></li>
-            </ul>
-
-            <div v-if="ov" class="dash">
-                <section class="panel box" aria-labelledby="su-h">
-                    <h2 id="su-h">Sign-ups, last 30 days</h2>
-                    <div class="bars" role="img" :aria-label="`${ov.people.new30} sign-ups in the last 30 days`">
-                        <span v-for="d in ov.signups" :key="d.day" class="bar" :style="{ height: `${Math.max(3, (d.n / maxSignup) * 100)}%` }" :class="{ zero: !d.n }" :title="`${new Date(d.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${d.n}`" />
-                    </div>
-                    <div class="bar-axis muted"><span>{{ new Date(ov.signups[0]!.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</span><span>Today</span></div>
-                </section>
-
-                <section class="panel box" aria-labelledby="pl-h">
-                    <h2 id="pl-h">Plans</h2>
-                    <ul class="plan-bars">
-                        <li v-for="r in planBars" :key="r.label"><span class="pb-label">{{ r.label }}</span><span class="pb-track"><span class="pb-fill" :class="r.cls" :style="{ width: `${r.pct}%` }" /></span><b>{{ r.n }}</b></li>
-                    </ul>
-                    <p v-if="ov.billing.cancelling || ov.billing.pastDue" class="muted small">{{ ov.billing.cancelling }} cancelling at period end · {{ ov.billing.pastDue }} with a failed payment</p>
-                </section>
-
-                <section class="panel box" aria-labelledby="at-h">
-                    <h2 id="at-h">Needs your attention</h2>
-                    <ul v-if="ov.attention.length" class="attn">
-                        <li v-for="(a, i) in ov.attention" :key="i" :class="`k-${a.kind}`">
-                            <NuxtLink v-if="a.link" :to="a.link" class="attn-link"><b>{{ a.text }}</b></NuxtLink>
-                            <b v-else>{{ a.text }}</b>
-                            <span class="muted">{{ a.detail }}</span>
-                        </li>
-                    </ul>
-                    <p v-else class="muted">Nothing right now.</p>
-                </section>
-
-                <section class="panel box" aria-labelledby="nu-h">
-                    <h2 id="nu-h">Newest sign-ups</h2>
-                    <ul class="attn">
-                        <li v-for="u in ov.recentUsers" :key="u.email">
-                            <span class="nu-row"><b>{{ u.name }}</b><span class="muted small">{{ formatWhen(u.createdAt) }}</span></span>
-                            <span class="muted">{{ u.email }}<template v-if="u.siteName"> · <NuxtLink v-if="u.siteId" :to="`/sites/${u.siteId}`">{{ u.siteName }}</NuxtLink><template v-else>{{ u.siteName }}</template></template></span>
-                        </li>
-                    </ul>
-                </section>
-            </div>
-
-            <section class="panel box" aria-labelledby="ri-h">
-                <div class="ri-head">
-                    <h2 id="ri-h">Registered interest <span class="muted">{{ interest.length }}</span></h2>
-                    <span class="row">
-                        <NuxtLink v-if="comingSoon" class="btn btn-ghost btn-sm" to="/">See the coming-soon page</NuxtLink>
-                        <a v-if="interest.length" class="btn btn-ghost btn-sm" href="/api/admin/interest?format=csv" download>Download CSV</a>
-                    </span>
-                </div>
-                <p class="muted small">{{ comingSoon ? 'The home page is showing “coming soon”. People who leave their email appear here, and you get an email for each one.' : 'The full home page is live, so no new sign-ups come in here.' }}</p>
-                <ul v-if="interest.length" class="attn">
-                    <li v-for="p in interestShown" :key="p.id">
-                        <span class="nu-row"><b>{{ p.name ?? p.email }}</b><span class="row"><span class="muted small">{{ formatWhen(p.createdAt) }}</span><button class="btn btn-plain btn-sm" type="button" :aria-label="`Remove ${p.email}`" @click="removeInterest(p.id)">Remove</button></span></span>
-                        <span class="muted"><template v-if="p.name">{{ p.email }}</template><template v-if="p.business">{{ p.name ? ' · ' : '' }}{{ p.business }}</template></span>
-                    </li>
-                </ul>
-                <button v-if="interest.length > 8" class="btn btn-plain btn-sm" type="button" @click="showAllInterest = !showAllInterest">{{ showAllInterest ? 'Show fewer' : `Show all ${interest.length}` }}</button>
-                <p v-if="!interest.length" class="muted">No one yet.</p>
-                <div v-if="comingSoon" class="link-box">
-                    <b>Let someone sign up before launch</b>
-                    <p class="muted small">Makes a private link to the sign-up form. It works for 7 days, for anyone who has it. Use it to try sign-up yourself or for early testers.</p>
-                    <button v-if="!signupLink" class="btn btn-ghost btn-sm" type="button" :disabled="linkBusy" @click="makeSignupLink">{{ linkBusy ? 'Making…' : 'Make a sign-up link' }}</button>
-                    <div v-else class="link-row">
-                        <input class="inp" type="text" readonly :value="signupLink.url" aria-label="Private sign-up link" @focus="($event.target as HTMLInputElement).select()">
-                        <button class="btn btn-ghost btn-sm" type="button" @click="copyLink">{{ linkCopied ? 'Copied' : 'Copy' }}</button>
-                        <span class="muted small">Works until {{ new Date(signupLink.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</span>
-                    </div>
-                </div>
-            </section>
 
             <div class="list-head">
                 <h2>{{ whose === 'all' ? 'All sites' : whoseName[whose] }} <span class="muted">{{ whoseCount(whose) }}</span></h2>
@@ -358,6 +277,90 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                 </table>
                 <TablePager :table="table" noun="sites" />
             </section>
+
+            <AdminSlateEmail />
+
+            <ul v-if="ov" class="kpis" aria-label="Key numbers">
+                <li class="panel kpi hi"><span>Monthly revenue</span><b>{{ formatPence(ov.billing.mrr) }}</b><small>{{ ov.billing.paying }} paying {{ ov.billing.paying === 1 ? 'account' : 'accounts' }}<template v-if="ov.billing.domainRevenueYear"> · domains {{ formatPence(ov.billing.domainRevenueYear) }}/yr</template></small></li>
+                <li class="panel kpi"><span>On free trial</span><b>{{ ov.billing.trial }}</b><small>{{ ov.billing.expired }} paused after trial</small></li>
+                <li class="panel kpi"><span>Live sites</span><b>{{ ov.sites.live }}</b><small>{{ ov.sites.new7 }} new this week · {{ ov.sites.offline }} offline</small></li>
+                <li class="panel kpi"><span>People</span><b>{{ ov.people.total }}</b><small>{{ ov.people.new7 }} this week · {{ ov.people.new30 }} this month</small></li>
+                <li class="panel kpi"><span>Custom domains</span><b>{{ ov.domains.active }}</b><small>{{ ov.domains.pending }} waiting · {{ ov.domains.bought }} bought through Slate</small></li>
+                <li class="panel kpi"><NuxtLink to="/admin/support" class="kpi-link"><span>Support waiting</span><b>{{ ov.support.open }}</b><small>{{ ov.support.open ? 'Reply in Support' : 'All answered' }}</small></NuxtLink></li>
+                <li class="panel kpi"><span>Activity this week</span><b>{{ ov.activity.replies7 }}</b><small>form replies · {{ ov.activity.published7 }} pages published</small></li>
+            </ul>
+
+            <div v-if="ov" class="dash">
+                <section class="panel box" aria-labelledby="su-h">
+                    <h2 id="su-h">Sign-ups, last 30 days</h2>
+                    <div class="bars" role="img" :aria-label="`${ov.people.new30} sign-ups in the last 30 days`">
+                        <span v-for="d in ov.signups" :key="d.day" class="bar" :style="{ height: `${Math.max(3, (d.n / maxSignup) * 100)}%` }" :class="{ zero: !d.n }" :title="`${new Date(d.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${d.n}`" />
+                    </div>
+                    <div class="bar-axis muted"><span>{{ new Date(ov.signups[0]!.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</span><span>Today</span></div>
+                </section>
+
+                <section class="panel box" aria-labelledby="pl-h">
+                    <h2 id="pl-h">Plans</h2>
+                    <ul class="plan-bars">
+                        <li v-for="r in planBars" :key="r.label"><span class="pb-label">{{ r.label }}</span><span class="pb-track"><span class="pb-fill" :class="r.cls" :style="{ width: `${r.pct}%` }" /></span><b>{{ r.n }}</b></li>
+                    </ul>
+                    <p v-if="ov.billing.cancelling || ov.billing.pastDue" class="muted small">{{ ov.billing.cancelling }} cancelling at period end · {{ ov.billing.pastDue }} with a failed payment</p>
+                </section>
+
+                <section class="panel box" aria-labelledby="at-h">
+                    <h2 id="at-h">Needs your attention</h2>
+                    <ul v-if="ov.attention.length" class="attn">
+                        <li v-for="(a, i) in ov.attention" :key="i" :class="`k-${a.kind}`">
+                            <NuxtLink v-if="a.link" :to="a.link" class="attn-link"><b>{{ a.text }}</b></NuxtLink>
+                            <b v-else>{{ a.text }}</b>
+                            <span class="muted">{{ a.detail }}</span>
+                        </li>
+                    </ul>
+                    <p v-else class="muted">Nothing right now.</p>
+                </section>
+
+                <section class="panel box" aria-labelledby="nu-h">
+                    <h2 id="nu-h">Newest sign-ups</h2>
+                    <ul class="attn">
+                        <li v-for="u in ov.recentUsers" :key="u.email">
+                            <span class="nu-row"><b>{{ u.name }}</b><span class="muted small">{{ formatWhen(u.createdAt) }}</span></span>
+                            <span class="muted">{{ u.email }}<template v-if="u.siteName"> · <NuxtLink v-if="u.siteId" :to="`/sites/${u.siteId}`">{{ u.siteName }}</NuxtLink><template v-else>{{ u.siteName }}</template></template></span>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <section class="panel box" aria-labelledby="ri-h">
+                <div class="ri-head">
+                    <h2 id="ri-h">Registered interest <span class="muted">{{ interest.length }}</span></h2>
+                    <span class="row">
+                        <NuxtLink v-if="comingSoon" class="btn btn-ghost btn-sm" to="/">See the coming-soon page</NuxtLink>
+                        <a v-if="interest.length" class="btn btn-ghost btn-sm" href="/api/admin/interest?format=csv" download>Download CSV</a>
+                    </span>
+                </div>
+                <p class="muted small">{{ comingSoon ? 'The home page is showing “coming soon”. People who leave their email appear here, and you get an email for each one.' : 'The full home page is live, so no new sign-ups come in here.' }}</p>
+                <ul v-if="interest.length" class="attn">
+                    <li v-for="p in interestShown" :key="p.id">
+                        <span class="nu-row"><b>{{ p.name ?? p.email }}</b><span class="row"><span class="muted small">{{ formatWhen(p.createdAt) }}</span><button class="btn btn-plain btn-sm" type="button" :aria-label="`Remove ${p.email}`" @click="removeInterest(p.id)">Remove</button></span></span>
+                        <span class="muted"><template v-if="p.name">{{ p.email }}</template><template v-if="p.business">{{ p.name ? ' · ' : '' }}{{ p.business }}</template></span>
+                    </li>
+                </ul>
+                <button v-if="interest.length > 8" class="btn btn-plain btn-sm" type="button" @click="showAllInterest = !showAllInterest">{{ showAllInterest ? 'Show fewer' : `Show all ${interest.length}` }}</button>
+                <p v-if="!interest.length" class="muted">No one yet.</p>
+                <div v-if="comingSoon" class="link-box">
+                    <b>Let someone sign up before launch</b>
+                    <p class="muted small">Makes a private link to the sign-up form. It works for 7 days, for anyone who has it. Use it to try sign-up yourself or for early testers.</p>
+                    <button v-if="!signupLink" class="btn btn-ghost btn-sm" type="button" :disabled="linkBusy" @click="makeSignupLink">{{ linkBusy ? 'Making…' : 'Make a sign-up link' }}</button>
+                    <div v-else class="link-row">
+                        <input class="inp" type="text" readonly :value="signupLink.url" aria-label="Private sign-up link" @focus="($event.target as HTMLInputElement).select()">
+                        <button class="btn btn-ghost btn-sm" type="button" @click="copyLink">{{ linkCopied ? 'Copied' : 'Copy' }}</button>
+                        <span class="muted small">Works until {{ new Date(signupLink.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</span>
+                    </div>
+                </div>
+            </section>
+
+
+            <AdminCosts />
 
             <!-- Hand a site over to the business it's for -->
             <div v-if="handing" class="back" @click.self="closeDialogs">

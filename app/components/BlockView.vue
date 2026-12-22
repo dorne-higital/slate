@@ -26,6 +26,7 @@ import BlockImage from './blocks/BlockImage.vue'
 import BlockImageText from './blocks/BlockImageText.vue'
 import BlockLatestPosts from './blocks/BlockLatestPosts.vue'
 import BlockLogos from './blocks/BlockLogos.vue'
+import BlockTrust from './blocks/BlockTrust.vue'
 import BlockMarquee from './blocks/BlockMarquee.vue'
 import BlockProjects from './blocks/BlockProjects.vue'
 import BlockPortfolio from './blocks/BlockPortfolio.vue'
@@ -74,6 +75,7 @@ const registry: Record<string, Component> = {
     steps: BlockSteps,
     stats: BlockStats,
     logos: BlockLogos,
+    trust: BlockTrust,
     timeline: BlockTimeline,
     reviews: BlockReviews,
     team: BlockTeam,
