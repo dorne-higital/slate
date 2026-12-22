@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
         site: { id: site.id, name: site.name },
         billTo: who ? { name: who.user.name, email: who.user.email, isPayer: who.isPayer } : null,
         billing,
-        invoices: await customInvoicesFor([site.id])
+        invoices: await customInvoicesFor([site.id]),
+        cancellations: who?.isPayer ? await cancellationsFor(eq(schema.billingCancellations.userId, who.user.id)) : []
     }
 })
