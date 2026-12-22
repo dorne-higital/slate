@@ -115,11 +115,12 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
             <h2 id="demos-h">See what we build</h2>
             <p class="lead">Made-up businesses, each with its own look. Like one? Press <b>Make it yours</b> on it and we’ll start your site from its design.</p>
             <ul class="cards">
-                <li v-for="d in demos" :key="d.slug" class="demo-card">
+                <li v-for="d in demos" :key="d.slug" class="demo-card" :class="{ wide: d.wide }">
                     <a :href="d.url" target="_blank" rel="noopener" class="shot" :aria-label="`View the ${d.name} demo (opens in a new tab)`">
                         <img v-if="d.image" :src="d.image" :alt="`The ${d.name} demo’s home page`" loading="lazy" width="1200" height="800">
                     </a>
                     <div class="body">
+                        <p v-if="d.wide" class="bigger">A bigger build</p>
                         <p class="kind">{{ d.kind }}</p>
                         <h3>{{ d.name }}</h3>
                         <p v-if="d.blurb" class="blurb">{{ d.blurb }}</p>
@@ -190,7 +191,20 @@ form .btn { align-self: flex-start; }
 .demo-card h3 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 .blurb { color: var(--text-body); margin: 0 0 8px; }
 .body .btn { margin-top: auto; }
-@media (max-width: 900px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+/* A fuller site: its own row, picture beside the words */
+.demo-card.wide { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.wide .shot { aspect-ratio: auto; border-bottom: 0; border-right: 1.5px solid var(--line); min-height: 340px; }
+.wide .body { gap: 8px; justify-content: center; padding: 36px 40px; }
+.wide h3 { font-size: 30px; }
+.wide .body .btn { margin-top: 10px; }
+.bigger { background: var(--quarry); border-radius: 999px; color: var(--white); font-size: 13px; font-weight: 700; margin: 0 0 6px; padding: 4px 12px; }
+@media (max-width: 900px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .demo-card.wide { display: flex; }
+    .wide .shot { aspect-ratio: 3 / 2; border-bottom: 1.5px solid var(--line); border-right: 0; min-height: 0; }
+    .wide .body { padding: 20px 22px 22px; }
+    .wide h3 { font-size: 22px; }
+}
 @media (prefers-reduced-motion: reduce) { .shot img { transition: none; } .shot:hover img { transform: none; } }
 @media (max-width: 900px) {
     .main { gap: 36px; grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
