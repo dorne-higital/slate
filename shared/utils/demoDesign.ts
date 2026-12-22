@@ -48,5 +48,5 @@ export function styleLikeDemo(blocks: Block[], demoPages: Block[][]): Block[] {
 /** A page whose first block is a photo or banner hero: the only kind a header laid over the page reads well on. */
 export function opensWithPhoto(blocks: Block[]): boolean {
     const first = blocks[0]
-    return first?.type === 'hero' && ['photo', 'banner'].includes(String(first.props.layout))
+    return first?.type === 'hero' && ['photo', 'banner', 'card'].includes(String(first.props.layout))
 }

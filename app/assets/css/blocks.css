@@ -122,14 +122,14 @@ mark.hl::after { content: var(--site-mark-close, '=='); }
 .sec.bg-accent { background: var(--site-accent); --site-heading: var(--site-accent-text); --site-text: var(--site-accent-text); --site-muted: var(--site-accent-text); --site-primary: var(--site-accent-text); --site-primary-text: var(--site-accent); color: var(--site-accent-text); }
 /* Buttons on dark and coloured sections: Theme › Buttons › “On dark or coloured backgrounds” where chosen, else
    a light button that reads on that colour. Outline buttons take the section's text colour, with a faint tint. */
-.sec.bg-dark { --btn-bg: var(--btn-light-bg, var(--site-on-dark)); --btn-text: var(--btn-light-text, var(--site-dark)); --btn-hover-bg: var(--btn-light-hover-bg, color-mix(in srgb, var(--site-on-dark) 84%, #000)); --btn-hover-text: var(--btn-light-hover-text, var(--site-dark)); }
-.sec.bg-primary, .on-colour { --btn-bg: var(--btn-light-bg, var(--theme-primary-text)); --btn-text: var(--btn-light-text, var(--theme-primary)); --btn-hover-bg: var(--btn-light-hover-bg, var(--site-dark)); --btn-hover-text: var(--btn-light-hover-text, var(--site-on-dark)); }
+.sec.bg-dark, .hero .p-dark, .hero.p-dark { --btn-bg: var(--btn-light-bg, var(--site-on-dark)); --btn-text: var(--btn-light-text, var(--site-dark)); --btn-hover-bg: var(--btn-light-hover-bg, color-mix(in srgb, var(--site-on-dark) 84%, #000)); --btn-hover-text: var(--btn-light-hover-text, var(--site-dark)); }
+.sec.bg-primary, .on-colour, .hero .p-primary, .hero.p-primary { --btn-bg: var(--btn-light-bg, var(--theme-primary-text)); --btn-text: var(--btn-light-text, var(--theme-primary)); --btn-hover-bg: var(--btn-light-hover-bg, var(--site-dark)); --btn-hover-text: var(--btn-light-hover-text, var(--site-on-dark)); }
 .sec.bg-accent { --btn-bg: var(--site-accent-text); --btn-text: var(--site-accent); --btn-hover-bg: color-mix(in srgb, var(--site-accent-text) 82%, #000); --btn-hover-text: var(--site-accent); }
-.sec.bg-dark, .sec.bg-primary, .sec.bg-accent { --btn-outline: var(--site-heading); --btn-outline-hover-text: var(--site-heading); --btn-outline-hover-bg: color-mix(in srgb, var(--site-heading) 12%, transparent); }
-.sec.bg-primary { --btn-outline-hover-bg: rgb(0 0 0 / 12%); }
+.sec.bg-dark, .sec.bg-primary, .sec.bg-accent, .hero .p-dark, .hero .p-primary, .hero.p-dark, .hero.p-primary { --btn-outline: var(--site-heading); --btn-outline-hover-text: var(--site-heading); --btn-outline-hover-bg: color-mix(in srgb, var(--site-heading) 12%, transparent); }
+.sec.bg-primary, .hero .p-primary, .hero.p-primary { --btn-outline-hover-bg: rgb(0 0 0 / 12%); }
 /* The highlighter on dark sections takes the main colour; a section can pick a tint instead (Highlighter colour).
    These variables only exist when the theme's highlighter is on. */
-.sec.bg-dark { --site-mark: var(--site-mark-dark); --site-mark-ink: var(--site-mark-dark-ink); }
+.sec.bg-dark, .hero .p-dark, .hero.p-dark { --site-mark: var(--site-mark-dark); --site-mark-ink: var(--site-mark-dark-ink); }
 .sec.mark-tint1 { --site-mark: var(--site-mark-t1); --site-mark-ink: var(--site-tint-1-text); }
 .sec.mark-tint2 { --site-mark: var(--site-mark-t2); --site-mark-ink: var(--site-tint-2-text); }
 .sec.mark-tint3 { --site-mark: var(--site-mark-t3); --site-mark-ink: var(--site-tint-3-text); }

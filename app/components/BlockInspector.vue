@@ -5,7 +5,7 @@ const emit = defineEmits<{ change: [] }>()
 
 const def = computed(() => findBlockType(props.block.type))
 // Fields that only matter for one style (like a form's chat settings) stay hidden until that style is picked
-const shownFields = computed(() => (def.value?.fields ?? []).filter(f => !f.showIf || f.showIf.is.includes(choice(props.block.type, f.showIf.key, props.block.props[f.showIf.key]))))
+const shownFields = computed(() => (def.value?.fields ?? []).filter(f => fieldShown(props.block.type, f, props.block.props)))
 // Theme-only section options (the highlighter colour) stay out of the way on sites that don't use them
 const theme = inject<Ref<SiteTheme>>('siteTheme', ref({}))
 // and tints (Theme › Extra colours) are offered only as far as the theme has them
