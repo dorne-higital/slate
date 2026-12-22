@@ -57,6 +57,8 @@ export default defineNuxtConfig({
         namecomUsername: '',
         namecomToken: '',
         resendApiKey: '',
+        // Neon API key (Worker secret) for the database cost card in Admin. Empty = the card says how to set it up
+        neonApiKey: '',
         turnstileSecret: '',
         emailFrom: 'hello@slatecms.co.uk',
         cloudflareZoneId: '',
