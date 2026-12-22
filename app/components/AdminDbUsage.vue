@@ -53,7 +53,7 @@ async function reload() {
         </div>
         <p v-if="!data && !loadError" class="muted">Asking Neon…</p>
         <p v-else-if="loadError" class="muted">{{ loadMessage }} <button type="button" class="linkish" @click="refresh()">Try again</button></p>
-        <p v-else-if="data && !data.setUp" class="muted">Add a Neon API key to see what the database costs: make one in Neon’s console (Account settings › API keys), then run <code>npx wrangler secret put NUXT_NEON_API_KEY</code>.</p>
+        <p v-else-if="data && !data.setUp" class="muted">Add a Neon API key to see what the database costs: make one in Neon’s console (Account settings › API keys). Then, in the Terminal app in the Slate folder, run <code>npx wrangler secret put NUXT_NEON_API_KEY</code> and paste the key when it asks. Reload this page once it’s saved.</p>
         <template v-else-if="usage">
             <div class="db-main">
                 <p class="spend"><b>{{ money(usage.total.cost) }}</b> so far · on track for about <b>{{ money(usage.projected) }}</b></p>
