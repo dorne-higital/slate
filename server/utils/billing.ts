@@ -1,4 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 
 type Site = typeof schema.sites.$inferSelect
 type Account = typeof schema.billingAccounts.$inferSelect
@@ -7,6 +8,8 @@ const PAYING = new Set(['active', 'trialing'])
 
 export function accountStatus(account: Account | null | undefined, payerIsAdmin: boolean): BillingStatus {
     if (!account || payerIsAdmin) return 'comped'
+    // A free plan from Slate: no subscription. Cancelling one sets an end date (currentPeriodEnd) instead.
+    if (account.freePlan) return account.cancelAtPeriodEnd && account.currentPeriodEnd && account.currentPeriodEnd <= new Date() ? 'expired' : 'active'
     // A record that never had a trial, a plan or a subscription was only made to hold a Stripe customer
     // (a special price or a one-off invoice from admin): the site stays free, as with no record at all.
     // An ended subscription sets the trial end to 1970, so it still counts as paused below.
@@ -15,6 +18,28 @@ export function accountStatus(account: Account | null | undefined, payerIsAdmin:
     if (account.status === 'past_due') return 'past_due'
     if (account.trialEndsAt && account.trialEndsAt > new Date() && !account.stripeSubscriptionId) return 'trial'
     return 'expired'
+}
+
+/** The features an account has: a free plan's own, or the paid subscription's. */
+export function accountPlan(account: Account | null | undefined): PlanKey | null {
+    return (findPlan(account?.freePlan ? account.customPlan : account?.plan)?.key ?? null) as PlanKey | null
+}
+
+/** The plan Slate has set for this account in Admin → Billing, if any. */
+export function agreedPlanOf(account: Account | null | undefined): AgreedPlan | null {
+    const plan = findPlan(account?.customPlan)?.key as PlanKey | undefined
+    if (!account || !plan) return null
+    if (account.freePlan) return { plan, interval: null, amount: 0, collection: null, daysUntilDue: null, firstPaymentAt: null, free: true }
+    if (!account.customPriceId || !account.customAmount) return null
+    return {
+        plan,
+        interval: (account.customInterval as BillingInterval | null) ?? 'month',
+        amount: account.customAmount,
+        collection: account.collection === 'invoice' ? 'invoice' : 'card',
+        daysUntilDue: account.daysUntilDue ?? null,
+        firstPaymentAt: account.firstPaymentAt?.toISOString() ?? null,
+        free: false
+    }
 }
 
 export async function loadPayer(userId: string | null) {
@@ -36,12 +61,13 @@ export async function siteBilling(site: Site, viewerId?: string): Promise<Billin
 }
 
 function summary(status: BillingStatus, account: Account | null, payerName: string | null, youPay: boolean): BillingSummary {
-    const plan = (findPlan(account?.plan)?.key ?? null) as PlanKey | null
+    const plan = accountPlan(account)
     const limits = limitsFor(status, plan)
+    const agreed = status === 'comped' ? null : agreedPlanOf(account)
     return {
         status,
         plan: status === 'trial' ? null : plan,
-        interval: (account?.interval as BillingInterval | null) ?? null,
+        interval: account?.freePlan ? null : (account?.interval as BillingInterval | null) ?? null,
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,
         currentPeriodEnd: account?.currentPeriodEnd?.toISOString() ?? null,
         cancelAtPeriodEnd: account?.cancelAtPeriodEnd ?? false,
@@ -52,7 +78,9 @@ function summary(status: BillingStatus, account: Account | null, payerName: stri
         specialPrice: account?.customPriceId && findPlan(account.customPlan) && account.customAmount
             ? { plan: account.customPlan as PlanKey, interval: account.customInterval as BillingInterval, amount: account.customAmount }
             : null,
-        freeDomain: freeDomainEligible(account)
+        freeDomain: freeDomainEligible(account),
+        agreed,
+        waitingForCard: !!agreed && !agreed.free && agreed.collection === 'card' && !account?.stripeSubscriptionId
     }
 }
 
@@ -68,7 +96,7 @@ export async function requireWithinPlan(site: Site, check: (limits: PlanLimits) 
     if (!site.billingUserId) return
     const { account, payer } = await loadPayer(site.billingUserId)
     const status = accountStatus(account, !!payer?.isPlatformAdmin)
-    if (!check(limitsFor(status, findPlan(account?.plan)?.key ?? null))) {
+    if (!check(limitsFor(status, accountPlan(account)))) {
         throw createError({ statusCode: 402, statusMessage: `${message} Change plan in Billing to do this.` })
     }
 }
@@ -104,6 +132,14 @@ export async function syncSubscription(sub: Record<string, any>) {
     const match = planKey ? [null, planKey, planItem.price?.recurring?.interval === 'year' ? 'yearly' : 'monthly'] as const : null
     const ended = ['canceled', 'incomplete_expired'].includes(sub.status)
     await db.insert(schema.billingAccounts).values({ userId }).onConflictDoNothing()
+    const before = await db.query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) })
+    // A late event about a subscription that already ended (or was replaced) changes nothing
+    if (ended && before?.stripeSubscriptionId !== sub.id) return
+    if (before?.freePlan) {
+        // A free plan replaced this subscription: only forget the subscription, so a late event can't undo the free plan
+        if (ended) await db.update(schema.billingAccounts).set({ stripeSubscriptionId: null, status: null, updatedAt: new Date() }).where(eq(schema.billingAccounts.userId, userId))
+        return
+    }
     await db.update(schema.billingAccounts).set({
         stripeCustomerId: customerId,
         stripeSubscriptionId: ended ? null : sub.id,
@@ -114,6 +150,8 @@ export async function syncSubscription(sub: Record<string, any>) {
         cancelAtPeriodEnd: !!sub.cancel_at_period_end,
         // Once someone has paid, an ended subscription means paused, not back on trial
         trialEndsAt: ended ? new Date(0) : undefined,
+        // The plan Slate set has ended with it, so Billing doesn't offer to start it again
+        ...(ended ? NO_AGREED_PLAN : {}),
         updatedAt: new Date()
     }).where(eq(schema.billingAccounts.userId, userId))
     await syncPagePacks(userId).catch(err => console.error('[billing] page packs sync failed', err))
@@ -135,7 +173,7 @@ export async function payerLimits(site: Site) {
     if (!site.billingUserId) return { status: 'comped' as BillingStatus, limits: limitsFor('comped', null) }
     const { account, payer } = await loadPayer(site.billingUserId)
     const status = accountStatus(account, !!payer?.isPlatformAdmin)
-    return { status, limits: limitsFor(status, findPlan(account?.plan)?.key ?? null) }
+    return { status, limits: limitsFor(status, accountPlan(account)) }
 }
 
 /** Bytes of uploads across every site this site's payer pays for (or just this site). */
@@ -154,7 +192,7 @@ export async function storageUsed(site: Site) {
 export async function syncExtraSites(userId: string) {
     const { account, payer } = await loadPayer(userId)
     if (!account?.stripeSubscriptionId || payer?.isPlatformAdmin || accountStatus(account, false) !== 'active') return
-    const limits = limitsFor('active', findPlan(account.plan)?.key ?? null)
+    const limits = limitsFor('active', accountPlan(account))
     if (!limits.extraSiteMonthly) return
     const extras = Math.max(0, await billedSiteCount(userId) - limits.sites)
     await syncAddOnLine(account.stripeSubscriptionId, /^slate_extra_site_/, EXTRA_SITE_LOOKUP((account.interval as BillingInterval) ?? 'month'), extras, 'Extra sites aren’t available right now. Please try again later.')
@@ -186,7 +224,7 @@ export async function syncPagePacks(userId: string) {
     const { account, payer } = await loadPayer(userId)
     if (payer?.isPlatformAdmin) return
     const active = !!account?.stripeSubscriptionId && accountStatus(account, false) === 'active'
-    const allowed = active && limitsFor('active', findPlan(account!.plan)?.key ?? null).pagePacks
+    const allowed = active && limitsFor('active', accountPlan(account)).pagePacks
     if (!allowed) {
         await db.update(schema.sites).set({ extraPagePacks: 0 }).where(and(eq(schema.sites.billingUserId, userId), sql`${schema.sites.extraPagePacks} > 0`))
         if (!active) return
@@ -211,3 +249,14 @@ export async function requirePageRoom(site: Site) {
     const more = p.limits.pagePacks ? `Add ${PAGE_PACK.pages} more pages for ${formatPence(PAGE_PACK.monthly)} a month in Billing.` : 'Change plan in Billing for more.'
     throw createError({ statusCode: 402, statusMessage: `You’ve used all ${p.limit} pages on this site. ${more} Projects count as pages.` })
 }
+
+/** The site in the route, for the person who pays for it (owner role). Anyone else gets a 403. */
+export async function requirePayer(event: H3Event) {
+    const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'owner')
+    if (site.billingUserId !== user.id) throw createError({ statusCode: 403, statusMessage: 'Only the person who pays for this site can do this' })
+    return { site, user }
+}
+
+// Last in the file: Nuxt's auto-import scanner drops the export straight after an object literal
+/** The columns holding an agreed plan, emptied. */
+export const NO_AGREED_PLAN = { customPriceId: null, customPlan: null, customInterval: null, customAmount: null, collection: null, daysUntilDue: null, firstPaymentAt: null, freePlan: false }

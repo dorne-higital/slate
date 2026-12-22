@@ -1,20 +1,22 @@
 ---
-title: Choose or change your plan
-summary: Pick a plan before your trial ends, or move up or down later.
+title: Your plan, payments and cancelling
+summary: See your plan, set up your payments, and cancel if you need to.
 area: account
 order: 1
 related: take-site-offline, download-everything
 popular: false
 ---
+Slate sets up your plan with you, at the price you’ve agreed. You’ll get an email when it’s ready.
+
 1. Open **Billing** in the sidebar.
-2. Press **Choose a plan** (or **Change plan** if you already have one).
-3. Choose monthly or yearly, and the plan you want.
-4. Pay securely by card. Your plan starts straight away.
+2. If your plan is waiting for your card, press **Set up your payments** and add your card. Stripe keeps it safe and takes each payment for you.
+3. If you pay by invoice, each one is emailed to you and listed under **Invoices**, with **Pay now** until it’s paid. You can pay by card or bank transfer.
 
 ![The Billing screen](shot:billing)
 
 ## Tips
 
-- Yearly costs the same as ten months.
+- **Change** next to your card updates it. **Edit details** changes the name, address or VAT number on your invoices.
 - Your invoices are listed under **Invoices**, ready to download as PDFs.
-- To stop paying, press **Cancel subscription**. Your site stays online until the end of the period you’ve paid for.
+- To change your plan, get in touch from **Support** and we’ll sort it.
+- To stop paying, press **Cancel my plan** and tell us why. Your site stays online until the end of the period you’ve paid for, and **Keep my plan** undoes it any time before then.

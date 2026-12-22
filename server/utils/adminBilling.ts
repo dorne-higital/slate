@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 
 type Site = typeof schema.sites.$inferSelect
 
@@ -33,24 +34,30 @@ async function listPrice(plan: PlanKey, interval: BillingInterval) {
     return prices.data[0]
 }
 
-/** Swaps the plan line of a live subscription to another price, from the next payment (no part-month charges). */
-async function swapPlanPrice(subscriptionId: string, priceId: string, interval: BillingInterval) {
-    const sub = await adminStripe('GET', `subscriptions/${subscriptionId}`)
-    const items = (sub.items?.data ?? []) as Record<string, any>[]
-    const planItem = items.find(i => /^slate_(starter|business|studio)_/.test(i.price?.lookup_key ?? '') || i.price?.metadata?.slate_plan)
-    if (!planItem) return
-    if (items.length > 1 && planItem.price?.recurring?.interval !== interval) {
-        throw createError({ statusCode: 400, statusMessage: `They pay ${planItem.price?.recurring?.interval}ly with extra sites, so the price must be ${planItem.price?.recurring?.interval}ly too.` })
-    }
-    await adminStripe('POST', `subscription_items/${planItem.id}`, { price: priceId, proration_behavior: 'none' })
-    await syncSubscription(await adminStripe('GET', `subscriptions/${subscriptionId}`))
+const NO_CARD = 'They have no card saved yet. Keep them on invoice, or ask them to add a card first.'
+const unix = (d: Date) => Math.floor(d.getTime() / 1000)
+const planLine = (sub: Record<string, any>) => ((sub.items?.data ?? []) as Record<string, any>[])
+    .find(i => /^slate_(starter|business|studio)_/.test(i.price?.lookup_key ?? '') || i.price?.metadata?.slate_plan)
+
+async function loadAccount(userId: string) {
+    return (await useDb().query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) }))!
+}
+async function saveAccount(userId: string, values: Partial<typeof schema.billingAccounts.$inferInsert>) {
+    await useDb().update(schema.billingAccounts).set({ ...values, updatedAt: new Date() }).where(eq(schema.billingAccounts.userId, userId))
+}
+async function archivePrice(priceId: string | null) {
+    if (priceId) await adminStripe('POST', `prices/${priceId}`, { active: false }).catch(() => {})
 }
 
 /**
- * Gives the person billed for a site a special price for a plan. If Slate covered the site, its owner becomes the payer
- * (with a trial, so nothing changes for them until they pick their plan in Billing, where the special price is offered).
+ * Sets the plan for whoever pays for a site (Admin → Billing): the features, their price (0 = free), monthly or yearly,
+ * and card or invoice. If Slate covered the site, its first owner who isn't an admin becomes the payer.
+ *  - free: applies at once, with no subscription (any running one ends now)
+ *  - card, nothing running: waits for them to add their card from Billing (outcome 'waiting')
+ *  - invoice, nothing running: a send_invoice subscription starts now, first invoice on the first payment date
+ *  - something running: the new price from the next payment or straight away (the difference invoiced now)
  */
-export async function setSpecialPrice(site: Site, plan: PlanKey, interval: BillingInterval, amount: number) {
+export async function setClientPlan(site: Site, input: PlanInput) {
     const who = await billableUser(site)
     if (!who) throw createError({ statusCode: 400, statusMessage: 'Only platform admins own this site, and admins are never billed. Invite the client as an owner first.' })
     const db = useDb()
@@ -58,34 +65,115 @@ export async function setSpecialPrice(site: Site, plan: PlanKey, interval: Billi
         await db.update(schema.sites).set({ billingUserId: who.user.id, updatedAt: new Date() }).where(eq(schema.sites.id, site.id))
         await startTrial(who.user.id)
     }
-    await ensureCustomer(who.user)
-    const account = (await db.query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, who.user.id) }))!
-    const base = await listPrice(plan, interval)
-    const price = await adminStripe('POST', 'prices', {
-        product: base.product, unit_amount: amount, currency: 'gbp', recurring: { interval },
-        nickname: `Special price for ${who.user.email}`, metadata: { slate_plan: plan, slate_special: '1', userId: who.user.id }
-    })
-    if (account.stripeSubscriptionId && accountStatus(account, false) !== 'expired') await swapPlanPrice(account.stripeSubscriptionId, price.id, interval)
-    if (account.customPriceId) await adminStripe('POST', `prices/${account.customPriceId}`, { active: false })
-    await db.update(schema.billingAccounts).set({ customPriceId: price.id, customPlan: plan, customInterval: interval, customAmount: amount, updatedAt: new Date() })
-        .where(eq(schema.billingAccounts.userId, who.user.id))
-    if (account.stripeSubscriptionId) await syncExtraSites(who.user.id)
-    return who.user
+    const customer = await ensureCustomer(who.user)
+    let account = await loadAccount(who.user.id)
+    // A record that only held a Stripe customer counts as Slate covering the site; give it a trial so the site stays up
+    if (!account.trialEndsAt && !account.status && !account.stripeSubscriptionId && !account.freePlan) {
+        await saveAccount(who.user.id, { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400000) })
+        account = await loadAccount(who.user.id)
+    }
+    const running = account.stripeSubscriptionId && !account.freePlan && accountStatus(account, false) !== 'expired' ? account.stripeSubscriptionId : null
+    let outcome: 'waiting' | 'started' | 'free' | 'changed'
+
+    if (input.amount === 0) {
+        if (running) await adminStripe('DELETE', `subscriptions/${running}`)
+        await archivePrice(account.customPriceId)
+        await saveAccount(who.user.id, {
+            ...NO_AGREED_PLAN, freePlan: true, customPlan: input.plan, customAmount: 0, plan: input.plan, interval: null,
+            stripeSubscriptionId: null, status: null, cancelAtPeriodEnd: false, currentPeriodEnd: null
+        })
+        outcome = 'free'
+    } else {
+        // Check everything Stripe would refuse (or we shouldn't do) before changing anything
+        const sub = running ? await adminStripe('GET', `subscriptions/${running}`) : null
+        const line = sub ? planLine(sub) : null
+        if (sub && line) {
+            const current = line.price?.recurring?.interval
+            if (current !== input.interval && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'Changing how often they pay starts a new period today. Pick "Straight away".' })
+            if (current !== input.interval && (sub.items?.data ?? []).length > 1) throw createError({ statusCode: 400, statusMessage: `They pay ${current}ly with extras on the same bill, so the price must be ${current}ly too.` })
+            if (input.collection === 'card' && sub.collection_method !== 'charge_automatically') {
+                const c = await adminStripe('GET', `customers/${customer}`)
+                if (!sub.default_payment_method && !c.invoice_settings?.default_payment_method) throw createError({ statusCode: 400, statusMessage: NO_CARD })
+            }
+        }
+        const base = await listPrice(input.plan, input.interval)
+        const price = await adminStripe('POST', 'prices', {
+            product: base.product, unit_amount: input.amount, currency: 'gbp', recurring: { interval: input.interval },
+            nickname: `Price for ${who.user.email}`, metadata: { slate_plan: input.plan, slate_special: '1', userId: who.user.id }
+        })
+        await archivePrice(account.customPriceId)
+        await saveAccount(who.user.id, {
+            freePlan: false, customPriceId: price.id, customPlan: input.plan, customInterval: input.interval, customAmount: input.amount,
+            collection: input.collection, daysUntilDue: input.collection === 'invoice' ? input.daysUntilDue : null, firstPaymentAt: input.firstPaymentAt,
+            // A free plan that this replaces leaves its features behind until the new plan starts
+            ...(account.freePlan ? { plan: null, cancelAtPeriodEnd: false, currentPeriodEnd: null } : {})
+        })
+        if (sub && line) {
+            await adminStripe('POST', `subscription_items/${line.id}`, { price: price.id, proration_behavior: input.when === 'now' ? 'always_invoice' : 'none' })
+            await adminStripe('POST', `subscriptions/${sub.id}`, input.collection === 'invoice'
+                ? { collection_method: 'send_invoice', days_until_due: input.daysUntilDue }
+                : { collection_method: 'charge_automatically' })
+            await syncSubscription(await adminStripe('GET', `subscriptions/${sub.id}`))
+            await syncExtraSites(who.user.id)
+            outcome = 'changed'
+        } else if (input.collection === 'invoice') {
+            const created = await adminStripe('POST', 'subscriptions', {
+                customer, items: [{ price: price.id }], collection_method: 'send_invoice', days_until_due: input.daysUntilDue,
+                trial_end: input.firstPaymentAt ? unix(input.firstPaymentAt) : undefined, metadata: { userId: who.user.id }
+            })
+            // Starting today: Stripe holds the first invoice as a draft for about an hour. Finalise it now so it's sent
+            // (and shows in their Billing page) straight away.
+            const first = typeof created.latest_invoice === 'string' ? created.latest_invoice : created.latest_invoice?.id
+            if (!input.firstPaymentAt && first) await adminStripe('POST', `invoices/${first}/finalize`).catch(err => console.error('[billing] first invoice finalise failed', err))
+            await syncSubscription(created)
+            outcome = 'started'
+        } else {
+            // Their site stays up until the first payment date while they add their card. Coming off a free plan
+            // (their trial long over), they get the usual trial length to do it, so the site doesn't pause at once.
+            const until = input.firstPaymentAt ?? (account.freePlan ? new Date(Date.now() + TRIAL_DAYS * 86400000) : null)
+            if (until && (!account.trialEndsAt || account.trialEndsAt < until)) await saveAccount(who.user.id, { trialEndsAt: until })
+            outcome = 'waiting'
+        }
+    }
+    if (input.email) await sendPlanEmail(who.user, site, outcome, input).catch(err => console.error('[billing] plan email failed', err))
+    return { user: who.user, outcome }
 }
 
-/** Back to list prices. A live subscription moves to the list price from its next payment. */
-export async function clearSpecialPrice(userId: string) {
-    const db = useDb()
-    const account = await db.query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) })
-    if (!account?.customPriceId) return
-    if (account.stripeSubscriptionId) {
-        const plan = (findPlan(account.plan)?.key ?? account.customPlan) as PlanKey
-        const interval = (account.interval ?? account.customInterval) as BillingInterval
-        await swapPlanPrice(account.stripeSubscriptionId, (await listPrice(plan, interval)).id, interval)
+/** Ends a client's plan: now, or at the end of the period they've paid for (a free plan: in 14 days). */
+export async function endClientPlan(userId: string, when: 'now' | 'period') {
+    const account = await loadAccount(userId)
+    if (!account) throw createError({ statusCode: 400, statusMessage: 'They have no plan to end.' })
+    if (account.freePlan) {
+        if (when === 'now') await saveAccount(userId, { ...NO_AGREED_PLAN, plan: null, status: null, trialEndsAt: new Date(0), cancelAtPeriodEnd: false, currentPeriodEnd: null })
+        else await saveAccount(userId, { cancelAtPeriodEnd: true, currentPeriodEnd: new Date(Date.now() + FREE_PLAN_NOTICE_DAYS * 86400000) })
+    } else if (account.stripeSubscriptionId) {
+        const sub = when === 'now'
+            ? await adminStripe('DELETE', `subscriptions/${account.stripeSubscriptionId}`)
+            : await adminStripe('POST', `subscriptions/${account.stripeSubscriptionId}`, { cancel_at_period_end: true })
+        await syncSubscription(sub)
+    } else if (account.customPriceId) {
+        // A card plan they never started: withdraw it
+        await archivePrice(account.customPriceId)
+        await saveAccount(userId, NO_AGREED_PLAN)
+    } else {
+        throw createError({ statusCode: 400, statusMessage: 'They have no plan to end.' })
     }
-    await adminStripe('POST', `prices/${account.customPriceId}`, { active: false })
-    await db.update(schema.billingAccounts).set({ customPriceId: null, customPlan: null, customInterval: null, customAmount: null, updatedAt: new Date() })
-        .where(eq(schema.billingAccounts.userId, userId))
+    return await loadAccount(userId)
+}
+
+/** Undoes a cancel before the end date. Also marks their latest cancellation as undone. */
+export async function keepClientPlan(userId: string) {
+    const account = await loadAccount(userId)
+    if (!account?.cancelAtPeriodEnd) return account
+    if (account.freePlan) await saveAccount(userId, { cancelAtPeriodEnd: false, currentPeriodEnd: null })
+    else if (account.stripeSubscriptionId) await syncSubscription(await adminStripe('POST', `subscriptions/${account.stripeSubscriptionId}`, { cancel_at_period_end: false }))
+    const db = useDb()
+    const open = await db.query.billingCancellations.findFirst({
+        where: and(eq(schema.billingCancellations.userId, userId), isNull(schema.billingCancellations.undoneAt)),
+        orderBy: desc(schema.billingCancellations.createdAt)
+    })
+    if (open) await db.update(schema.billingCancellations).set({ undoneAt: new Date() }).where(eq(schema.billingCancellations.id, open.id))
+    return await loadAccount(userId)
 }
 
 export function toAdminInvoice(r: typeof schema.customInvoices.$inferSelect) {
@@ -126,4 +214,28 @@ export function toDiscount(p: Record<string, any>) {
         duration: c.duration as 'once' | 'forever' | 'repeating',
         months: c.duration_in_months ?? null
     }
+}
+
+/** The site named in an admin billing route, which must have a client paying for it. */
+export async function adminBillingSite(event: H3Event) {
+    const id = String(getRouterParam(event, 'siteId'))
+    const site = isUuid(id) ? await useDb().query.sites.findFirst({ where: eq(schema.sites.id, id) }) : null
+    if (!site || site.deletedAt) throw createError({ statusCode: 404, statusMessage: 'Site not found' })
+    const who = await billableUser(site)
+    if (!who?.isPayer) throw createError({ statusCode: 400, statusMessage: 'Nobody pays for this site yet, so there’s no plan to change.' })
+    return site
+}
+
+/** A client's cancellations, newest first, for Admin → Billing. */
+export async function cancellationsFor(where?: SQL) {
+    const rows = await useDb().select({
+        id: schema.billingCancellations.id, siteId: schema.billingCancellations.siteId, siteName: schema.sites.name,
+        name: schema.user.name, email: schema.user.email, reason: schema.billingCancellations.reason, comment: schema.billingCancellations.comment,
+        keptBy: schema.billingCancellations.keptBy, endsAt: schema.billingCancellations.endsAt, undoneAt: schema.billingCancellations.undoneAt,
+        createdAt: schema.billingCancellations.createdAt
+    }).from(schema.billingCancellations)
+        .innerJoin(schema.user, eq(schema.user.id, schema.billingCancellations.userId))
+        .leftJoin(schema.sites, eq(schema.sites.id, schema.billingCancellations.siteId))
+        .where(where).orderBy(desc(schema.billingCancellations.createdAt)).limit(30)
+    return rows.map(r => ({ ...r, reasonLabel: CANCEL_REASONS.find(c => c.key === r.reason)?.label ?? r.reason, endsAt: r.endsAt?.toISOString() ?? null, undoneAt: r.undoneAt?.toISOString() ?? null, createdAt: r.createdAt.toISOString() }))
 }

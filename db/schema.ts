@@ -346,7 +346,26 @@ export const billingAccounts = pgTable('billing_accounts', {
     customAmount: integer('custom_amount'),
     // Yearly Business/Studio: the free first-year domain has been given (one per account)
     freeDomainUsedAt: timestamp('free_domain_used_at', { withTimezone: true }),
+    // The plan agreed in Admin → Billing (with the custom_* columns above): how they pay, 'card' or 'invoice',
+    // days to pay an invoice, the first payment date, and whether it's free (features with nothing to pay)
+    collection: text('collection'),
+    daysUntilDue: integer('days_until_due'),
+    firstPaymentAt: timestamp('first_payment_at', { withTimezone: true }),
+    freePlan: boolean('free_plan').notNull().default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+// A client cancelling their plan from Billing, with why. undoneAt is set if they keep it after all.
+export const billingCancellations = pgTable('billing_cancellations', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+    siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    reason: text('reason').notNull(),
+    comment: text('comment'),
+    keptBy: text('kept_by'),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
 
 // One-off invoices a platform admin sends for extra work (Stripe invoices with a pay link).

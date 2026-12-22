@@ -1,3 +1,5 @@
+import type { AgreedPlan } from './billingPlan'
+
 export type PlanKey = 'starter' | 'business' | 'studio'
 export type BillingInterval = 'month' | 'year'
 
@@ -100,6 +102,10 @@ export interface BillingSummary {
     specialPrice: { plan: PlanKey, interval: BillingInterval, amount: number } | null
     /** On yearly Business/Studio and not had their free first-year domain yet */
     freeDomain: boolean
+    /** The plan Slate has set up for whoever pays (Admin → Billing) */
+    agreed: AgreedPlan | null
+    /** A card plan is waiting for them to add their card */
+    waitingForCard: boolean
 }
 
 export function limitsFor(status: BillingStatus, plan: PlanKey | null): PlanLimits {

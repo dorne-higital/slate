@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 
 type Site = typeof schema.sites.$inferSelect
@@ -76,7 +76,7 @@ export async function sendWelcomeEmail(to: string, name: string, business: strin
     return sendEmail({
         to,
         subject: `Your ${business} website is ready`,
-        text: `Hi ${name.split(' ')[0]},\n\nYour new website for ${business} is ready for you on Slate. Press the button below to choose a password and sign in. You’ll see your site straight away and can change anything you like.\n\nThe link works once and lasts 7 days. Your 14-day free trial starts today; choose a plan in Billing whenever you’re ready.\n\nAny questions, just reply to this email.\n\nDan, Slate`,
+        text: `Hi ${name.split(' ')[0]},\n\nYour new website for ${business} is ready for you on Slate. Press the button below to choose a password and sign in. You’ll see your site straight away and can change anything you like.\n\nThe link works once and lasts 7 days. Your 14-day free trial starts today, and we’ll set up your plan with you.\n\nAny questions, just reply to this email.\n\nDan, Slate`,
         button: { label: 'Choose your password', url }
     })
 }
@@ -87,14 +87,14 @@ export async function alertPlatformAdmins(subject: string, text: string) {
     if (admins.length) await sendEmail({ to: admins.map(a => a.email), subject: `[Slate] ${subject}`, text })
 }
 
-/** Daily: remind people whose free trial ends in the next 3 days (once each). */
+/** Daily: remind people whose free trial ends in the next 3 days and whose card plan from Slate is waiting for their card (once each). */
 export async function sendTrialReminders() {
     const db = useDb()
     const soon = new Date(Date.now() + 3 * 24 * 3600 * 1000)
     const due = await db.select({ userId: schema.billingAccounts.userId, trialEndsAt: schema.billingAccounts.trialEndsAt, email: schema.user.email, name: schema.user.name, isAdmin: schema.user.isPlatformAdmin })
         .from(schema.billingAccounts)
         .innerJoin(schema.user, eq(schema.user.id, schema.billingAccounts.userId))
-        .where(and(isNotNull(schema.billingAccounts.trialEndsAt), gt(schema.billingAccounts.trialEndsAt, new Date()), lt(schema.billingAccounts.trialEndsAt, soon), isNull(schema.billingAccounts.stripeSubscriptionId), isNull(schema.billingAccounts.trialReminderSentAt)))
+        .where(and(isNotNull(schema.billingAccounts.trialEndsAt), gt(schema.billingAccounts.trialEndsAt, new Date()), lt(schema.billingAccounts.trialEndsAt, soon), isNull(schema.billingAccounts.stripeSubscriptionId), isNull(schema.billingAccounts.trialReminderSentAt), isNotNull(schema.billingAccounts.customPriceId), eq(schema.billingAccounts.freePlan, false), or(isNull(schema.billingAccounts.collection), eq(schema.billingAccounts.collection, 'card'))))
     let sent = 0
     for (const d of due) {
         if (d.isAdmin) continue
@@ -103,9 +103,9 @@ export async function sendTrialReminders() {
         const days = Math.max(1, Math.ceil((d.trialEndsAt!.getTime() - Date.now()) / 86400000))
         await sendEmail({
             to: d.email,
-            subject: `Your Slate trial ends in ${days} ${days === 1 ? 'day' : 'days'}`,
-            text: `Hi ${d.name.split(' ')[0]},\n\nYour free trial of Slate ends on ${d.trialEndsAt!.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. Choose a plan before then to keep ${site.name} online. Plans start at ${formatPence(PLANS[0]!.monthly)} a month.\n\nIf you don’t choose one, your site is paused, not deleted, and you can come back any time.`,
-            button: { label: 'Choose a plan', url: appUrl(`/sites/${site.id}/billing`) }
+            subject: `Set up your Slate payments: ${days} ${days === 1 ? 'day' : 'days'} left`,
+            text: `Hi ${d.name.split(' ')[0]},\n\nYour plan for ${site.name} is ready and waiting for your card. Add it before ${d.trialEndsAt!.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' })} to keep your site online.\n\nIf you don’t, your site is paused, not deleted, and it comes back as soon as you add your card.`,
+            button: { label: 'Set up your payments', url: appUrl(`/sites/${site.id}/billing`) }
         })
         await db.update(schema.billingAccounts).set({ trialReminderSentAt: new Date() }).where(eq(schema.billingAccounts.userId, d.userId))
         sent++
@@ -132,4 +132,22 @@ export async function sendInvoiceEmail(to: { name: string, email: string }, site
         text: `Hi ${to.name.split(' ')[0]},\n\nHere’s an invoice for ${formatPence(inv.total)} for ${siteName}: ${inv.description}.${due}\n\nYou can pay by card, and download a PDF, from the link below.`,
         button: { label: 'View and pay', url: inv.hostedUrl }
     })
+}
+
+/** Tells a client about the plan Slate has set up for them in Admin → Billing. */
+export async function sendPlanEmail(to: { name: string, email: string }, site: { id: string, name: string }, outcome: 'waiting' | 'started' | 'free' | 'changed', p: PlanInput) {
+    const plan = findPlan(p.plan)!.name
+    const per = p.interval === 'year' ? 'a year' : 'a month'
+    const price = `the ${plan} plan at ${formatPence(p.amount)} ${per}`
+    const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' })
+    const first = p.firstPaymentAt ? ` Your first payment is on ${day(p.firstPaymentAt)}.` : ''
+    const hi = `Hi ${to.name.split(' ')[0]},\n\n`
+    const button = { label: outcome === 'waiting' ? 'Set up your payments' : 'See your plan', url: appUrl(`/sites/${site.id}/billing`) }
+    const text = {
+        waiting: `${hi}Your Slate plan for ${site.name} is ready: ${price}.${first}\n\nPress the button below to add your card. Stripe keeps it safe and takes each payment for you, and you can see your plan, invoices and card in Billing at any time.`,
+        started: `${hi}Your Slate plan for ${site.name} is set up: ${price}. We’ll email you an invoice ${p.firstPaymentAt ? `on ${day(p.firstPaymentAt)}` : 'shortly'}, then one ${p.interval === 'year' ? 'each year' : 'each month'}, to pay within ${p.daysUntilDue} days by card or bank transfer.`,
+        free: `${hi}Your Slate plan for ${site.name} is set up: the ${plan} plan, with nothing to pay.`,
+        changed: `${hi}Your Slate plan for ${site.name} has changed to ${price}, ${p.when === 'now' ? 'from today. Any difference for the rest of this period is on your next invoice' : 'from your next payment'}.`
+    }[outcome]
+    return sendEmail({ to: to.email, subject: outcome === 'waiting' ? `Set up your payments for ${site.name}` : `Your Slate plan for ${site.name}`, text: `${text}\n\nAny questions, just reply to this email.\n\nDan, Slate`, button })
 }

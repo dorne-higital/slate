@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Special prices, one-off invoices and discount codes. Platform admins only (the API answers 404 to anyone else).
+// Each client's plan (features, price or free, monthly or yearly, card or invoice), one-off invoices, and cancellations.
+// Platform admins only (the API answers 404 to anyone else). Discount codes are no longer offered (their routes stay).
 definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const router = useRouter()
@@ -10,13 +11,14 @@ const fetcher = useRequestFetch()
 const errMsg = (err: unknown, fallback: string) => (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? fallback
 
 interface InvoiceRow { id: string, siteId: string | null, siteName?: string | null, number: string | null, description: string, total: number, status: string, hostedUrl: string | null, pdfUrl: string | null, dueAt: string | null, createdAt: string }
-interface Discount { id: string, code: string, active: boolean, used: number, maxUses: number | null, expiresAt: string | null, percentOff: number | null, amountOff: number | null, duration: 'once' | 'forever' | 'repeating', months: number | null }
-interface SiteBilling { site: { id: string, name: string }, billTo: { name: string, email: string, isPayer: boolean } | null, billing: BillingSummary, invoices: InvoiceRow[] }
+interface Cancellation { id: string, siteId: string | null, siteName: string | null, name: string, email: string, reason: string, reasonLabel: string, comment: string | null, keptBy: string | null, endsAt: string | null, undoneAt: string | null, createdAt: string }
+interface Attention { trials: { siteId: string, siteName: string, name: string, email: string, trialEndsAt: string }[], cancellations: Cancellation[] }
+interface SiteBilling { site: { id: string, name: string }, billTo: { name: string, email: string, isPayer: boolean } | null, billing: BillingSummary, invoices: InvoiceRow[], cancellations: Cancellation[] }
 
-const [{ data: sites }, { data: invoices, refresh: refreshInvoices }, { data: discounts, refresh: refreshDiscounts }] = await Promise.all([
+const [{ data: sites }, { data: invoices, refresh: refreshInvoices }, { data: attention, refresh: refreshAttention }] = await Promise.all([
     useAsyncData('admin-billing-sites', () => fetcher<{ sites: { id: string, name: string, deletedAt: string | null, ownerEmail: string | null }[] }>('/api/admin/sites').then(r => r.sites.filter(s => !s.deletedAt))),
     useAsyncData('admin-invoices', () => fetcher<InvoiceRow[]>('/api/admin/billing/invoices')),
-    useAsyncData('admin-discounts', () => fetcher<Discount[]>('/api/admin/billing/discounts').catch(() => [] as Discount[]))
+    useAsyncData('admin-billing-attention', () => fetcher<Attention>('/api/admin/billing/attention'))
 ])
 
 // ── Chosen site ──
@@ -27,19 +29,90 @@ async function loadSite() {
     if (!siteId.value) return
     router.replace({ query: { site: siteId.value } })
     chosen.value = await $fetch<SiteBilling>(`/api/admin/billing/sites/${siteId.value}`).catch(() => null)
-    const sp = chosen.value?.billing.specialPrice
-    price.plan = sp?.plan ?? 'business'
-    price.interval = sp?.interval ?? 'month'
-    price.pounds = sp ? String(sp.amount / 100) : ''
+    const a = chosen.value?.billing.agreed
+    form.plan = a?.plan ?? chosen.value?.billing.plan ?? 'business'
+    form.interval = a?.interval ?? 'month'
+    form.pounds = a ? String(a.amount / 100) : ''
+    form.collection = a?.collection ?? 'card'
+    form.days = a?.daysUntilDue ?? 14
+    form.firstOn = ''
+    form.when = 'next'
+    form.email = true
+    endAsk.value = null
 }
 const statusName: Record<BillingStatus, string> = { comped: 'Slate covers it', trial: 'On free trial', active: 'Paying', past_due: 'Payment failed', expired: 'Paused' }
 const pence = (pounds: string | number) => Math.round(Number(String(pounds).replace(/[£,\s]/g, '')) * 100)
 const date = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
-// Code end dates are stored as 23:59:59 UTC on the chosen day, so show them in UTC (otherwise BST rolls them to the next day)
-const endDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
 
-// ── Special price ──
-const price = reactive({ plan: 'business' as PlanKey, interval: 'month' as BillingInterval, pounds: '' })
+// ── Plan ──
+const form = reactive({ plan: 'business' as PlanKey, interval: 'month' as BillingInterval, pounds: '', collection: 'card' as Collection, days: 14, firstOn: '', when: 'next' as 'next' | 'now', email: true })
+const formFree = computed(() => form.pounds.trim() !== '' && pence(form.pounds) === 0)
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
+const listPrice = computed(() => { const p = findPlan(form.plan)!; return form.interval === 'month' ? p.monthly : p.yearly })
+const cb = computed(() => chosen.value?.billing)
+// A paid plan is running (so a change can apply from the next payment or straight away)
+const runningPaid = computed(() => !!cb.value && (cb.value.status === 'active' || cb.value.status === 'past_due') && !!cb.value.agreed && !cb.value.agreed.free && !cb.value.waitingForCard)
+const hasPlan = computed(() => !!cb.value?.agreed || runningPaid.value)
+const per = (i: BillingInterval | null | undefined) => i === 'year' ? 'a year' : 'a month'
+const planLine = computed(() => {
+    const b = cb.value
+    if (!b) return ''
+    const a = b.agreed
+    if (!a) return b.status === 'trial' ? `No plan yet. Trial ends ${date(b.trialEndsAt)}.` : b.status === 'expired' ? 'No plan. Their site is paused.' : statusName[b.status]
+    const what = `${findPlan(a.plan)?.name}, ${a.free ? 'free' : `${formatPence(a.amount)} ${per(a.interval)}, ${a.collection === 'invoice' ? `by invoice (${a.daysUntilDue ?? 14} days to pay)` : 'by card'}`}`
+    if (b.waitingForCard) return `${what}. Waiting for them to add their card${a.firstPaymentAt ? `; first payment ${date(a.firstPaymentAt)}` : ''}.`
+    if (b.cancelAtPeriodEnd) return `${what}. Ends ${date(b.currentPeriodEnd)}.`
+    return `${what}. ${statusName[b.status]}${!a.free && b.currentPeriodEnd ? `, next payment ${date(b.currentPeriodEnd)}` : ''}.`
+})
+const outcomeMsg = (o: string, email: string) => ({
+    waiting: `Saved. ${form.email ? `${email} has an email asking them to set up their payments.` : 'They can set up their payments from Billing.'}`,
+    started: `Saved. The plan has started${form.email ? ` and ${email} has an email about it` : ''}. Stripe sends each invoice.`,
+    free: `Saved. The plan is free and applies now${form.email ? `; ${email} has an email about it` : ''}.`,
+    changed: `Saved. The change applies ${form.when === 'now' ? 'now' : 'from their next payment'}${form.email ? `; ${email} has an email about it` : ''}.`
+} as Record<string, string>)[o] ?? 'Saved.'
+const planMsg = ref('')
+const planErr = ref('')
+const savingPlan = ref(false)
+async function savePlan() {
+    planErr.value = ''
+    planMsg.value = ''
+    savingPlan.value = true
+    try {
+        const r = await $fetch<{ outcome: string, billTo: string }>(`/api/admin/billing/sites/${siteId.value}/plan`, { method: 'PUT', body: { plan: form.plan, interval: form.interval, amount: pence(form.pounds), collection: form.collection, daysUntilDue: form.days, firstPaymentAt: form.firstOn || null, when: form.when, email: form.email } })
+        const msg = outcomeMsg(r.outcome, r.billTo)
+        await Promise.all([loadSite(), refreshAttention()])
+        planMsg.value = msg
+    } catch (err) {
+        planErr.value = errMsg(err, 'Couldn’t save the plan. Try again.')
+    } finally {
+        savingPlan.value = false
+    }
+}
+// End the plan: confirmed first, saying when the site goes offline
+const endAsk = ref<'now' | 'period' | null>(null)
+const endDay = computed(() => cb.value?.agreed?.free ? date(new Date(Date.now() + FREE_PLAN_NOTICE_DAYS * 86400000).toISOString()) : date(cb.value?.currentPeriodEnd ?? null))
+async function endPlan() {
+    if (!endAsk.value) return
+    planErr.value = ''
+    try {
+        await $fetch(`/api/admin/billing/sites/${siteId.value}/end`, { method: 'POST', body: { when: endAsk.value } })
+        const msg = endAsk.value === 'now' ? 'The plan has ended.' : `The plan ends on ${endDay.value}.`
+        await loadSite()
+        planMsg.value = msg
+    } catch (err) {
+        planErr.value = errMsg(err, 'Couldn’t end the plan. Try again.')
+    }
+}
+async function keepPlan() {
+    planErr.value = ''
+    try {
+        await $fetch(`/api/admin/billing/sites/${siteId.value}/keep`, { method: 'POST' })
+        await Promise.all([loadSite(), refreshAttention()])
+        planMsg.value = 'The plan carries on.'
+    } catch (err) {
+        planErr.value = errMsg(err, 'Couldn’t keep the plan. Try again.')
+    }
+}
 const invStatus = ref('')
 const invTable = useDataTable(() => invoices.value ?? [], {
     sorters: { number: i => i.number, site: i => i.siteName, for: i => i.description, amount: i => i.total, status: i => i.status, created: i => i.createdAt },
@@ -47,35 +120,6 @@ const invTable = useDataTable(() => invoices.value ?? [], {
     filter: () => invStatus.value ? (i => i.status === invStatus.value) : null,
     initialSort: { key: 'created', dir: 'desc' }
 })
-const listPrice = computed(() => { const p = findPlan(price.plan)!; return price.interval === 'month' ? p.monthly : p.yearly })
-const priceMsg = ref('')
-const priceErr = ref('')
-const savingPrice = ref(false)
-async function savePrice() {
-    priceErr.value = ''
-    priceMsg.value = ''
-    savingPrice.value = true
-    try {
-        const r = await $fetch<{ billTo: string }>(`/api/admin/billing/sites/${siteId.value}/price`, { method: 'PUT', body: { plan: price.plan, interval: price.interval, amount: pence(price.pounds) } })
-        priceMsg.value = `Saved. ${r.billTo} pays ${formatPence(pence(price.pounds))} a ${price.interval} from their next payment, or when they start their plan in Billing.`
-        await loadSite()
-    } catch (err) {
-        priceErr.value = errMsg(err, 'Couldn’t save the price. Try again.')
-    } finally {
-        savingPrice.value = false
-    }
-}
-async function clearPrice() {
-    priceErr.value = ''
-    try {
-        await $fetch(`/api/admin/billing/sites/${siteId.value}/price`, { method: 'DELETE' })
-        priceMsg.value = 'Back to the normal price from their next payment.'
-        await loadSite()
-    } catch (err) {
-        priceErr.value = errMsg(err, 'Couldn’t remove the price. Try again.')
-    }
-}
-
 // ── Invoice ──
 const inv = reactive({ lines: [{ description: '', pounds: '' }], days: 14, note: '' })
 const invTotal = computed(() => inv.lines.reduce((n, l) => n + (pence(l.pounds) || 0), 0))
@@ -108,41 +152,8 @@ async function voidInvoice(id: string) {
 }
 const statusLook: Record<string, string> = { open: 'Unpaid', paid: 'Paid', void: 'Cancelled', uncollectible: 'Written off', draft: 'Draft' }
 
-// ── Discount codes ──
-const disc = reactive({ code: '', kind: 'percent' as 'percent' | 'amount', value: '', duration: 'once' as 'once' | 'forever' | 'repeating', months: 3, maxUses: '', expiresOn: '' })
-const discErr = ref('')
-const discMsg = ref('')
-const makingDisc = ref(false)
-async function makeDiscount() {
-    discErr.value = ''
-    discMsg.value = ''
-    makingDisc.value = true
-    try {
-        const d = await $fetch<Discount>('/api/admin/billing/discounts', { method: 'POST', body: { code: disc.code, kind: disc.kind, value: disc.kind === 'amount' ? pence(disc.value) : Number(disc.value), duration: disc.duration, months: disc.months, maxUses: disc.maxUses ? Number(disc.maxUses) : null, expiresOn: disc.expiresOn || null } })
-        discMsg.value = `${d.code} is ready. People enter it when they choose a plan.`
-        disc.code = ''
-        disc.value = ''
-        disc.maxUses = ''
-        disc.expiresOn = ''
-        await refreshDiscounts()
-    } catch (err) {
-        discErr.value = errMsg(err, 'Couldn’t make the code. Try again.')
-    } finally {
-        makingDisc.value = false
-    }
-}
-async function stopDiscount(id: string) {
-    await $fetch(`/api/admin/billing/discounts/${id}`, { method: 'DELETE' }).catch(() => {})
-    await refreshDiscounts()
-}
-const discountText = (d: Discount) => {
-    const off = d.percentOff ? `${d.percentOff}% off` : `${formatPence(d.amountOff ?? 0)} off`
-    const how = d.duration === 'forever' ? 'every payment' : d.duration === 'once' ? 'the first payment' : `${d.months} months`
-    return `${off} ${how}`
-}
 watch(siteId, loadSite)
 if (siteId.value) await loadSite()
-const randomCode = () => { disc.code = `SLATE-${Math.random().toString(36).slice(2, 7).toUpperCase()}` }
 </script>
 
 <template>
@@ -151,8 +162,29 @@ const randomCode = () => { disc.code = `SLATE-${Math.random().toString(36).slice
         <main class="wrap">
             <div class="head">
                 <h1>Billing</h1>
-                <p class="muted">Special prices and invoices for a site’s client, and discount codes anyone can use. Everything goes through Stripe.</p>
+                <p class="muted">Set each client’s plan and price, send one-off invoices, and see who’s cancelling. Payments go through Stripe.</p>
             </div>
+
+            <section v-if="attention && (attention.trials.length || attention.cancellations.length)" class="panel box" aria-labelledby="needs-h">
+                <h2 id="needs-h">Needs you</h2>
+                <div v-if="attention.trials.length" class="needs">
+                    <h3>Trials ending this week with no plan set</h3>
+                    <ul class="plain">
+                        <li v-for="t in attention.trials" :key="t.siteId"><a href="#" @click.prevent="siteId = t.siteId">{{ t.siteName }}</a> <span class="muted">· {{ t.name }} · ends {{ date(t.trialEndsAt) }}</span></li>
+                    </ul>
+                </div>
+                <div v-if="attention.cancellations.length" class="needs">
+                    <h3>Cancellations in the last 60 days</h3>
+                    <ul class="plain">
+                        <li v-for="c in attention.cancellations" :key="c.id">
+                            <a v-if="c.siteId" href="#" @click.prevent="siteId = c.siteId!">{{ c.siteName ?? 'A deleted site' }}</a><span v-else>{{ c.siteName ?? 'A deleted site' }}</span>
+                            <span class="muted"> · {{ c.name }} · {{ c.reasonLabel }} · {{ c.undoneAt ? 'kept their plan' : c.endsAt ? `ends ${date(c.endsAt)}` : 'ended' }}</span>
+                            <span v-if="c.comment" class="quote">“{{ c.comment }}”</span>
+                            <span v-if="c.keptBy" class="quote">Would have kept them: “{{ c.keptBy }}”</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
 
             <section class="panel box" aria-labelledby="site-h">
                 <h2 id="site-h">A client’s site</h2>
@@ -168,26 +200,60 @@ const randomCode = () => { disc.code = `SLATE-${Math.random().toString(36).slice
                     <p v-if="!chosen.billTo" class="note">Only platform admins own this site, and Slate never bills admins, so it’s free. To bill a client for it, invite them as an owner on the site’s People page. They’ll then be the one who pays.</p>
                     <div v-else class="who">
                         <span><b>{{ chosen.billTo.name }}</b> · {{ chosen.billTo.email }}</span>
-                        <span class="muted">{{ statusName[chosen.billing.status] }}{{ chosen.billing.plan ? `, ${findPlan(chosen.billing.plan)?.name} ${chosen.billing.interval === 'year' ? 'yearly' : 'monthly'}` : '' }}{{ chosen.billing.specialPrice ? `, special price ${formatPence(chosen.billing.specialPrice.amount)} a ${chosen.billing.specialPrice.interval}` : '' }}</span>
-                        <span v-if="!chosen.billTo.isPayer" class="note">Slate covers this site at the moment. Setting a price makes {{ chosen.billTo.name }} the payer, with a 14-day trial, and they start their plan at your price from the site’s Billing page.</span>
+                        <span class="muted">{{ planLine }}</span>
+                        <span v-if="!chosen.billTo.isPayer" class="note">Slate covers this site at the moment. Setting a plan makes {{ chosen.billTo.name }} the payer.</span>
+                        <div v-if="hasPlan && chosen.billTo.isPayer" class="row end-row">
+                            <button v-if="cb?.cancelAtPeriodEnd" class="btn btn-ghost btn-sm" type="button" @click="keepPlan">Keep the plan</button>
+                            <template v-else-if="!endAsk">
+                                <button v-if="runningPaid || cb?.agreed?.free" class="btn btn-plain btn-sm" type="button" @click="endAsk = 'period'">End the plan…</button>
+                                <button v-else class="btn btn-plain btn-sm" type="button" @click="endAsk = 'now'">Withdraw this plan…</button>
+                            </template>
+                        </div>
+                        <div v-if="endAsk" class="confirm" role="alert">
+                            <template v-if="runningPaid || cb?.agreed?.free">
+                                <span class="row">
+                                    <label class="radio"><input v-model="endAsk" type="radio" value="period"> {{ cb?.agreed?.free ? `In 14 days (${endDay})` : `At the end of the period (${endDay})` }}</label>
+                                    <label class="radio"><input v-model="endAsk" type="radio" value="now"> Now</label>
+                                </span>
+                                <span>{{ endAsk === 'now' ? 'Their site goes offline straight away, and nothing more is charged.' : `Their site stays online until ${endDay}, then goes offline.` }}</span>
+                            </template>
+                            <span v-else>Withdraw the plan waiting for their card? Nothing has been charged, and their site carries on as it is until their trial ends.</span>
+                            <span class="row">
+                                <button class="btn btn-sm del" type="button" @click="endPlan">{{ runningPaid || cb?.agreed?.free ? 'End the plan' : 'Withdraw it' }}</button>
+                                <button class="btn btn-plain btn-sm" type="button" @click="endAsk = null">Back</button>
+                            </span>
+                        </div>
+                        <ul v-if="chosen.cancellations.length" class="plain small">
+                            <li v-for="c in chosen.cancellations" :key="c.id">Cancelled {{ date(c.createdAt) }}: {{ c.reasonLabel }}{{ c.undoneAt ? ', then kept it' : '' }}<span v-if="c.comment" class="quote">“{{ c.comment }}”</span><span v-if="c.keptBy" class="quote">Would have kept them: “{{ c.keptBy }}”</span></li>
+                        </ul>
                     </div>
 
                     <div v-if="chosen.billTo" class="two">
-                        <form class="sub" @submit.prevent="savePrice">
-                            <h3>Special price</h3>
-                            <p class="muted small">Replaces the normal plan price for this client, from their next payment. Plan limits stay the same.</p>
+                        <form class="sub" @submit.prevent="savePlan">
+                            <h3>{{ hasPlan ? 'Change their plan' : 'Their plan' }}</h3>
+                            <p class="muted small">What they get, what they pay and how. £0 makes it free.</p>
                             <div class="row3">
-                                <div class="field"><label for="sp-plan">Plan</label><select id="sp-plan" v-model="price.plan" class="inp"><option v-for="p in PLANS" :key="p.key" :value="p.key">{{ p.name }}</option></select></div>
-                                <div class="field"><label for="sp-int">Paid</label><select id="sp-int" v-model="price.interval" class="inp"><option value="month">Monthly</option><option value="year">Yearly</option></select></div>
-                                <div class="field"><label for="sp-amt">Price (£)</label><input id="sp-amt" v-model="price.pounds" class="inp" inputmode="decimal" placeholder="e.g. 10" required></div>
+                                <div class="field"><label for="p-plan">Features</label><select id="p-plan" v-model="form.plan" class="inp"><option v-for="p in PLANS" :key="p.key" :value="p.key">{{ p.name }}</option></select></div>
+                                <div class="field"><label for="p-amt">Price (£)</label><input id="p-amt" v-model="form.pounds" class="inp" inputmode="decimal" placeholder="0 for free" required></div>
+                                <div v-if="!formFree" class="field"><label for="p-int">How often</label><select id="p-int" v-model="form.interval" class="inp"><option value="month">Monthly</option><option value="year">Yearly</option></select></div>
                             </div>
-                            <span class="help">Normal price: {{ formatPence(listPrice) }} a {{ price.interval }}.</span>
-                            <p v-if="priceErr" class="err" role="alert">{{ priceErr }}</p>
-                            <p v-if="priceMsg" class="ok" role="status">{{ priceMsg }}</p>
-                            <div class="row">
-                                <button class="btn btn-dark" type="submit" :disabled="savingPrice || !price.pounds">{{ savingPrice ? 'Saving…' : 'Save price' }}</button>
-                                <button v-if="chosen.billing.specialPrice" class="btn btn-plain btn-sm" type="button" @click="clearPrice">Back to normal price</button>
+                            <span v-if="!formFree" class="help">List price: {{ formatPence(listPrice) }} {{ per(form.interval) }}.</span>
+                            <div v-if="!formFree" class="row3">
+                                <div class="field"><label for="p-how">How they pay</label><select id="p-how" v-model="form.collection" class="inp"><option value="card">Card, taken automatically</option><option value="invoice">Invoice each period</option></select></div>
+                                <div v-if="form.collection === 'invoice'" class="field"><label for="p-days">Days to pay</label><input id="p-days" v-model.number="form.days" class="inp" type="number" min="0" max="90"></div>
+                                <div v-if="!runningPaid" class="field"><label for="p-first">First payment</label><input id="p-first" v-model="form.firstOn" class="inp" type="date" :min="today"></div>
                             </div>
+                            <span v-if="!formFree && !runningPaid" class="help">Leave the date empty to take the first payment {{ form.collection === 'card' ? 'when they add their card' : 'today' }}.</span>
+                            <fieldset v-if="runningPaid && !formFree" class="when">
+                                <legend class="small">The new price applies</legend>
+                                <label class="radio"><input v-model="form.when" type="radio" value="next"> From their next payment</label>
+                                <label class="radio"><input v-model="form.when" type="radio" value="now"> Straight away, with the difference charged now</label>
+                            </fieldset>
+                            <p v-if="runningPaid && formFree" class="help">Making it free ends their paid plan now, with nothing more charged.</p>
+                            <label class="radio small"><input v-model="form.email" type="checkbox"> Email {{ chosen.billTo.name.split(' ')[0] }} about this</label>
+                            <p v-if="planErr" class="err" role="alert">{{ planErr }}</p>
+                            <p v-if="planMsg" class="ok" role="status">{{ planMsg }}</p>
+                            <button class="btn btn-dark self-start" type="submit" :disabled="savingPlan || form.pounds.trim() === ''">{{ savingPlan ? 'Saving…' : 'Save plan' }}</button>
                         </form>
 
                         <form class="sub" @submit.prevent="confirmSend = true">
@@ -254,29 +320,6 @@ const randomCode = () => { disc.code = `SLATE-${Math.random().toString(36).slice
                 <TablePager :table="invTable" noun="invoices" />
             </section>
 
-            <section class="panel box" aria-labelledby="disc-h">
-                <h2 id="disc-h">Discount codes</h2>
-                <p class="muted small">People type a code when they choose a plan in Billing. Switching a code off stops new people using it; anyone already on it keeps their discount.</p>
-                <form class="disc-form" @submit.prevent="makeDiscount">
-                    <div class="field"><label for="d-code">Code</label><span class="row nowrap"><input id="d-code" v-model="disc.code" class="inp" placeholder="e.g. WELCOME20" maxlength="30" required><button class="btn btn-plain btn-sm" type="button" @click="randomCode">Make one up</button></span></div>
-                    <div class="field"><label for="d-kind">Discount</label><span class="row nowrap"><select id="d-kind" v-model="disc.kind" class="inp short"><option value="percent">% off</option><option value="amount">£ off</option></select><input v-model="disc.value" class="inp short" inputmode="decimal" :placeholder="disc.kind === 'percent' ? '20' : '5'" aria-label="How much off" required></span></div>
-                    <div class="field"><label for="d-dur">For</label><span class="row nowrap"><select id="d-dur" v-model="disc.duration" class="inp"><option value="once">The first payment</option><option value="repeating">A number of months</option><option value="forever">Every payment</option></select><input v-if="disc.duration === 'repeating'" v-model.number="disc.months" class="inp short" type="number" min="1" max="36" aria-label="Months"></span></div>
-                    <div class="field"><label for="d-max">Uses (optional)</label><input id="d-max" v-model="disc.maxUses" class="inp short" type="number" min="1" placeholder="Any"></div>
-                    <div class="field"><label for="d-exp">Ends (optional)</label><input id="d-exp" v-model="disc.expiresOn" class="inp" type="date"></div>
-                    <button class="btn btn-dark" type="submit" :disabled="makingDisc">{{ makingDisc ? 'Making…' : 'Make code' }}</button>
-                </form>
-                <p v-if="discErr" class="err" role="alert">{{ discErr }}</p>
-                <p v-if="discMsg" class="ok" role="status">{{ discMsg }}</p>
-                <ul class="codes">
-                    <li v-for="d in discounts" :key="d.id" :class="{ off: !d.active }">
-                        <code>{{ d.code }}</code>
-                        <span>{{ discountText(d) }}</span>
-                        <span class="muted small">Used {{ d.used }}{{ d.maxUses ? ` of ${d.maxUses}` : '' }}{{ d.expiresAt ? ` · ends ${endDate(d.expiresAt)}` : '' }}{{ d.active ? '' : ' · switched off' }}</span>
-                        <button v-if="d.active" class="btn btn-plain btn-sm" type="button" @click="stopDiscount(d.id)">Switch off</button>
-                    </li>
-                    <li v-if="!discounts?.length" class="muted">No codes yet.</li>
-                </ul>
-            </section>
         </main>
     </div>
 </template>
@@ -321,12 +364,13 @@ textarea.inp { height: auto; padding: 10px 12px; }
 .pill.open { background: #fff1d6; color: #7a4b00; }
 .actions { text-align: right; white-space: nowrap; }
 .del { background: var(--danger); color: var(--white); }
-.disc-form { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; }
-.codes { list-style: none; margin: 0; padding: 0; }
-.codes li { align-items: center; border-top: 1px solid var(--line-soft); display: grid; gap: 12px; grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr) auto; padding: 10px 0; }
-.codes li.off { opacity: .55; }
-.codes code { font-size: 15px; font-weight: 700; }
-@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } .codes li { grid-template-columns: minmax(0, 1fr); } .row3 { grid-template-columns: minmax(0, 1fr); } }
+.plain { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.quote { color: var(--text-muted); display: block; font-size: 14px; margin-top: 2px; }
+.needs { display: flex; flex-direction: column; gap: 8px; }
+.radio { align-items: center; display: flex; gap: 8px; }
+.when { border: 0; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
+.end-row { margin-top: 6px; }
+@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } .row3 { grid-template-columns: minmax(0, 1fr); } }
 .t-tools { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .t-sel { background: var(--white); border: 1.5px solid var(--line); border-radius: var(--radius); font: inherit; font-size: 14px; height: 36px; padding: 0 8px; }
 .t-q { font-size: 14px; height: 36px; width: 200px; }
