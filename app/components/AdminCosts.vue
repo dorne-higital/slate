@@ -4,7 +4,7 @@ interface Answer {
     resend: { setUp: boolean, usage: ResendUsageSummary | null, error: string }
     cloudflare: { setUp: boolean, card: { usage: CloudflareUsageSummary, analytics: 'ok' | 'no-token' | 'denied' } | null, error: string }
 }
-const { data, error: loadError, pending } = useAsyncData('admin-costs', () => $fetch<Answer>('/api/admin/costs'), { server: false, lazy: true })
+const { data, error: loadError, pending, refresh } = useAsyncData('admin-costs', () => $fetch<Answer>('/api/admin/costs'), { server: false, lazy: true })
 async function reload() {
     data.value = await $fetch<Answer>('/api/admin/costs', { query: { fresh: '1' } }).catch(() => data.value)
 }
@@ -41,7 +41,7 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
                 <button v-if="cf" type="button" class="btn btn-ghost btn-sm" :disabled="pending" @click="reload">Check again</button>
             </div>
             <p v-if="!data && !loadError" class="muted">Asking Cloudflare…</p>
-            <p v-else-if="loadError" class="muted">Couldn’t load running costs. Reload the page to try again.</p>
+            <p v-else-if="loadError" class="muted">Couldn’t load running costs. <button type="button" class="linkish" @click="refresh()">Try again</button></p>
             <p v-else-if="data?.cloudflare.error" class="muted">{{ data.cloudflare.error }}</p>
             <p v-else-if="data && !data.cloudflare.setUp" class="muted">Cloudflare isn’t set up on this server.</p>
             <template v-else-if="cf">
@@ -64,7 +64,7 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
                 <button v-if="re" type="button" class="btn btn-ghost btn-sm" :disabled="pending" @click="reload">Check again</button>
             </div>
             <p v-if="!data && !loadError" class="muted">Asking Resend…</p>
-            <p v-else-if="loadError" class="muted">Couldn’t load running costs. Reload the page to try again.</p>
+            <p v-else-if="loadError" class="muted">Couldn’t load running costs. <button type="button" class="linkish" @click="refresh()">Try again</button></p>
             <p v-else-if="data?.resend.error" class="muted">{{ data.resend.error }}</p>
             <p v-else-if="data && !data.resend.setUp" class="muted">Resend isn’t set up on this server.</p>
             <template v-else-if="re">
@@ -107,6 +107,7 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
 .m-bar span { background: var(--quarry); border-radius: 999px; display: block; height: 100%; }
 .past .m-bar span { background: var(--danger); }
 .small { font-size: 13px; }
+.linkish { background: none; border: 0; color: var(--heather); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; }
 code { background: var(--mist); border-radius: 4px; font-size: 12px; padding: 1px 5px; word-break: break-all; }
 @media (max-width: 1100px) { .costs { grid-template-columns: minmax(0, 1fr); } }
 </style>
