@@ -108,7 +108,7 @@ Three made-up businesses on slatecms.co.uk's front page (spec: docs/superpowers/
 3. [x] The enquiry keeps the demo they liked (checked against the list); Applications shows "Liked: … demo"
 4. [x] Create account and site from such an application: the demo's theme (not its logo), block layouts and section options, the client's own pages and words
 5. [x] Demos built with tea-break/demos (sites4.mts: Hearth & Crumb, Oakline Kitchens & Bathrooms, Fern & Fold), cards pictured by showcase.mts
-6. [ ] Live: build the three demos and run showcase.mts prod after this code is deployed
+6. [x] Live (23 Dec): demos built and the cards switched on. A list change takes up to 10 minutes to reach every server
 
 ## Admin-led billing (22 Dec 2026)
 
