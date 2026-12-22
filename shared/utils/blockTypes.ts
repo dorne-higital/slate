@@ -612,8 +612,13 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'Your Calendly, Timely, Fresha or Treatwell booking',
         fields: [eyebrow, heading, intro,
             { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ['calendly', 'Calendly'], ['timely', 'Timely'], ['fresha', 'Fresha'], ['treatwell', 'Treatwell']), help: 'Connect one in Integrations first.' },
-            { key: 'button', label: 'Button text', kind: 'text', help: 'For Fresha, or a Treatwell salon page: they open as a button. Leave empty for “Book now”.', max: 40 }],
-        defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.', calendar: 'auto' }
+            { key: 'button', label: 'Button text', kind: 'text', help: 'For Fresha, or a Treatwell salon page: they open as a button. Leave empty for “Book now”.', max: 40 },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['stacked', 'Heading above the calendar'], ['side', 'Words on the left, calendar on the right'], ['sideFlip', 'Calendar on the left, words on the right']), help: 'Side by side needs a wide screen; phones always stack.' },
+            { key: 'width', label: 'Width', kind: 'select', options: opts(['full', 'Full content width'], ['medium', 'Medium'], ['narrow', 'Narrow']) },
+            { key: 'align', label: 'Align', kind: 'select', options: opts(['left', 'Left'], ['centre', 'Centre']), showWhen: v => v('layout') === 'stacked' },
+            { key: 'height', label: 'Calendar height', kind: 'select', options: opts(['standard', 'Standard'], ['short', 'Short'], ['tall', 'Tall']), help: 'For calendars shown in the page (Calendly, Timely and Treatwell widgets).' },
+            { key: 'frame', label: 'Frame', kind: 'select', options: opts(['plain', 'Plain'], ['card', 'In a card'], ['outline', 'Outlined']) }],
+        defaults: { eyebrow: '', heading: 'Book a time', intro: 'Pick a time that suits you.', calendar: 'auto', layout: 'stacked', width: 'full', align: 'left', height: 'standard', frame: 'plain' }
     },
 
     {
