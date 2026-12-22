@@ -7,7 +7,7 @@ A clickable version: https://claude.ai/artifact/JQUHE4kb38FaWHKNVzr7aD (private 
 |---|---|---|---|
 | Slate admin | Accounts, sign-ups, marketing stats, support, errors, billing, backups | https://slatecms.co.uk/admin | – |
 | Cloudflare | Hosting (Worker `slate`), DNS for slatecms.co.uk, client domains (Cloudflare for SaaS custom hostnames), R2 bucket `slate-media` (uploads, backups in `_backups/`), Turnstile, Web Analytics, cron jobs | https://dash.cloudflare.com | `NUXT_CLOUDFLARE_API_TOKEN`, `NUXT_CLOUDFLARE_ZONE_ID` / secrets `NUXT_CLOUDFLARE_API_TOKEN`, `NUXT_CLOUDFLARE_DOMAINS_TOKEN`; beacon token and site tag are vars in `wrangler.jsonc` |
-| Neon | Postgres, London. Main branch = live; `dev` branch = local | https://console.neon.tech | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PROD_DATABASE_URL_UNPOOLED` / `NUXT_DATABASE_URL` |
+| Neon | Postgres, London. Main branch = live; `dev` branch = local | https://console.neon.tech | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PROD_DATABASE_URL_UNPOOLED` / `NUXT_DATABASE_URL`; API key (Account settings › API keys) for Admin's database cost card: `NUXT_NEON_API_KEY` (Worker secret) |
 | Stripe | Plans, domain payments, receipts, customer portal, webhook `/api/stripe/webhook` | https://dashboard.stripe.com (test: /test/dashboard) | `STRIPE_SECRET_KEY` (test), `STRIPE_LIVE_SECRET_KEY` / `NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_WEBHOOK_SECRET` |
 | name.com | Registers client domains, email forwarding | https://www.name.com/account | `NAMECOM_USERNAME`, `NAMECOM_TOKEN` / `NUXT_NAMECOM_USERNAME`, `NUXT_NAMECOM_TOKEN` |
 | Resend | Sends all email | https://resend.com/emails | `RESEND_API_KEY` / `NUXT_RESEND_API_KEY` |
