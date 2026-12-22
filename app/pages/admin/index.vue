@@ -53,6 +53,9 @@ const planBars = computed(() => {
 })
 const statusFilter = ref<'all' | BillingStatus>('all')
 const whose = ref<'all' | 'mine' | 'clients'>('all')
+// Deleted sites stay restorable for 30 days; they're hidden from the list unless asked for
+const showDeleted = ref(false)
+const deletedCount = computed(() => (data.value?.sites ?? []).filter(s => s.deletedAt).length)
 const whoseName = { all: 'All', mine: 'Your sites', clients: 'Client sites' } as const
 const whoseCount = (w: 'all' | 'mine' | 'clients') => (data.value?.sites ?? []).filter(s => !s.deletedAt && (w === 'all' || (w === 'mine') === s.mine)).length
 const statusName: Record<BillingStatus, string> = { comped: 'No bill', trial: 'Trial', active: 'Paying', past_due: 'Payment failed', expired: 'Paused' }
@@ -89,7 +92,7 @@ const { comingSoon } = useRuntimeConfig().public
 const table = useDataTable(() => data.value?.sites ?? [], {
     sorters: { site: x => x.name, owner: x => x.ownerName ?? x.ownerEmail, plan: x => x.billing.plan ?? statusName[x.billing.status], pages: x => x.pageCount, created: x => x.createdAt },
     search: x => [x.name, x.address, x.ownerName ?? '', x.ownerEmail ?? ''].join(' '),
-    filter: () => statusFilter.value === 'all' && whose.value === 'all' ? null : x => (statusFilter.value === 'all' || x.billing.status === statusFilter.value) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
+    filter: () => x => (showDeleted.value || !x.deletedAt) && (statusFilter.value === 'all' || x.billing.status === statusFilter.value) && (whose.value === 'all' || (whose.value === 'mine') === x.mine),
     initialSort: { key: 'created', dir: 'desc' }
 })
 async function restore(id: string) {
@@ -146,9 +149,31 @@ async function deleteSite() {
         del.busy = false
     }
 }
+// Delete for good: only for a site already deleted; it can't be restored after this
+const purging = ref<AdminSite | null>(null)
+const purge = reactive({ confirm: '', busy: false, error: '' })
+function startPurge(s: AdminSite) {
+    purging.value = s
+    Object.assign(purge, { confirm: '', busy: false, error: '' })
+}
+async function purgeSite() {
+    if (!purging.value) return
+    purge.busy = true
+    purge.error = ''
+    try {
+        await $fetch(`/api/admin/sites/${purging.value.id}/purge`, { method: 'POST', body: { confirm: purge.confirm } })
+        await refresh()
+        purging.value = null
+    } catch (e: any) {
+        purge.error = e?.data?.statusMessage ?? 'That didn’t work. Please try again.'
+    } finally {
+        purge.busy = false
+    }
+}
 function closeDialogs() {
     handing.value = null
     deleting.value = null
+    purging.value = null
 }
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeDialogs() }
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -248,13 +273,14 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
             </section>
 
             <div class="list-head">
-                <h2>{{ whose === 'all' ? 'All sites' : whoseName[whose] }} <span class="muted">{{ whose === 'all' ? data?.totals.sites ?? 0 : whoseCount(whose) }}</span></h2>
+                <h2>{{ whose === 'all' ? 'All sites' : whoseName[whose] }} <span class="muted">{{ whoseCount(whose) }}</span></h2>
                 <div class="seg" role="group" aria-label="Whose sites">
                     <button v-for="w in (['all', 'mine', 'clients'] as const)" :key="w" type="button" :class="{ on: whose === w }" :aria-pressed="whose === w" @click="whose = w">{{ whoseName[w] }} <span class="n">{{ whoseCount(w) }}</span></button>
                 </div>
                 <div class="seg" role="group" aria-label="Filter by plan">
                     <button v-for="f in (['all', 'active', 'trial', 'expired', 'comped'] as const)" :key="f" type="button" :class="{ on: statusFilter === f }" :aria-pressed="statusFilter === f" @click="statusFilter = f">{{ f === 'all' ? 'All' : statusName[f] }}</button>
                 </div>
+                <button v-if="deletedCount" class="btn btn-ghost btn-sm" type="button" :aria-pressed="showDeleted" @click="showDeleted = !showDeleted">{{ showDeleted ? 'Hide deleted' : `Show deleted (${deletedCount})` }}</button>
             </div>
 
             <label class="search">
@@ -286,7 +312,10 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                             <td class="c-created muted"><span class="phone-only">Created </span>{{ formatWhen(s.createdAt) }}</td>
                             <td class="actions">
                                 <div class="row-actions">
-                                    <button v-if="s.deletedAt" class="btn btn-ghost btn-sm" type="button" @click="restore(s.id)">Restore</button>
+                                    <template v-if="s.deletedAt">
+                                        <button class="btn btn-ghost btn-sm" type="button" @click="restore(s.id)">Restore</button>
+                                        <button class="btn btn-ghost btn-sm del-btn" type="button" :aria-label="`Delete ${s.name} for good`" @click="startPurge(s)">Delete for good</button>
+                                    </template>
                                     <template v-else>
                                         <button v-if="s.mine && !s.isGuides && s.billing.status === 'comped'" class="btn btn-ghost btn-sm" type="button" :aria-label="`Hand ${s.name} over to its business`" @click="startHandOver(s)">Hand over</button>
                                         <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`" :aria-label="`Billing for ${s.name}`">Billing</NuxtLink>
@@ -343,12 +372,26 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
             <div v-if="deleting" class="back" @click.self="closeDialogs">
                 <form class="dlg panel" role="dialog" aria-modal="true" aria-labelledby="del-h" @submit.prevent="deleteSite">
                     <h2 id="del-h">Delete {{ deleting.name }}?</h2>
-                    <p class="muted">It goes offline for everyone straight away. You can restore it from this list for 30 days, then it’s gone for good.</p>
+                    <p class="muted">It goes offline for everyone straight away. You can restore it from this list (under Show deleted) for 30 days, then it’s gone for good.</p>
                     <label class="fld"><span>Type <b>{{ deleting.name }}</b> to confirm</span><input v-model="del.confirm" class="inp" autocomplete="off" required></label>
                     <p v-if="del.error" class="err" role="alert">{{ del.error }}</p>
                     <div class="dlg-btns">
                         <button class="btn btn-ghost" type="button" @click="closeDialogs">Cancel</button>
                         <button class="btn btn-danger" type="submit" :disabled="del.busy || del.confirm.trim().toLowerCase() !== deleting.name.trim().toLowerCase()">{{ del.busy ? 'Deleting…' : 'Delete site' }}</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Delete a deleted site for good -->
+            <div v-if="purging" class="back" @click.self="closeDialogs">
+                <form class="dlg panel" role="dialog" aria-modal="true" aria-labelledby="purge-h" @submit.prevent="purgeSite">
+                    <h2 id="purge-h">Delete {{ purging.name }} for good?</h2>
+                    <p class="muted">Its pages, pictures, forms and replies, members and domains are removed now. You can’t restore it after this.</p>
+                    <label class="fld"><span>Type <b>{{ purging.name }}</b> to confirm</span><input v-model="purge.confirm" class="inp" autocomplete="off" required></label>
+                    <p v-if="purge.error" class="err" role="alert">{{ purge.error }}</p>
+                    <div class="dlg-btns">
+                        <button class="btn btn-ghost" type="button" @click="closeDialogs">Cancel</button>
+                        <button class="btn btn-danger" type="submit" :disabled="purge.busy || purge.confirm.trim().toLowerCase() !== purging.name.trim().toLowerCase()">{{ purge.busy ? 'Deleting…' : 'Delete for good' }}</button>
                     </div>
                 </form>
             </div>

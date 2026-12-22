@@ -1,4 +1,4 @@
-import { and, inArray, isNotNull, lt } from 'drizzle-orm'
+import { and, isNotNull, lt } from 'drizzle-orm'
 
 
 /**
@@ -15,27 +15,7 @@ export default defineTask({
             .where(and(isNotNull(schema.sites.deletedAt), lt(schema.sites.deletedAt, cutoff)))
         const ids = doomed.map(s => s.id)
 
-        let hostnames = 0
-        if (ids.length) {
-            const domains = await db.select({ cloudflareId: schema.domains.cloudflareId }).from(schema.domains).where(inArray(schema.domains.siteId, ids))
-            for (const d of domains) {
-                if (!d.cloudflareId) continue
-                try {
-                    await deleteCustomHostname(d.cloudflareId)
-                    hostnames++
-                } catch {
-                    // Leave it for tomorrow's run rather than failing the whole purge
-                }
-            }
-            // Their stored files (media library and form reply files); the rows go with the site
-            const storage = useMediaStorage()
-            for (const id of ids) {
-                const keys = await storage.getKeys(`${id}`).catch(() => [] as string[])
-                for (const k of keys) await storage.removeItem(k).catch(() => {})
-            }
-            // Everything else (pages, forms, replies, posts, members, menus, domains) cascades
-            await db.delete(schema.sites).where(inArray(schema.sites.id, ids))
-        }
+        const { hostnames } = await purgeSites(ids)
         // Error log entries older than 30 days
         await db.delete(schema.errorLogs).where(lt(schema.errorLogs.createdAt, cutoff))
 
