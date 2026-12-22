@@ -1,4 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 
 type Site = typeof schema.sites.$inferSelect
 type Account = typeof schema.billingAccounts.$inferSelect
@@ -247,6 +248,13 @@ export async function requirePageRoom(site: Site) {
     if (p.used < p.limit) return
     const more = p.limits.pagePacks ? `Add ${PAGE_PACK.pages} more pages for ${formatPence(PAGE_PACK.monthly)} a month in Billing.` : 'Change plan in Billing for more.'
     throw createError({ statusCode: 402, statusMessage: `You’ve used all ${p.limit} pages on this site. ${more} Projects count as pages.` })
+}
+
+/** The site in the route, for the person who pays for it (owner role). Anyone else gets a 403. */
+export async function requirePayer(event: H3Event) {
+    const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'owner')
+    if (site.billingUserId !== user.id) throw createError({ statusCode: 403, statusMessage: 'Only the person who pays for this site can do this' })
+    return { site, user }
 }
 
 // Last in the file: Nuxt's auto-import scanner drops the export straight after an object literal

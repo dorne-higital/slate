@@ -120,15 +120,15 @@ for (const interval of ['month', 'year'] as const) {
     log(`  made coupon ${id}: £${(interval === 'month' ? FOUNDING.monthlyOff : FOUNDING.yearlyOff) / 100} off forever`)
 }
 
-// Customer portal: change plan, card, details, cancel at period end, invoices
+// Customer portal: card, billing details and invoices. Plans are set by Slate (Admin → Billing) and cancelled in Slate's Billing page, which asks why
 const portal = {
     business_profile: { headline: 'Manage your Slate plan' },
     features: {
         customer_update: { enabled: true, allowed_updates: ['name', 'email', 'address', 'tax_id'] },
         invoice_history: { enabled: true },
         payment_method_update: { enabled: true },
-        subscription_cancel: { enabled: true, mode: 'at_period_end' },
-        subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'create_prorations', products: portalProducts }
+        subscription_cancel: { enabled: false },
+        subscription_update: { enabled: false }
     },
     metadata: { slate: '1' }
 }
