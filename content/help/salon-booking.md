@@ -1,20 +1,27 @@
 ---
-title: Add Fresha or Treatwell booking
-summary: A Book now button that takes clients to the booking app you already use.
+title: Add Fresha, Setmore and other booking apps
+summary: Take bookings through the booking app you already use: Fresha, Treatwell, Phorest, Booksy, Setmore and more.
 area: integrations
 order: 4
 related: calendly-booking, add-a-block
 popular: false
 ---
-Fresha and Treatwell booking come with the Business and Studio plans. Your diary, payments and reminders stay in Fresha or Treatwell; your site sends clients there to book.
+Booking apps come with the Business and Studio plans. Your diary, payments and reminders stay in your booking app; your site shows its calendar or sends people there to book.
 
-1. Copy your booking link:
-   - **Fresha:** your page on fresha.com, or a link from **Online booking › Link builder**.
-   - **Treatwell:** your **Book now** widget link from Treatwell Connect (it starts widget.treatwell.co.uk), or your salon page on treatwell.co.uk.
-2. In Slate, open **Integrations** and the **Bookings** tab, then choose **Fresha** or **Treatwell**.
+| App | On your site |
+| --- | --- |
+| Setmore, SimplyBook.me, Acuity Scheduling | The calendar, in the page |
+| Treatwell | The calendar with a widget link (widget.treatwell.co.uk), otherwise a button |
+| ResDiary | The booking form with a widget link (booking.resdiary.com/widget), otherwise a button |
+| Fresha, Phorest, Booksy, Square Appointments, Cliniko, OpenTable | A **Book now** button that opens the app in a new tab, because these apps don’t let their booking pages show inside other sites |
+
+1. Copy your booking link from the app. Each app’s card in Slate says where to find it.
+2. In Slate, open **Integrations** and the **Bookings** tab, then choose your app.
 3. Paste the link and save.
 4. Add a **Booking** block to the page where people should book (under **Get in touch** in the block library), then publish.
 
-Fresha, and Treatwell salon pages, open in a new tab from a **Book now** button; you can change the button text in the block. A Treatwell widget link shows the booking widget right on your page.
+## Tips
 
-For a Book now button at the top of every page, add a link to your booking page in **Menus › Header** and tick **Show as a button**.
+- You can change the button text in the block, for example to **Book a table**.
+- If you’ve connected more than one app, choose which one under **Calendar** in the block.
+- For a Book now button at the top of every page, add a link to your booking page in **Menus › Header** and tick **Show as a button**.

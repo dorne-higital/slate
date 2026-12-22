@@ -6,6 +6,8 @@
  * - 'link': lives elsewhere in the CMS (a block, the Domains page)
  * - 'soon': on the way
  */
+import { findBookingTool } from './bookingTools'
+
 export type IntegrationCategory = 'analytics' | 'search' | 'ads' | 'forms' | 'bookings' | 'contact' | 'apps'
 export type IntegrationKind = 'id' | 'connection' | 'builtin' | 'link' | 'soon'
 
@@ -97,6 +99,29 @@ export const CATALOGUE: CatalogueItem[] = [
         about: 'Visitors press Book now and book on Fresha as they do today, so your diary, payments and reminders stay in Fresha. Fresha doesn’t let its booking page show inside other sites, so it opens in a new tab.' },
     { id: 'treatwell', key: 'treatwell', name: 'Treatwell', category: 'bookings', kind: 'id', desc: 'Your Treatwell booking widget or a Book now button', mark: 'TW', tile: '#ff5c39',
         fields: [{ label: 'Treatwell link', placeholder: 'https://widget.treatwell.co.uk/place/…', help: 'In Treatwell Connect, copy your Book now widget link (it starts widget.treatwell.co.uk) to show it in the page, or paste your Treatwell salon page for a button. Then add a Booking block.' }] },
+    { id: 'setmore', key: 'setmore', name: 'Setmore', category: 'bookings', kind: 'id', desc: 'Show your Setmore booking page', mark: 'SM', tile: '#1665e1',
+        fields: [{ label: 'Setmore booking page link', placeholder: 'https://yourbusiness.setmore.com', help: 'Your Booking Page link from Setmore (it ends setmore.com). Then add a Booking block to any page.' }] },
+    { id: 'simplybook', key: 'simplybook', name: 'SimplyBook.me', category: 'bookings', kind: 'id', desc: 'Show your SimplyBook.me booking page', mark: 'SB', tile: '#2a3a5c',
+        fields: [{ label: 'SimplyBook.me link', placeholder: 'https://yourbusiness.simplybook.me', help: 'Your booking website address from SimplyBook.me. Then add a Booking block to any page.' }] },
+    { id: 'acuity', key: 'acuity', name: 'Acuity Scheduling', category: 'bookings', kind: 'id', desc: 'Show your Acuity scheduling page', mark: 'A', tile: '#1f2b44',
+        fields: [{ label: 'Acuity scheduling page link', placeholder: 'https://yourbusiness.as.me', help: 'In Acuity: Scheduling Page › Direct Links. Then add a Booking block to any page.' }] },
+    { id: 'square', key: 'square', name: 'Square Appointments', category: 'bookings', kind: 'id', desc: 'A Book now button to your Square booking site', mark: 'SQ', tile: '#1a1a1a',
+        fields: [{ label: 'Square booking link', placeholder: 'https://book.squareup.com/appointments/…', help: 'In Square: Appointments › Online booking › copy your booking site link. Then add a Booking block.' }],
+        about: 'Visitors press Book now and book on Square as they do today, so your diary and reminders stay in Square. It opens in a new tab.' },
+    { id: 'phorest', key: 'phorest', name: 'Phorest', category: 'bookings', kind: 'id', desc: 'A Book now button to your Phorest online booking', mark: 'P', tile: '#e8484f',
+        fields: [{ label: 'Phorest booking link', placeholder: 'https://www.phorest.com/salon/yoursalon', help: 'Your online booking link from Phorest (Manager › Online Booking). Then add a Booking block.' }],
+        about: 'Visitors press Book now and book on Phorest as they do today, so your diary and reminders stay in Phorest. It opens in a new tab.' },
+    { id: 'booksy', key: 'booksy', name: 'Booksy', category: 'bookings', kind: 'id', desc: 'A Book now button to your Booksy page', mark: 'BK', tile: '#00a3ad',
+        fields: [{ label: 'Booksy link', placeholder: 'https://booksy.com/en-gb/…', help: 'Your business page on booksy.com. Then add a Booking block.' }],
+        about: 'Visitors press Book now and book on Booksy as they do today, so your diary and reminders stay in Booksy. It opens in a new tab.' },
+    { id: 'cliniko', key: 'cliniko', name: 'Cliniko', category: 'bookings', kind: 'id', desc: 'A Book now button to your Cliniko online bookings', mark: 'CL', tile: '#3a86ff',
+        fields: [{ label: 'Cliniko bookings link', placeholder: 'https://yourclinic.cliniko.com/bookings', help: 'In Cliniko: Settings › Online bookings › your bookings page link. Then add a Booking block.' }],
+        about: 'Visitors press Book now and book on Cliniko as they do today, so your diary and reminders stay in Cliniko. It opens in a new tab.' },
+    { id: 'resdiary', key: 'resdiary', name: 'ResDiary', category: 'bookings', kind: 'id', desc: 'Table bookings with your ResDiary widget', mark: 'RD', tile: '#0e2a47',
+        fields: [{ label: 'ResDiary link', placeholder: 'https://booking.resdiary.com/widget/Standard/…', help: 'Paste your ResDiary booking widget link (it starts booking.resdiary.com/widget) to show it in the page, or any ResDiary booking link for a button. Then add a Booking block.' }] },
+    { id: 'opentable', key: 'opentable', name: 'OpenTable', category: 'bookings', kind: 'id', desc: 'A Book a table button to your OpenTable page', mark: 'OT', tile: '#da3743',
+        fields: [{ label: 'OpenTable link', placeholder: 'https://www.opentable.co.uk/r/your-restaurant', help: 'Your restaurant page on opentable.co.uk. Then add a Booking block, and set the button text to Book a table.' }],
+        about: 'Visitors press Book now and book on OpenTable as they do today, so your bookings stay in OpenTable. It opens in a new tab.' },
     { id: 'stripe', name: 'Stripe deposits', category: 'bookings', kind: 'soon', desc: 'Take deposits through your forms', mark: 'S', tile: '#635bff' },
 
     // Contact
@@ -127,7 +152,7 @@ const tag = (raw: string, name: string) => raw.match(new RegExp(`name=["']${name
     ?? raw
 
 /** A booking link on one of the host names allowed, as https with no fragment, or null. */
-function bookingLink(raw: string, hosts: RegExp) {
+function bookingLink(raw: string, hosts: RegExp, rootOk = false) {
     if (raw.length > 500) return null
     let u: URL
     try {
@@ -136,7 +161,7 @@ function bookingLink(raw: string, hosts: RegExp) {
         return null
     }
     const host = u.hostname.toLowerCase()
-    if (!hosts.test(host) || u.pathname.length < 2 || u.username || u.port) return null
+    if (!hosts.test(host) || (!rootOk && u.pathname.length < 2) || u.username || u.port) return null
     return `https://${host}${u.pathname}${u.search}`
 }
 
@@ -174,10 +199,12 @@ export function cleanIntegrationValue(key: keyof SiteIntegrations, raw: unknown)
             v = v.toLowerCase().replace(/^https?:\/\//, '')
             if (v.startsWith('bookings.gettimely.com/')) v = v.split('/')[1] ?? ''
             return /^[a-z0-9][a-z0-9-]{1,60}$/.test(v) ? v : null
-        case 'fresha':
-            return bookingLink(v, /^(www\.)?fresha\.com$/)
-        case 'treatwell':
-            return bookingLink(v, /^(www\.|widget\.)?treatwell\.(co\.uk|ie)$/)
+        case 'fresha': case 'treatwell': case 'setmore': case 'simplybook': case 'acuity': case 'square':
+        case 'phorest': case 'booksy': case 'cliniko': case 'resdiary': case 'opentable':
+        {
+            const t = findBookingTool(key)!
+            return bookingLink(v, t.hosts!, t.rootOk)
+        }
         case 'whatsapp':
             v = whatsappNumber(v)
             return /^[1-9]\d{7,14}$/.test(v) ? v : null

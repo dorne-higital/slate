@@ -1,3 +1,4 @@
+import { BOOKING_TOOLS } from './bookingTools'
 import { SHOWCASE_ICONS } from './showcaseIcons'
 import { cleanMediaCategory } from './portfolio'
 
@@ -611,7 +612,7 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Booking',
         desc: 'Your Calendly, Timely, Fresha or Treatwell booking',
         fields: [eyebrow, heading, intro,
-            { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ['calendly', 'Calendly'], ['timely', 'Timely'], ['fresha', 'Fresha'], ['treatwell', 'Treatwell']), help: 'Connect one in Integrations first.' },
+            { key: 'calendar', label: 'Calendar', kind: 'select', options: opts(['auto', 'The one you’ve connected'], ...BOOKING_TOOLS.map(t => [t.key, t.name] as [string, string])), help: 'Connect one in Integrations › Bookings first.' },
             { key: 'button', label: 'Button text', kind: 'text', help: 'For Fresha, or a Treatwell salon page: they open as a button. Leave empty for “Book now”.', max: 40 },
             { key: 'layout', label: 'Layout', kind: 'select', options: opts(['stacked', 'Heading above the calendar'], ['side', 'Words on the left, calendar on the right'], ['sideFlip', 'Calendar on the left, words on the right']), help: 'Side by side needs a wide screen; phones always stack.' },
             { key: 'width', label: 'Width', kind: 'select', options: opts(['full', 'Full content width'], ['medium', 'Medium'], ['narrow', 'Narrow']) },

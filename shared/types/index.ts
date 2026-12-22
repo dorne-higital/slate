@@ -190,6 +190,16 @@ export interface SiteIntegrations {
     fresha?: string
     /** Treatwell link: a widget.treatwell.co.uk address shows the widget in the page; any other Treatwell page is a button */
     treatwell?: string
+    /** Other booking apps (shared/utils/bookingTools.ts): a link to the business's booking page on that app */
+    setmore?: string
+    simplybook?: string
+    acuity?: string
+    square?: string
+    phorest?: string
+    booksy?: string
+    cliniko?: string
+    resdiary?: string
+    opentable?: string
     /** WhatsApp number in international form, digits only, e.g. 447700900123 */
     whatsapp?: string
     /** Google Search Console verification code (the content of its meta tag) */
