@@ -25,3 +25,16 @@ export function domainPair(host: string): string[] {
     const isSubdomain = !host.startsWith('www.') && bare.split('.').length > registrableLabels
     return isSubdomain ? [host] : [bare, `www.${bare}`]
 }
+
+/** Where a pending domain has got to: Cloudflare hasn't seen its DNS records yet, or is issuing its HTTPS certificate */
+export type DomainStage = 'records' | 'certificate'
+
+export interface DomainStep { label: string, state: 'done' | 'current' | 'todo' }
+
+/** The progress line on the Domains page: Connected › Records found › Secure certificate › Live.
+ *  A pending domain whose stage isn't known yet (before the page's first check) shows as waiting for records. */
+export function domainSteps(status: 'pending' | 'active' | 'error', stage: DomainStage | null): DomainStep[] {
+    const labels = ['Connected in Slate', 'Records found', 'Secure certificate', 'Live']
+    const reached = status === 'active' ? 4 : stage === 'certificate' ? 2 : 1
+    return labels.map((label, i) => ({ label, state: i < reached ? 'done' : i === reached && status !== 'error' ? 'current' : 'todo' }))
+}

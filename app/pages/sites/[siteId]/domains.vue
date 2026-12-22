@@ -8,7 +8,7 @@ interface DomainsData {
     freeAddress: string
     mainDomain: string | null
     cnameTarget: string
-    domains: { hostname: string, status: 'pending' | 'active' | 'error', detail: string | null, isMain: boolean, checkedAt: string | null, verify: { name: string, value: string } | null }[]
+    domains: { hostname: string, status: 'pending' | 'active' | 'error', detail: string | null, isMain: boolean, checkedAt: string | null, stage: DomainStage | null, verify: { name: string, value: string } | null }[]
 }
 
 const { data, error: loadError, refresh: refreshDomains } = await useAsyncData(`domains-${siteId}`, () => fetcher<DomainsData>(`/api/sites/${siteId}/domains`))
@@ -86,13 +86,26 @@ function guided(g: { root: string, list: DomainsData['domains'] }) {
 
 const statusLook = {
     active: { label: 'Connected', dot: '#4E9C77', fg: '#1F5A3F' },
-    pending: { label: 'Waiting for records', dot: '#E8A33A', fg: '#7A4B05' },
+    pending: { label: 'Setting up', dot: '#E8A33A', fg: '#7A4B05' },
     error: { label: 'Needs attention', dot: '#A3261B', fg: '#A3261B' }
 } as const
 
-// Pending domains: check automatically every 30 seconds while the page is open
+// What's happening now, under the progress line
+function stepNote(d: DomainsData['domains'][number]) {
+    if (d.stage === 'certificate') return 'Cloudflare has found the records and is making the HTTPS certificate. This usually takes a few minutes, sometimes up to an hour. Nothing for you to do.'
+    if (d.stage === 'records') return 'Waiting for Cloudflare to see the DNS records below. Once they’re added, this usually takes a few minutes, but can take up to 24 hours.'
+    return 'Checking with Cloudflare…'
+}
+function checkedAgo(at: string | null) {
+    if (!at) return ''
+    const mins = Math.round((Date.now() - new Date(at).getTime()) / 60000)
+    return mins < 1 ? 'Checked just now.' : `Checked ${mins} minute${mins === 1 ? '' : 's'} ago.`
+}
+
+// Pending domains: check straight away (that's when the stage is known), then every 30 seconds while the page is open
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
+    if (data.value?.domains.some(d => d.status === 'pending')) checkAgain()
     timer = setInterval(() => {
         if (!busy.value && data.value?.domains.some(d => d.status === 'pending')) checkAgain()
     }, 30000)
@@ -138,6 +151,14 @@ onBeforeUnmount(() => clearInterval(timer))
                     <button v-if="!d.isMain" class="btn btn-ghost btn-sm" type="button" :disabled="!!busy" @click="makeMain(d.hostname)">Make main</button>
                     <button class="btn btn-ghost btn-sm danger" type="button" :disabled="!!busy" :aria-label="`Disconnect ${d.hostname}`" @click="remove(d.hostname)">{{ busy === `del-${d.hostname}` ? 'Removing…' : 'Disconnect' }}</button>
                 </span>
+                <div v-if="d.status === 'pending'" class="progress">
+                    <ol class="steps-line" :aria-label="`Progress for ${d.hostname}`">
+                        <li v-for="st in domainSteps(d.status, d.stage)" :key="st.label" :class="st.state" :aria-current="st.state === 'current' ? 'step' : undefined">
+                            <i aria-hidden="true">{{ st.state === 'done' ? '✓' : '' }}</i>{{ st.label }}
+                        </li>
+                    </ol>
+                    <p class="muted step-note">{{ stepNote(d) }} {{ checkedAgo(d.checkedAt) }}</p>
+                </div>
             </div>
 
             <div v-if="g.list.some(d => d.status !== 'active') && guided(g)" class="records">
@@ -214,6 +235,18 @@ h2 { font-size: 18px; margin: 0; }
 .danger { color: var(--danger); }
 .pill { align-items: center; display: inline-flex; font-size: 13px; font-weight: 600; gap: 7px; white-space: nowrap; }
 .pill i { border-radius: 50%; display: block; height: 8px; width: 8px; }
+.step-note { font-size: 13px; margin: 0; }
+.progress { display: flex; flex-basis: 100%; flex-direction: column; gap: 8px; }
+.steps-line { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.steps-line li { align-items: center; border-top: 3px solid var(--line); color: var(--text-muted); display: flex; flex: 1; font-size: 13px; font-weight: 600; gap: 6px; padding-top: 8px; }
+.steps-line li i { align-items: center; border: 1.5px solid var(--line); border-radius: 50%; display: inline-flex; flex: none; font-size: 11px; font-style: normal; height: 18px; justify-content: center; width: 18px; }
+.steps-line li.done { border-color: var(--ok); color: var(--ok-text); }
+.steps-line li.done i { background: var(--ok); border-color: var(--ok); color: #fff; }
+.steps-line li.current { border-color: var(--lichen); color: var(--text); }
+.steps-line li.current i { border-color: var(--lichen-edge); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { background: var(--lichen-focus); } }
+@media (prefers-reduced-motion: reduce) { .steps-line li.current i { animation: none; background: var(--lichen-focus); } }
+@media (max-width: 640px) { .steps-line { flex-direction: column; gap: 4px; } .steps-line li { border-left: 3px solid var(--line); border-top: 0; padding: 2px 0 2px 8px; } .steps-line li.done { border-color: var(--ok); } .steps-line li.current { border-color: var(--lichen); } }
 
 .records { border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; }
 .scroll { border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line-soft); overflow-x: auto; }
