@@ -79,9 +79,11 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
         business: { phone: app.answers.phone ?? '', email: app.answers.email ?? app.email, address: app.answers.town ?? '' },
         hiddenSections: hiddenSections === undefined ? defaultHiddenSections(app.answers.sector) : cleanHiddenSections(hiddenSections)
     })
+    // A demo they liked on the front page sets the look instead of the form's palette (still on the front page, or it's skipped)
+    const demo = await showcaseBySlug(app.answers.demo)
     // The look they picked in the form (a starting palette, then their own tweaks) and their logo, on top of the layout's
     const preset = THEME_PRESETS.find(p => p.name === app.answers.palette)
-    const look: SiteTheme = { ...(preset?.theme ?? {}), ...(app.answers.theme ?? {}) }
+    const look: SiteTheme = demo ? {} : { ...(preset?.theme ?? {}), ...(app.answers.theme ?? {}) }
     if (app.logoKey) {
         const data = await useMediaStorage().getItemRaw(app.logoKey).catch(() => null) as Uint8Array | null
         const kind = data ? sniffType(data) : null
@@ -97,6 +99,7 @@ export async function createAccountFromApplication(app: typeof schema.applicatio
         const [site] = await useDb().select({ theme: schema.sites.theme }).from(schema.sites).where(eq(schema.sites.id, siteId))
         await useDb().update(schema.sites).set({ theme: cleanTheme({ ...(site?.theme ?? {}), ...look }), updatedAt: new Date() }).where(eq(schema.sites.id, siteId))
     }
+    if (demo) await applyDemoDesign(demo.siteId, siteId)
     await useDb().update(schema.applications)
         .set({ status: 'approved', userId: user.id, siteId, decidedAt: new Date(), updatedAt: new Date() })
         .where(eq(schema.applications.id, app.id))
