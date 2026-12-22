@@ -21,6 +21,8 @@ export interface DnsProvider {
     notes: string[]
     /** The provider's own help pages these steps came from */
     sources: string[]
+    /** The provider can't forward {root} to its own www, so {root} points at Slate too and both stay connected */
+    keepRoot?: boolean
 }
 
 export const DNS_GUIDES_CHECKED = '17 December 2026'
@@ -44,7 +46,8 @@ export function fillDnsStep(text: string, root: string, target: string) {
 }
 
 /** The steps every guide ends with, back in Slate */
-export function finishSteps(root: string): string[] {
+export function finishSteps(root: string, keepRoot = false): string[] {
+    if (keepRoot) return [`Leave both ${root} and www.${root} connected on this Domains page. Slate sends visitors from one to the other: select Make main next to the one you want people to see.`]
     return [
         `Back on this Domains page, select Make main next to www.${root}.`,
         `Then select Disconnect next to ${root} (without www). Your provider now sends it to www, so Slate doesn’t need it.`
@@ -113,11 +116,11 @@ export const DNS_PROVIDERS: DnsProvider[] = [
         nameservers: ['dns-parking.com', 'hostinger.com'],
         steps: [
             { text: 'Sign in to Hostinger’s hPanel, open Domains, choose {root}, then DNS / Nameservers (the DNS zone editor).' },
-            { text: 'Delete any CNAME or A record already called www. Then add a record: type CNAME, name www, target {target}. If Hostinger’s CDN is on for this domain, turn it off first.', records: 'cname' },
-            { text: 'Add another record: type TXT, and copy in the name and value below.', records: 'txt' },
-            { text: 'Set up a redirect from {root} to https://www.{root} (Domains, then Redirects in hPanel, or the domain’s forwarding option). Choose Permanent (301), which may be under Advanced options.' }
+            { text: 'Delete any A, CNAME or ALIAS record called www or @ (from an old website). If Hostinger’s CDN is on for this domain, turn it off first. Then add the CNAME records below: name www, and name @ for {root} itself, both with the target {target}. Hostinger saves the @ one as an ALIAS record, which is right.', records: 'cname' },
+            { text: 'Add the TXT records below the same way, copying in each name and value.', records: 'txt' }
         ],
-        notes: [keepEmail],
+        notes: [keepEmail, 'Hostinger’s Redirects can’t send {root} to its own www address, so Slate does that instead once both are connected.'],
+        keepRoot: true,
         sources: ['https://www.hostinger.com/support/4738777-how-to-manage-cname-records-at-hostinger/', 'https://www.hostinger.com/support/1583249-how-to-manage-dns-records-at-hostinger/', 'https://docs.hostinger.com/websites/redirects']
     },
     {

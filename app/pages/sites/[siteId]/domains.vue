@@ -143,8 +143,8 @@ onBeforeUnmount(() => clearInterval(timer))
             <div v-if="g.list.some(d => d.status !== 'active') && guided(g)" class="records">
                 <DomainGuide
                     :site-id="siteId" :root="g.root" :target="data?.cnameTarget ?? ''"
-                    :cname="g.list.filter(d => d.hostname !== g.root && d.status !== 'active').map(d => ({ name: recordName(d.hostname, g.root), value: data?.cnameTarget ?? '' }))"
-                    :txt="g.list.filter(d => d.hostname !== g.root && d.verify).map(d => ({ name: recordName(d.verify!.name, g.root), value: d.verify!.value }))"
+                    :cname="g.list.filter(d => d.status !== 'active').map(d => ({ name: recordName(d.hostname, g.root), value: data?.cnameTarget ?? '', root: d.hostname === g.root }))"
+                    :txt="g.list.filter(d => d.verify).map(d => ({ name: recordName(d.verify!.name, g.root), value: d.verify!.value, root: d.hostname === g.root }))"
                 />
                 <button class="btn btn-ghost btn-sm self-start" type="button" :disabled="!!busy" @click="checkAgain">{{ busy === 'check' ? 'Checking…' : 'Check again' }}</button>
             </div>
