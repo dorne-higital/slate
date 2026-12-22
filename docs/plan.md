@@ -99,6 +99,18 @@ Dan chose: refresh the design, projects as their own content type.
 3. [x] Past invoices on the Billing page (already there: plans, domains, custom)
 4. [x] Discount codes made from Admin → Billing
 
+## Admin-led billing (22 Dec 2026)
+
+Clients no longer pick plans: Slate sets each one in Admin → Billing (spec: docs/superpowers/specs/2026-12-22-admin-led-billing-design.md).
+
+1. [x] Per client: features (Starter/Business/Studio), their own price or free, monthly or yearly, card or invoice (days to pay), first payment date
+2. [x] Card: client adds their card from Billing (Stripe Checkout at Slate's price). Invoice: send_invoice subscription, first invoice sent at once
+3. [x] Change a running plan from the next payment or straight away; end it now or at the period end; keep it
+4. [x] Client cancels from Billing with a reason, a comment and what would have kept them; ends at period end (free: 14 days); Keep my plan undoes it; admins emailed
+5. [x] Admin → Billing "Needs you": trials ending this week with no plan, cancellations with reasons
+6. [x] Plan grid, founding offer and discount codes gone from client Billing and Admin (discount routes kept)
+7. [ ] Live: migration 0041, `yarn stripe:setup` with the live key (portal: no plan change or cancel), Stripe emails for finalised invoices and receipts switched on
+
 ## Reliability (24 Nov 2026)
 
 1. [x] Error log: Admin → Errors, grouped, emailed to admins once an hour per kind, kept 30 days

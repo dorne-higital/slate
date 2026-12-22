@@ -121,6 +121,10 @@ export async function setClientPlan(site: Site, input: PlanInput) {
                 customer, items: [{ price: price.id }], collection_method: 'send_invoice', days_until_due: input.daysUntilDue,
                 trial_end: input.firstPaymentAt ? unix(input.firstPaymentAt) : undefined, metadata: { userId: who.user.id }
             })
+            // Starting today: Stripe holds the first invoice as a draft for about an hour. Finalise it now so it's sent
+            // (and shows in their Billing page) straight away.
+            const first = typeof created.latest_invoice === 'string' ? created.latest_invoice : created.latest_invoice?.id
+            if (!input.firstPaymentAt && first) await adminStripe('POST', `invoices/${first}/finalize`).catch(err => console.error('[billing] first invoice finalise failed', err))
             await syncSubscription(created)
             outcome = 'started'
         } else {

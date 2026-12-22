@@ -101,6 +101,17 @@ describe('Admin → Billing: a client’s plan', () => {
         })
     })
 
+    it('an invoice plan with no start date sends its first invoice straight away', async () => {
+        const c = await newAccount('bill-invoice-now')
+        const r = await setPlan(c.siteId, { plan: 'starter', interval: 'month', amount: 1500, collection: 'invoice', daysUntilDue: 14 })
+        expect(r.json.outcome).toBe('started')
+        const sub = await stripeGet(`subscriptions/${(await account(c.userId)).stripe_subscription_id}?expand[]=latest_invoice`)
+        expect(sub.latest_invoice.status).toBe('open')
+        expect(sub.latest_invoice.total).toBe(1500)
+        const page = (await c.client.req('GET', `/api/sites/${c.siteId}/billing`)).json
+        expect(page.invoices.map((i: { status: string }) => i.status)).toEqual(['open'])
+    })
+
     it('a card plan waits for the card', async () => {
         const c = await newAccount('bill-card')
         const r = await setPlan(c.siteId, { plan: 'business', interval: 'month', amount: 2500 })

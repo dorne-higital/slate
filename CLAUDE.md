@@ -28,7 +28,7 @@ Tests:
 
 ```bash
 yarn test           # unit tests (tests/unit): shared rules, no server or database
-yarn dev:test       # dev server with Cloudflare's Turnstile test keys (needed by the API tests)
+yarn dev:test       # dev server with Cloudflare's Turnstile test keys (needed by the API tests); billing tests also need NUXT_STRIPE_SECRET_KEY set to the sk_test_ key
 yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and the dev database; cleans up after itself
 # Marketing coming-soon tests also need a server with NUXT_PUBLIC_COMING_SOON=true (e.g. port 3003) and TEST_COMING_SOON_URL set; they skip otherwise
 # Enquiry-mode tests need a server with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR (port 3005, the test Turnstile keys), plus TEST_MAINTENANCE_URL and TEST_MAINTENANCE_DOOR, and TEST_BASE_URL pointing at a normal yarn dev:test server; they skip otherwise
