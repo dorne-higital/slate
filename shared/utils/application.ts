@@ -39,6 +39,8 @@ export interface Application {
     budget?: string
     /** When they'd like it */
     timing?: string
+    /** The demo site they pressed Make it yours on (its slug), checked against the showcase list */
+    demo?: string
 }
 
 /** Answers to "Do you have a domain?" (an object, not a list: see the note on APPLICATION_PAGES) */

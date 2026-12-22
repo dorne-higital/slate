@@ -38,7 +38,8 @@ export async function saveApplication(a: Application, opts: { source?: unknown, 
         a.need && `Needs: ${a.need}`,
         a.pageCount && `Pages: ${a.pageCount}`,
         a.budget && `Budget: ${a.budget}`,
-        a.timing && `When: ${a.timing}`
+        a.timing && `When: ${a.timing}`,
+        a.demo && `Liked the demo: ${a.demo}`
     ].filter(Boolean)
     const lines = [
         `${a.name} <${a.email}>${a.phone ? `, ${a.phone}` : ''}`,

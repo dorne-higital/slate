@@ -10,6 +10,10 @@ const EMAIL = 'hello@slatecms.co.uk'
 const { me } = useMe()
 const { data } = await useFetch<{ available: boolean, form: FormDefinition | null }>('/api/marketing/enquiry')
 const answers = reactive<Record<string, string>>({})
+// The demo sites below the enquiry, and the one they came from (Make it yours on a demo links here with ?demo=)
+const route = useRoute()
+const { data: demos } = await useFetch<ShowcaseCard[]>('/api/marketing/showcase', { default: () => [] })
+const liked = ref<ShowcaseCard | null>(demos.value.find(d => d.slug === route.query.demo) ?? null)
 const website = ref('')
 const startedAt = ref(0)
 onMounted(() => { startedAt.value = Date.now() })
@@ -27,7 +31,7 @@ async function post(): Promise<SendResult> {
     try {
         const r = await $fetch<{ message: string }>('/api/marketing/enquiry', {
             method: 'POST',
-            body: { answers, website: website.value, startedAt: startedAt.value, source: savedVisitSource(), turnstile: await turnstile.value?.token() ?? token.value }
+            body: { answers, demo: liked.value?.slug, website: website.value, startedAt: startedAt.value, source: savedVisitSource(), turnstile: await turnstile.value?.token() ?? token.value }
         })
         return { ok: true, message: r.message }
     } catch (e: unknown) {
@@ -74,6 +78,10 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
             </section>
 
             <section class="ask" aria-label="Project enquiry">
+                <p v-if="liked" class="liked">
+                    <span>You liked the <b>{{ liked.name }}</b> demo. We’ll start your site from its design.</span>
+                    <button type="button" class="back" @click="liked = null">Not this one</button>
+                </p>
                 <p v-if="!data?.available" class="card muted">The enquiry form isn’t available right now. Please email <a :href="`mailto:${EMAIL}`">{{ EMAIL }}</a>.</p>
                 <template v-else-if="data.form">
                     <div class="chat-theme">
@@ -102,6 +110,24 @@ const questions = computed(() => (data.value?.form?.fields ?? []).filter(f => f.
                 </template>
             </section>
         </main>
+
+        <section v-if="demos.length" class="mk-wrap demos" aria-labelledby="demos-h">
+            <h2 id="demos-h">See what we build</h2>
+            <p class="lead">Made-up businesses, each with its own look. Like one? Press <b>Make it yours</b> on it and we’ll start your site from its design.</p>
+            <ul class="cards">
+                <li v-for="d in demos" :key="d.slug" class="demo-card">
+                    <a :href="d.url" target="_blank" rel="noopener" class="shot" :aria-label="`View the ${d.name} demo (opens in a new tab)`">
+                        <img v-if="d.image" :src="d.image" :alt="`The ${d.name} demo’s home page`" loading="lazy" width="1200" height="800">
+                    </a>
+                    <div class="body">
+                        <p class="kind">{{ d.kind }}</p>
+                        <h3>{{ d.name }}</h3>
+                        <p v-if="d.blurb" class="blurb">{{ d.blurb }}</p>
+                        <a :href="d.url" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View the demo</a>
+                    </div>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>
 
@@ -149,6 +175,23 @@ form .btn { align-self: flex-start; }
 .done { background: color-mix(in srgb, var(--ok) 14%, transparent); border-radius: var(--radius-lg); color: var(--ok-text); font-weight: 600; margin: 0; padding: 16px; }
 .hp { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
 .small { color: var(--text-muted); font-size: 14px; margin: 0; }
+.liked { align-items: center; background: color-mix(in srgb, var(--lichen) 18%, var(--white)); border: 1.5px solid var(--lichen); border-radius: 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin: 0; padding: 14px 18px; }
+
+/* The demo sites */
+.demos { display: flex; flex-direction: column; gap: 14px; padding-bottom: 96px; }
+.demos h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.035em; margin: 0; }
+.cards { display: grid; gap: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 14px 0 0; padding: 0; }
+.demo-card { background: var(--white); border: 1.5px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; }
+.shot { aspect-ratio: 3 / 2; background: var(--mist); border-bottom: 1.5px solid var(--line); display: block; overflow: hidden; }
+.shot img { display: block; height: 100%; object-fit: cover; object-position: top; transition: transform .3s ease; width: 100%; }
+.shot:hover img { transform: scale(1.03); }
+.body { align-items: flex-start; display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 20px 22px 22px; }
+.kind { color: var(--lichen-edge); font-size: 13px; font-weight: 800; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
+.demo-card h3 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.blurb { color: var(--text-body); margin: 0 0 8px; }
+.body .btn { margin-top: auto; }
+@media (max-width: 900px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .shot img { transition: none; } .shot:hover img { transform: none; } }
 @media (max-width: 900px) {
     .main { gap: 36px; grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
     .intro { padding-top: 0; position: static; }
