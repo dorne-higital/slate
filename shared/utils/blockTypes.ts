@@ -28,6 +28,8 @@ export interface BlockField {
     needsHighlight?: boolean
     /** Only shown in the editor while another field (a select) has one of these values. Saved either way. */
     showIf?: { key: string, is: string[] }
+    /** Only shown while this says yes, for rules showIf can't express. `v` reads a setting, with select defaults filled in. Saved either way. */
+    showWhen?: (v: (key: string) => string) => boolean
 }
 
 export type BlockGroup = 'Headers' | 'Text and media' | 'What you offer' | 'Work and posts' | 'Reviews and people' | 'Get in touch'
@@ -58,6 +60,8 @@ const button2Url: BlockField = { key: 'button2Url', label: 'Second button goes t
 /** An item's colour from the theme's tints (Theme › Colours); Automatic takes the next one in turn */
 const tintField: BlockField = { key: 'tint', label: 'Colour', kind: 'select', options: opts(['', 'Automatic (next tint in turn)'], ['tint1', 'Tint 1'], ['tint2', 'Tint 2'], ['tint3', 'Tint 3'], ['tint4', 'Tint 4'], ['white', 'White']) }
 const image = (key = 'imageUrl', label = 'Image'): BlockField => ({ key, label, kind: 'image', help: 'Choose from your media library, or paste an image address.', max: 1000 })
+/** Hero layouts with a picture */
+const HERO_PHOTO_LAYOUTS = ['split', 'photo', 'half', 'card', 'stacked']
 const alt = (key = 'imageAlt'): BlockField => ({ key, label: 'Describe the image', kind: 'text', help: 'For people using screen readers. Leave empty for decoration.', max: 200 })
 // App blocks: store links set on the block, so each app can have its own
 const storeLinkFields: BlockField[] = [
@@ -98,30 +102,34 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Hero',
         desc: 'Big heading at the top of a page, with buttons and an optional picture',
         fields: [
-            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo'], ['chat', 'Words, with a chat preview on the right']) },
+            { key: 'layout', label: 'Layout', kind: 'select', options: opts(['left', 'Words on the left'], ['split', 'Words and picture side by side'], ['centred', 'Centred'], ['banner', 'Coloured band (page header)'], ['photo', 'Words over a full-width photo'], ['chat', 'Words, with a chat preview on the right'], ['half', 'Half photo, half words'], ['card', 'Words in a card over a photo'], ['stacked', 'Heading, then a wide photo']) },
             eyebrow, heading, { key: 'text', label: 'Text', kind: 'rich', max: 900 }, buttonLabel, buttonUrl, button2Label, button2Url,
             { key: 'button3Label', label: 'Third button text', kind: 'text', help: 'Optional, shown as a dark button.', max: 60 },
             { key: 'button3Url', label: 'Third button goes to', kind: 'url', max: 500 },
-            { key: 'chips', label: 'Tags under the buttons', kind: 'textarea', max: 300, help: 'Optional. One per line, like “New builds”. Each takes the next of your tints (Theme › Colours).' },
+            { key: 'chips', label: 'Tags under the buttons', kind: 'textarea', max: 300, help: 'Optional. One per line, like “New builds”.' },
+            { key: 'chipStyle', label: 'Tag style', kind: 'select', options: opts(['tints', 'Pills in your tints'], ['outline', 'Outlined pills'], ['solid', 'Pills in the main colour'], ['ticks', 'Ticks, no pills'], ['dots', 'Words with dots between']), help: 'Tints are set in Theme › Colours.', showWhen: v => !!v('chips').trim() },
             { key: 'chatName', label: 'Name in the chat preview', kind: 'text', max: 60, help: 'e.g. Dan Horne', showIf: { key: 'layout', is: ['chat'] } },
             { key: 'chatStatus', label: 'Words under the name', kind: 'text', max: 80, help: 'e.g. Usually replies the same day', showIf: { key: 'layout', is: ['chat'] } },
             { ...image('chatAvatar', 'Photo beside the name (optional)'), showIf: { key: 'layout', is: ['chat'] } },
             { key: 'chatMessages', label: 'Messages', kind: 'textarea', max: 600, help: 'One message per line, shown as chat bubbles.', showIf: { key: 'layout', is: ['chat'] } },
             { key: 'chatReplies', label: 'Quick replies', kind: 'textarea', max: 400, help: 'One per line, as words | where they go, like “A new website | /contact”.', showIf: { key: 'layout', is: ['chat'] } },
-            image('imageUrl', 'Picture (side by side, or the photo behind)'), alt(),
-            { key: 'imageStyle', label: 'Side picture style', kind: 'select', options: opts(['plain', 'As it is'], ['rounded', 'Rounded photo, filling a tall frame'], ['circle', 'Round portrait, with stickers']), help: 'For words and picture side by side. Rounded suits a portrait or a photo. Round shows the tag and badge as stickers on it.' },
-            { key: 'badgeTitle', label: 'Badge on the picture', kind: 'text', help: 'Optional. A short fact on a white card at the bottom left of the picture, like “7+ years”.', max: 30 },
-            { key: 'badgeText', label: 'Badge small print', kind: 'text', help: 'Under the badge, like “building for the web”.', max: 50 },
-            { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right of a rounded photo, like a place name. A sticker on a round portrait or a chat preview.', max: 30 },
+            { ...image('imageUrl', 'Picture'), showIf: { key: 'layout', is: HERO_PHOTO_LAYOUTS } }, { ...alt(), showIf: { key: 'layout', is: HERO_PHOTO_LAYOUTS } },
+            { key: 'imageStyle', label: 'Picture style', kind: 'select', options: opts(['plain', 'As it is'], ['rounded', 'Rounded photo, filling a tall frame'], ['circle', 'Round portrait, with stickers']), help: 'Rounded suits a portrait or a photo. Round shows the tag and badge as stickers on it.', showIf: { key: 'layout', is: ['split'] } },
+            { key: 'side', label: 'Picture side', kind: 'select', options: opts(['right', 'On the right'], ['left', 'On the left']), showIf: { key: 'layout', is: ['split', 'half'] } },
+            { key: 'cardSide', label: 'Where the card sits', kind: 'select', options: opts(['left', 'On the left'], ['centre', 'In the middle'], ['right', 'On the right']), showIf: { key: 'layout', is: ['card'] } },
+            { key: 'panel', label: 'Colour behind the words', kind: 'select', options: opts(['soft', 'Soft'], ['page', 'Page colour'], ['primary', 'Main colour'], ['dark', 'Dark']), showIf: { key: 'layout', is: ['half', 'card'] } },
+            { key: 'badgeTitle', label: 'Badge on the picture', kind: 'text', help: 'Optional. A short fact on a white card at the bottom left of the picture, like “7+ years”.', max: 30, showWhen: v => v('layout') === 'split' && ['rounded', 'circle'].includes(v('imageStyle')) },
+            { key: 'badgeText', label: 'Badge small print', kind: 'text', help: 'Under the badge, like “building for the web”.', max: 50, showWhen: v => v('layout') === 'split' && v('imageStyle') === 'rounded' },
+            { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right of a rounded photo, like a place name. A sticker on a round portrait or a chat preview.', max: 30, showWhen: v => v('layout') === 'chat' || (v('layout') === 'split' && ['rounded', 'circle'].includes(v('imageStyle'))) },
             { key: 'sticker', label: 'Sticker above the heading', kind: 'text', max: 30, help: 'Optional. A short word on a tinted sticker, like “404”.', showIf: { key: 'layout', is: ['centred'] } },
-            { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'For words over a photo: a stronger overlay makes the words easier to read.' },
-            { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']) },
-            { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']) },
-            { key: 'inset', label: 'Space around the photo', kind: 'select', options: opts(['none', 'None, edge to edge'], ['small', 'A little'], ['large', 'More']), help: 'For a photo: a gap around it, so it sits on the page like a framed picture.' },
+            { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'A stronger overlay makes the words easier to read.', showIf: { key: 'layout', is: ['photo'] } },
+            { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']), showIf: { key: 'layout', is: ['photo'] } },
+            { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']), showIf: { key: 'layout', is: ['photo'] } },
+            { key: 'inset', label: 'Space around the photo', kind: 'select', options: opts(['none', 'None, edge to edge'], ['small', 'A little'], ['large', 'More']), help: 'A gap around the photo, so it sits on the page like a framed picture.', showIf: { key: 'layout', is: ['photo', 'card'] } },
             { key: 'height', label: 'Height', kind: 'select', options: opts(['normal', 'Normal'], ['tall', 'Tall'], ['screen', 'Fill the screen'], ['short', 'Short, for an intro at the top of a page']) },
-            { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), help: 'For a coloured band or a photo.' }
+            { key: 'shape', label: 'Bottom edge', kind: 'select', options: opts(['', 'Straight'], ['point', 'Pointed (a V)'], ['slant', 'Slanted']), showIf: { key: 'layout', is: ['banner', 'photo', 'card'] } }
         ],
-        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', imageStyle: 'plain', badgeTitle: '', badgeText: '', tag: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '', button3Label: '', button3Url: '', chips: '', chatName: '', chatStatus: '', chatAvatar: '', chatMessages: '', chatReplies: '', sticker: '' }
+        defaults: { layout: 'left', eyebrow: '', heading: 'Your headline here', text: 'One or two sentences about what you do and who for.', buttonLabel: 'Get in touch', buttonUrl: '', button2Label: '', button2Url: '', imageUrl: '', imageAlt: '', imageStyle: 'plain', badgeTitle: '', badgeText: '', tag: '', shade: 'medium', overlay: 'black', overlayStyle: 'even', inset: 'none', height: 'normal', shape: '', button3Label: '', button3Url: '', chips: '', chatName: '', chatStatus: '', chatAvatar: '', chatMessages: '', chatReplies: '', sticker: '', chipStyle: 'tints', side: 'right', cardSide: 'left', panel: 'soft' }
     },
     {
         type: 'cta',
@@ -687,6 +695,13 @@ export function cleanBlocks(input: unknown): Block[] {
         out.push({ id: typeof id === 'string' && /^[\w-]{1,64}$/.test(id) ? id : crypto.randomUUID(), type: def.type, props: clean })
     }
     return out
+}
+
+/** Whether the editor shows this setting, given the block's other settings (showIf and showWhen) */
+export function fieldShown(type: string, field: BlockField, props: Record<string, unknown>): boolean {
+    const v = (key: string) => choice(type, key, props[key])
+    if (field.showIf && !field.showIf.is.includes(v(field.showIf.key))) return false
+    return !field.showWhen || field.showWhen(v)
 }
 
 /** A select field's value with its default when missing (for components and old saved blocks). */
