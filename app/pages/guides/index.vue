@@ -4,6 +4,9 @@ const route = useRoute()
 const category = computed(() => typeof route.query.category === 'string' ? route.query.category : '')
 const { data } = await useFetch('/api/marketing/guides', { query: { category } })
 const page = useMarketingSeo('/guides')
+// While the front page is enquiry-led, the guides stay slim: no sign-up pitch, and help is for people signed in
+const { maintenance } = useRuntimeConfig().public
+const { me } = useMe()
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
@@ -38,13 +41,19 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
                 </li>
             </ul>
         </section>
-        <section class="mk-wrap help-link">
+        <section v-if="maintenance" class="mk-wrap help-link">
+            <NuxtLink to="/" class="hl">
+                <span><b>Want us to build your website?</b><span>Tell us about your project and we’ll come back within a working day with some thoughts and a rough price.</span></span>
+                <span class="go">Tell us about it <span aria-hidden="true">→</span></span>
+            </NuxtLink>
+        </section>
+        <section v-if="!maintenance || me" class="mk-wrap help-link">
             <NuxtLink to="/help" class="hl">
                 <span><b>Looking for how to do something in Slate?</b><span>Step-by-step help for adding pages, moving blocks, forms, domains and more.</span></span>
                 <span class="go">Visit the help centre <span aria-hidden="true">→</span></span>
             </NuxtLink>
         </section>
-        <MkCta />
+        <MkCta v-if="!maintenance" />
     </div>
 </template>
 
@@ -73,6 +82,7 @@ h1 { font-size: clamp(40px, 5.4vw, 64px); font-weight: 900; letter-spacing: -.04
 .sum { color: var(--text-body); font-size: 15.5px; line-height: 1.55; }
 time { color: var(--text-muted); font-size: 14px; margin-top: auto; }
 .help-link { padding-bottom: 88px; }
+.help-link:has(+ .help-link) { padding-bottom: 24px; }
 .hl { align-items: center; background: var(--white); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); color: inherit; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 24px 28px; text-decoration: none; }
 .hl:hover { box-shadow: 0 0 0 1px var(--quarry), 4px 4px 0 var(--lichen); }
 .hl b { display: block; font-size: 19px; }
