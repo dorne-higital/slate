@@ -6,7 +6,7 @@
  * - /{NUXT_MAINTENANCE_DOOR} still works: it goes to the log in page.
  * - Webhooks, client sites' public API, media and the files a page needs keep working.
  */
-const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/enquiry$|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
+const ALWAYS = /^\/(_nuxt\/|api\/public\/|api\/marketing\/(enquiry|showcase)$|api\/stripe\/webhook|media\/|og\/|favicon|robots\.txt|indexnow-key\.txt|get-app)/
 // Static files from public/ (images, fonts, videos)
 const FILE = /\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm|css|js|txt|xml|json|webmanifest)$/i
 // Open to everyone: the log in and reset pages and the auth calls behind them (but never sign-up)

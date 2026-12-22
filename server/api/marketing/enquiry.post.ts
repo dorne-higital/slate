@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
     const site = await marketingSite()
     const form = site ? await marketingEnquiryForm(site.id) : null
     if (!site || !form) throw createError({ statusCode: 503, statusMessage: 'The enquiry form isn’t working right now. Please email hello@slatecms.co.uk instead.' })
-    const body = await readBody<FormSubmission & { turnstile?: string, source?: unknown }>(event)
+    const body = await readBody<FormSubmission & { turnstile?: string, source?: unknown, demo?: unknown }>(event)
     const thanks = { ok: true, message: form.successMessage }
     // Bots: pretend it worked so they don't retry, but keep nothing
     if (body.website) return thanks
@@ -18,6 +18,9 @@ export default defineEventHandler(async (event) => {
     if (!a.email || !a.name) throw createError({ statusCode: 400, statusMessage: 'Please give your name and email so Dan can reply.' })
     const problem = await checkEmailAddress(a.email)
     if (problem) throw createError({ statusCode: 400, statusMessage: problem })
+    // The demo they came from, if it's one on the front page
+    const demo = await showcaseBySlug(body.demo)
+    if (demo) a.demo = demo.slug
     await saveApplication(a, { source: body.source, via: 'enquiry' })
     return thanks
 })

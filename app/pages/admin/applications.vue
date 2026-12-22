@@ -4,6 +4,9 @@ definePageMeta({ middleware: 'auth' })
 const { me } = useMe()
 if (me.value && !me.value.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
 useHead({ title: 'Applications · Slate admin' })
+// The front page's demo sites, to name the one an applicant liked
+const { data: demos } = await useFetch<ShowcaseCard[]>('/api/marketing/showcase', { default: () => [] })
+const demoOf = (a: { answers: { demo?: string } }) => a.answers.demo ? demos.value.find(d => d.slug === a.answers.demo) ?? { slug: a.answers.demo, name: a.answers.demo, url: '' } : null
 
 interface Row {
     id: string
@@ -166,6 +169,7 @@ async function copy(text: string) {
 
                     <dl class="facts">
                         <div><dt>Contact</dt><dd>{{ open.name }}<br><a :href="`mailto:${open.email}`">{{ open.email }}</a><template v-if="open.answers.phone"><br><a :href="`tel:${open.answers.phone}`">{{ open.answers.phone }}</a></template></dd></div>
+                        <div v-if="demoOf(open)"><dt>Liked</dt><dd><a v-if="demoOf(open)!.url" :href="demoOf(open)!.url" target="_blank" rel="noopener">{{ demoOf(open)!.name }} demo</a><template v-else>{{ demoOf(open)!.name }} demo (no longer on the front page)</template></dd></div>
                         <div v-if="open.answers.need"><dt>What they need</dt><dd>{{ open.answers.need }}</dd></div>
                         <div v-if="open.answers.about"><dt>What they do</dt><dd class="pre">{{ open.answers.about }}</dd></div>
                         <div v-if="open.answers.pageCount"><dt>Pages</dt><dd>{{ open.answers.pageCount }}</dd></div>
@@ -216,6 +220,7 @@ async function copy(text: string) {
 
                     <div class="actions">
                         <template v-if="open.status === 'new'">
+                            <p v-if="demoOf(open)" class="muted small demo-note">Their site starts from the {{ demoOf(open)!.name }} demo’s design: its colours, fonts, header, footer and section styles, with their own pages and words.</p>
                             <button class="btn btn-dark" type="button" :disabled="!!busy" @click="act('create')">{{ busy === 'create' ? 'Creating…' : 'Create account and site' }}</button>
                             <button v-if="!confirmDecline" class="btn btn-plain" type="button" @click="confirmDecline = true">Decline</button>
                             <span v-else class="confirm">Decline {{ open.business }}? They aren’t emailed.
@@ -297,6 +302,7 @@ h1 { font-size: 28px; margin: 0 0 4px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 14px; font-weight: 600; }
 .actions { align-items: center; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+.demo-note { flex-basis: 100%; margin: 0; }
 .grow { flex: 1; }
 .delete-box { background: #fbeceb; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
 .delete-box b { color: #8f1d17; }

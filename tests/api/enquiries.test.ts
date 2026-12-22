@@ -50,4 +50,24 @@ describe('project enquiries', async () => {
         const again = await sql`select name from applications where email = ${EMAIL}`
         expect(again.map(a => a.name)).toEqual(['Billy B'])
     })
+
+    it.skipIf(!available)('keeps the demo they liked, but only a real one from the front page', async () => {
+        const admin = await newAccount('enquiry-demo-admin')
+        await makeAdmin(admin.userId)
+        const demo = await newAccount('enquiry-demo-site')
+        const [{ slug }] = await sql`select slug from sites where id = ${demo.siteId}` as { slug: string }[]
+        const [old] = await sql`select value from platform_settings where key = 'showcase'` as { value: unknown }[]
+        try {
+            await admin.client.put('/api/admin/showcase', { list: [{ siteId: demo.siteId, kind: 'Café', blurb: '', image: '' }] })
+            const send = (d: string) => new Client().post('/api/marketing/enquiry', { answers: answersFor('Demo Liker'), demo: d, startedAt: Date.now() - 10000, turnstile: TURNSTILE_TEST_TOKEN })
+            await sql`delete from applications where email = ${EMAIL}`
+            expect((await send('made-up-demo')).status).toBe(200)
+            expect(((await sql`select answers from applications where email = ${EMAIL}`)[0]!.answers as { demo?: string }).demo).toBeUndefined()
+            await sql`delete from applications where email = ${EMAIL}`
+            expect((await send(slug)).status).toBe(200)
+            expect(((await sql`select answers from applications where email = ${EMAIL}`)[0]!.answers as { demo?: string }).demo).toBe(slug)
+        } finally {
+            await admin.client.put('/api/admin/showcase', { list: old?.value ?? [] })
+        }
+    })
 })
