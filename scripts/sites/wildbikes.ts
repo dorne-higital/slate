@@ -183,7 +183,12 @@ const theme = cleanTheme({
     labelStyle: 'plain', titleSize: 'large', navCase: 'none',
     logo: img('main-logo.png').url, logoHeight: 56, favicon: img('main-logo.png').url,
     headerMode: 'overlay', headerOverlayText: 'light', headerColour: 'dark', headerSticky: true, headerGlass: true, headerLine: false,
-    footerColour: 'dark', footerStyle: 'simple', closing: true
+    footerColour: 'dark', footerStyle: 'rows', closing: false,
+    // Along the top of the footer, as on the old site
+    footerBadges: [
+        { image: img('british-cycling.png').url, name: 'British Cycling', url: 'https://www.britishcycling.org.uk/' },
+        { image: img('cyclinguk.jpg').url, name: 'Cycling UK', url: 'https://www.cyclinguk.org/' }
+    ]
 })
 for (const key of ['headingFont', 'bodyFont'] as const) {
     const f = findGoogleFont(theme[key])
@@ -359,16 +364,6 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
     }
 ]
 
-// Above the footer on every page: the British Cycling and Cycling UK badges, as on the old site
-const closing = [b('logos', {
-    eyebrow: '', heading: '', style: 'logos', align: 'centre',
-    items: [
-        { name: 'British Cycling', logo: img('british-cycling.png').url, url: 'https://www.britishcycling.org.uk/' },
-        { name: 'Cycling UK', logo: img('cyclinguk.jpg').url, url: 'https://www.cyclinguk.org/' }
-    ],
-    sectionBg: 'dark', sectionSpace: 'compact'
-})]
-
 // ── Menus: every page in the header and the footer ──
 const item = (label: string, url: string) => ({ id: id(), label, url, depth: 0 })
 const links = () => [item('Home', '/'), item('Rides', '/rides'), item('Membership', '/membership'), item('Club Guidelines', '/club-guidelines'), item('Routes', '/routes'), item('FAQs', '/faqs'), item('Contact Us', '/contact-us')]
@@ -378,8 +373,6 @@ const pageRows = pages.map((p, i) => {
     const blocks = JSON.stringify(cleanBlocks(p.blocks))
     return sql`insert into pages (site_id, title, path, position, status, blocks, published_blocks, published_at, seo_description, updated_by) values (${siteId}, ${p.title}, ${p.path}, ${i}, 'published', ${blocks}, ${blocks}, now(), ${p.seo}, ${admin.id})`
 })
-const closingBlocks = JSON.stringify(cleanBlocks(closing))
-const closingRow = sql`insert into pages (site_id, title, path, position, status, kind, blocks, published_blocks, published_at, updated_by) values (${siteId}, 'Closing section', '/_closing', 0, 'published', 'system', ${closingBlocks}, ${closingBlocks}, now(), ${admin.id})`
 const mediaInserts = mediaRows.map(m => sql`insert into media (id, site_id, key, filename, content_type, size, width, height, alt, favourite, categories, uploaded_by) values (${m.id}, ${siteId}, ${m.key}, ${m.filename}, ${m.type}, ${m.size}, ${m.width}, ${m.height}, ${m.alt}, false, ${m.categories}, ${admin.id})`)
 const menuUpsert = sql`insert into menus (site_id, slot, items) values (${siteId}, 'header', ${JSON.stringify(links())}), (${siteId}, 'footer', ${JSON.stringify(links())}), (${siteId}, 'legal', '[]') on conflict (site_id, slot) do update set items = excluded.items, updated_at = now()`
 const hidden = ['blog', 'projects', 'food']
@@ -393,7 +386,6 @@ if (update) {
         ...mediaInserts,
         sql`delete from pages where site_id = ${siteId} and (kind = 'page' or (kind = 'system' and path = '/_closing'))`,
         ...pageRows,
-        closingRow,
         menuUpsert
     ])
 } else {
@@ -403,7 +395,6 @@ if (update) {
         sql`insert into forms (id, site_id, name, fields, submit_label, success_message) values (${formId}, ${siteId}, ${form.name}, ${JSON.stringify(form.fields)}, ${form.submitLabel}, ${form.successMessage})`,
         ...mediaInserts,
         ...pageRows,
-        closingRow,
         menuUpsert
     ])
 }

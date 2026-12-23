@@ -61,6 +61,7 @@ export const DEFAULT_THEME: Required<SiteTheme> = {
     footerStyle: 'simple',
     footerColour: 'dark',
     footerDetails: false,
+    footerBadges: [],
     tints: [],
     onPrimary: 'auto',
     labelFont: '',
@@ -154,7 +155,8 @@ export function cleanTheme(input: unknown): SiteTheme {
     pick('headerLinks', ['plain', 'pill'])
     pick('headerMode', ['normal', 'overlay', 'hidden'])
     pick('headerOverlayText', ['light', 'dark'])
-    pick('footerStyle', ['simple', 'columns', 'details'])
+    pick('footerStyle', ['simple', 'columns', 'details', 'rows'])
+    if (Array.isArray(t.footerBadges)) out.footerBadges = cleanFooterBadges(t.footerBadges)
     pick('headerColour', COLOUR_CHOICES)
     pick('footerColour', COLOUR_CHOICES)
     for (const key of ['headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'footerDetails', 'headerStrip', 'headerStripDot', 'closing', 'projectMore'] as const) if (typeof t[key] === 'boolean') out[key] = t[key] as boolean
@@ -354,4 +356,16 @@ export function buttonColours(theme: SiteTheme | null | undefined): Record<Butto
     auto.outlineHoverBg = pick('outlineHoverBg') ?? mixHex(bg, auto.outlineText, 0.1)
     auto.lightHoverText = pick('lightHoverText') ?? (pick('lightHoverBg') ? readableOn(auto.lightHoverBg) : auto.lightHoverText)
     return auto
+}
+
+/** Up to 8 footer badges: our own media or https images, a safe link, a short name (used as the picture's description) */
+export function cleanFooterBadges(input: unknown[]): FooterBadge[] {
+    const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max) : '')
+    return input.flatMap((raw) => {
+        if (!raw || typeof raw !== 'object') return []
+        const b = raw as Record<string, unknown>
+        const image = safeUrl(text(b.image, 1000))
+        if (!image.startsWith('/media/') && !image.startsWith('https://')) return []
+        return [{ image, name: text(b.name, 80), url: safeUrl(text(b.url, 500)) }]
+    }).slice(0, 8)
 }

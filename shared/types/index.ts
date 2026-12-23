@@ -12,6 +12,12 @@ export interface Block {
 }
 
 /** A client site's look. Every field optional: unset means "use the default" (see shared/utils/siteTheme.ts). */
+export interface FooterBadge {
+    image: string
+    name: string
+    url: string
+}
+
 export interface SiteTheme {
     /** Buttons, links and highlights */
     primary?: string
@@ -79,7 +85,9 @@ export interface SiteTheme {
     headerMode?: 'normal' | 'overlay' | 'hidden'
     /** Overlay only: light text for dark or coloured top sections, dark text for light ones */
     headerOverlayText?: 'light' | 'dark'
-    footerStyle?: 'simple' | 'columns' | 'details'
+    footerStyle?: 'simple' | 'columns' | 'details' | 'rows'
+    /** Badges or logos along the top of the "Centred rows" footer (e.g. memberships, accreditations), each optionally a link */
+    footerBadges?: FooterBadge[]
     footerColour?: ThemeColourChoice
     /** Show the business details from Settings (address, phone, email, opening hours) in the footer */
     footerDetails?: boolean
