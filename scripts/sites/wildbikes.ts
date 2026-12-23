@@ -286,7 +286,7 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
         blocks: [
             header('Rides'),
             b('tabs', {
-                eyebrow: '', heading: '', intro: '', tabStyle: 'pills', imageSide: 'left',
+                eyebrow: '', heading: '', intro: '', tabStyle: 'pills', imageSide: 'left', longText: 'more',
                 items: kids(tabs).map((r: Blok) => ({
                     label: r.heading, title: '', badge: LEVEL[r.difficulty] ?? '',
                     facts: kids(r).map((s: Blok) => `${s.value} | ${s.label}`).join('\n'),
