@@ -2,6 +2,8 @@
 definePageMeta({ layout: 'marketing', middleware: 'marketing' })
 const route = useRoute()
 const slug = String(route.params.slug)
+// Article names are words and dashes. Anything else (bots asking for files like /help/_payload.json) is simply not found
+if (!/^[a-z0-9-]+$/.test(slug)) throw createError({ statusCode: 404, statusMessage: 'Help article not found', fatal: true })
 const { data, error } = await useFetch(`/api/help/${slug}`)
 if (error.value?.statusCode === 404) throw createError({ statusCode: 404, statusMessage: 'Help article not found', fatal: true })
 if (error.value) throw createError({ statusCode: 500, statusMessage: 'Couldn’t load this article. Please try again.', fatal: true })
