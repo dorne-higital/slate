@@ -12,12 +12,12 @@ const [{ data: site, refresh: refreshSite }, { data: menus }] = await Promise.al
 ])
 
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
-const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'footerPhone', 'footerPhoneLogo', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
+const LAYOUT_KEYS = ['headerStyle', 'headerLinks', 'headerColour', 'headerSticky', 'headerGlass', 'headerLine', 'headerSocials', 'headerMode', 'headerOverlayText', 'footerStyle', 'footerColour', 'footerLogo', 'footerDetails', 'footerBadges', 'headerStrip', 'headerStripLeft', 'headerStripRight', 'headerStripDot', 'headerStripDotColour', 'headerCurrent', 'headerButton', 'mobileMenu', 'mobileMenuSize', 'mobileSubmenus', 'footerPhone', 'footerPhoneLogo', 'closing', 'projectHeader', 'projectMore', 'projectAskLabel', 'projectAskUrl'] as const
 type LayoutSettings = Pick<Required<SiteTheme>, typeof LAYOUT_KEYS[number]>
 const full = computed<Required<SiteTheme>>(() => ({ ...DEFAULT_THEME, ...(site.value?.theme as SiteTheme) }))
-const pickLayout = (t: Required<SiteTheme>) => Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k]])) as LayoutSettings
+const pickLayout = (t: Required<SiteTheme>) => JSON.parse(JSON.stringify(Object.fromEntries(LAYOUT_KEYS.map(k => [k, t[k] ?? (k === 'footerBadges' ? [] : t[k])])))) as LayoutSettings
 const saved = ref<LayoutSettings>(pickLayout(full.value))
-const layout = ref<LayoutSettings>({ ...saved.value })
+const layout = ref<LayoutSettings>(pickLayout(full.value))
 const theme = computed<Required<SiteTheme>>(() => ({ ...full.value, ...layout.value }))
 useHead(() => ({ title: 'Layout · Slate', link: [{ rel: 'stylesheet', href: themeFontsHref(theme.value) }] }))
 const dirty = computed(() => JSON.stringify(layout.value) !== JSON.stringify(saved.value))
@@ -47,15 +47,27 @@ const closingPage = computed(() => pageList.value?.find(p => p.path === '/_closi
 const footerStyles = [
     { key: 'simple', name: 'Simple', desc: 'Your links in a single row' },
     { key: 'columns', name: 'Columns', desc: 'Each top-level footer link heads a column of the links nested under it in Menus' },
-    { key: 'details', name: 'Find us, links and hours', desc: 'Three columns: your address, your footer links and an opening hours table, from Settings › Business details' }
+    { key: 'details', name: 'Find us, links and hours', desc: 'Three columns: your address, your footer links and an opening hours table, from Settings › Business details' },
+    { key: 'rows', name: 'Centred rows', desc: 'Badges or logos along the top (like memberships and awards), your links, then the copyright and legal links' }
 ] as const
+// Centred rows: the badges along the top
+function addBadge(item: MediaItem) {
+    if (layout.value.footerBadges.length >= 8) return
+    layout.value.footerBadges.push({ image: item.url, name: item.alt ?? '', url: '' })
+}
+function moveBadge(i: number, by: number) {
+    const list = layout.value.footerBadges
+    const j = i + by
+    if (j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j]!, list[i]!]
+}
 
 async function save() {
     status.value = 'saving'
     try {
         const res = await $fetch<SiteTheme>(`/api/sites/${siteId}/theme`, { method: 'PUT', body: layout.value })
         saved.value = pickLayout({ ...DEFAULT_THEME, ...res })
-        layout.value = { ...saved.value }
+        layout.value = pickLayout({ ...DEFAULT_THEME, ...res })
         status.value = 'saved'
         await Promise.all([refreshSite(), refreshPages()])
     } catch {
@@ -202,6 +214,23 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                             <button v-if="layout.footerLogo && canEdit" class="btn btn-plain btn-sm" type="button" @click="layout.footerLogo = ''">Use the Theme logo</button>
                         </div>
                         <span class="help">Pick a different image if your logo doesn’t show up well on the footer colour, e.g. a white version.</span>
+                    </div>
+                    <div v-if="layout.footerStyle === 'rows'" class="field">
+                        <span class="lb">Badges and logos along the top</span>
+                        <span class="help">Up to 8, like memberships, accreditations or awards. Your logo shows instead if there are none.</span>
+                        <ul v-if="layout.footerBadges.length" class="badge-list">
+                            <li v-for="(b, i) in layout.footerBadges" :key="i">
+                                <img :src="b.image" alt="" class="logo-prev" :style="{ background: colourChoices.find(c => c.key === layout.footerColour)?.colour }">
+                                <label class="fld-sm"><span>Name</span><input v-model="b.name" class="inp" maxlength="80" :disabled="!canEdit" placeholder="e.g. British Cycling"></label>
+                                <label class="fld-sm"><span>Links to (optional)</span><input v-model="b.url" class="inp" maxlength="500" :disabled="!canEdit" placeholder="https://"></label>
+                                <span v-if="canEdit" class="badge-acts">
+                                    <button class="btn btn-plain btn-sm" type="button" :disabled="i === 0" :aria-label="`Move ${b.name || 'badge'} earlier`" @click="moveBadge(i, -1)">↑</button>
+                                    <button class="btn btn-plain btn-sm" type="button" :disabled="i === layout.footerBadges.length - 1" :aria-label="`Move ${b.name || 'badge'} later`" @click="moveBadge(i, 1)">↓</button>
+                                    <button class="btn btn-plain btn-sm" type="button" @click="layout.footerBadges.splice(i, 1)">Remove</button>
+                                </span>
+                            </li>
+                        </ul>
+                        <MediaPicker v-if="canEdit && layout.footerBadges.length < 8" :site-id="siteId" @pick="addBadge" />
                     </div>
                     <label class="check"><input v-model="layout.footerDetails" type="checkbox" :disabled="!canEdit"> Show your address, phone, email and opening hours</label>
                     <p class="help">They come from <NuxtLink :to="`/sites/${siteId}/settings`">Settings › Business details</NuxtLink>. Social icons show in the footer whenever you’ve added links there too.</p>
@@ -352,4 +381,9 @@ h2 { font-size: 17px; margin: 0; }
 .modes { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .modes legend { margin-bottom: 6px; padding: 0; }
 .inp { font-size: 15px; height: 42px; }
+.badge-list { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 4px 0 8px; padding: 0; }
+.badge-list li { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; }
+.badge-list .logo-prev { align-self: center; }
+.fld-sm { display: flex; flex: 1 1 180px; flex-direction: column; font-size: 13px; gap: 4px; }
+.badge-acts { display: flex; gap: 4px; }
 </style>

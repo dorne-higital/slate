@@ -7,6 +7,9 @@ defineEmits<{ cookieSettings: [] }>()
 const year = new Date().getFullYear()
 // "Find us, links and hours": three columns from Settings › Business details and the footer menu
 const threeCols = computed(() => t.value.footerStyle === 'details')
+// "Centred rows": badges (or the logo), the links, then the copyright and legal links, each row centred
+const rows = computed(() => t.value.footerStyle === 'rows')
+const badges = computed(() => (rows.value ? t.value.footerBadges ?? [] : []))
 const hoursTable = computed(() => hoursRows(props.business?.hours ?? {}))
 const addressLines = computed(() => (props.business?.address ? props.business.address.split('\n') : []))
 // How many of the three columns have something in them, so the footer can balance what's there
@@ -66,6 +69,31 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
                     </dl>
                     <span v-if="business?.hoursNote" class="sf-note">{{ business.hoursNote }}</span>
                 </div>
+            </div>
+            <div v-else-if="rows" class="sf-rows">
+                <ul v-if="badges.length" class="sf-badges">
+                    <li v-for="(b, i) in badges" :key="i">
+                        <a v-if="b.url && !preview" :href="b.url" target="_blank" rel="noopener"><img :src="b.image" :alt="b.name" loading="lazy"></a>
+                        <img v-else :src="b.image" :alt="b.name" loading="lazy">
+                    </li>
+                </ul>
+                <template v-else>
+                    <img v-if="logo" :src="logo" :alt="name" class="sf-logo">
+                    <b v-else class="sf-name">{{ name }}</b>
+                </template>
+                <SocialIcons :socials="socials" :preview="preview" />
+                <div v-if="details" class="sf-details">
+                    <address v-if="details.address.length || details.phone || details.email" class="sf-addr">
+                        <span v-if="details.address.length">{{ details.address.join(', ') }}</span>
+                        <span><a v-if="details.phone" :href="preview ? undefined : `tel:${details.tel}`">{{ details.phone }}</a><template v-if="details.phone && details.email"> · </template><a v-if="details.email" :href="preview ? undefined : `mailto:${details.email}`">{{ details.email }}</a></span>
+                    </address>
+                </div>
+                <nav v-if="items.length" aria-label="Footer" class="sf-links">
+                    <template v-for="item in items" :key="item.id">
+                        <span v-if="preview">{{ item.label }}</span>
+                        <a v-else :href="item.url" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined">{{ item.label }}</a>
+                    </template>
+                </nav>
             </div>
             <div v-else class="sf-top">
                 <div class="sf-brand">
@@ -187,5 +215,18 @@ const logo = computed(() => t.value.footerLogo || (isDarkChoice(t.value, t.value
     .acc :deep(.ft-btn) { cursor: pointer; justify-content: space-between; padding: 14px 0 4px; pointer-events: auto; width: 100%; }
     .acc .shut :deep(.ft-btn) { padding-bottom: 14px; }
     .acc :deep(.ft-chev) { display: block; }
+}
+/* Centred rows: badges or logo, links between two thin lines, then the copyright and legal links */
+.sf-rows { align-items: center; display: flex; flex-direction: column; gap: 24px; text-align: center; }
+.sf-badges { align-items: center; display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: center; list-style: none; margin: 0; padding: 0; }
+.sf-badges img { display: block; height: 64px; max-width: 180px; object-fit: contain; width: auto; }
+.sf-badges a:hover { opacity: .85; }
+.sf-rows .sf-links { border-bottom: 1px solid color-mix(in srgb, currentcolor 18%, transparent); border-top: 1px solid color-mix(in srgb, currentcolor 18%, transparent); justify-content: center; padding: 24px 0; width: 100%; }
+.sf-rows .sf-details { justify-content: center; }
+.style-rows .sf-bottom { border-top: 0; justify-content: center; padding-top: 0; text-align: center; }
+@container page (max-width: 720px) {
+    .sf-badges img { height: 52px; }
+    .sf-rows .sf-links { gap: 12px 20px; }
+    .style-rows .sf-bottom { align-items: center; }
 }
 </style>

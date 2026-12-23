@@ -9,7 +9,7 @@ popular: false
 1. Open **Layout** in the sidebar.
 2. Under **Header style**, choose **Standard**, **Centred** or **Mega menu**.
 3. Under **Header**, choose where it sits: **Above the page**, **See-through, on top of the first section**, or **Hidden**.
-4. Under **Footer**, choose **Simple** (one row of links), **Columns**, or **Find us, links and hours**, which shows your address, footer links and opening hours from [your business details](help:business-details).
+4. Under **Footer**, choose **Simple** (one row of links), **Columns**, **Find us, links and hours**, which shows your address, footer links and opening hours from [your business details](help:business-details), or **Centred rows**: badges or logos along the top (like memberships and awards), your links, then the copyright. For Centred rows, add badges with **Choose image** under **Badges and logos along the top**, and give each a name and an optional link.
 5. Pick the header and footer colours.
 6. Press **Save layout**.
 
