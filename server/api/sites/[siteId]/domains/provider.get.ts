@@ -21,7 +21,18 @@ export default defineEventHandler(async (event) => {
                 timeout: 4000
             })
             const nameservers = (res.Answer ?? []).filter(a => a.type === 2).map(a => a.data)
-            return { provider: providerFromNameservers(nameservers) }
+            // Netlify runs DNS on NS1's shared nameservers; only its SOA record names Netlify
+            let soa = ''
+            if (nameservers.some(n => /nsone\.net\.?$/i.test(n))) {
+                const s = await $fetch<{ Answer?: { type: number, data: string }[] }>(url, {
+                    query: { name: root, type: 'SOA' },
+                    headers: { accept: 'application/dns-json' },
+                    responseType: 'json',
+                    timeout: 4000
+                }).catch(() => null)
+                soa = (s?.Answer ?? []).filter(a => a.type === 6).map(a => a.data).join(' ')
+            }
+            return { provider: providerFromNameservers(nameservers, soa) }
         } catch {
             // Try the next one
         }
