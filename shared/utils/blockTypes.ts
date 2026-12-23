@@ -124,6 +124,7 @@ export const BLOCK_TYPES: BlockType[] = [
             { key: 'badgeText', label: 'Badge small print', kind: 'text', help: 'Under the badge, like “building for the web”.', max: 50, showWhen: v => v('layout') === 'split' && v('imageStyle') === 'rounded' },
             { key: 'tag', label: 'Tag on the picture', kind: 'text', help: 'Optional. A dark pill at the top right of a rounded photo, like a place name. A sticker on a round portrait or a chat preview.', max: 30, showWhen: v => v('layout') === 'chat' || (v('layout') === 'split' && ['rounded', 'circle'].includes(v('imageStyle'))) },
             { key: 'sticker', label: 'Sticker above the heading', kind: 'text', max: 30, help: 'Optional. A short word on a tinted sticker, like “404”.', showIf: { key: 'layout', is: ['centred'] } },
+            { key: 'slides', label: 'Slideshow', kind: 'mediaCategory', max: 40, help: 'Optional. Fades through the pictures in this Media category behind the words, starting with the picture above.', showIf: { key: 'layout', is: ['photo'] } },
             { key: 'shade', label: 'Overlay strength', kind: 'select', options: opts(['medium', 'Some'], ['none', 'None'], ['light', 'A little'], ['dark', 'A lot'], ['heavy', 'Very strong']), help: 'A stronger overlay makes the words easier to read.', showIf: { key: 'layout', is: ['photo'] } },
             { key: 'overlay', label: 'Overlay colour', kind: 'select', options: opts(['black', 'Black'], ['dark', 'Dark colour'], ['primary', 'Main colour'], ['accent', 'Accent colour'], ['light', 'Light (page colour), with dark words']), showIf: { key: 'layout', is: ['photo'] } },
             { key: 'overlayStyle', label: 'Overlay covers', kind: 'select', options: opts(['even', 'The whole photo evenly'], ['middle', 'Mostly behind the words'], ['bottom', 'Mostly the bottom'], ['left', 'The left, fading out to the right (words on the left)']), showIf: { key: 'layout', is: ['photo'] } },
@@ -522,11 +523,49 @@ export const BLOCK_TYPES: BlockType[] = [
         name: 'Questions and answers',
         desc: 'Expandable list of questions',
         fields: [eyebrow, heading, intro, { key: 'style', label: 'Style', kind: 'select', options: opts(['lines', 'Lines between questions'], ['rows', 'Rounded rows with a +']) },
-            { key: 'open', label: 'Open answers', kind: 'select', options: opts(['one', 'One at a time: opening one closes the others'], ['many', 'Any number at once']) }],
-        items: { label: 'Question', max: 30, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'rich', full: true, max: 3000 }] },
-        defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', open: 'one', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
+            { key: 'open', label: 'Open answers', kind: 'select', options: opts(['one', 'One at a time: opening one closes the others'], ['many', 'Any number at once']) },
+            { key: 'search', label: 'Search box', kind: 'select', options: opts(['no', 'No'], ['yes', 'Yes, above the questions']), help: 'Handy for a long list.' },
+            { key: 'topics', label: 'Topic buttons', kind: 'select', options: opts(['no', 'No'], ['yes', 'Yes, from each question’s topic']), help: 'Buttons to show one topic at a time. Give each question a topic below.' }],
+        items: { label: 'Question', max: 40, fields: [{ key: 'question', label: 'Question', kind: 'text', max: 200 }, { key: 'answer', label: 'Answer', kind: 'rich', full: true, max: 3000 }, { key: 'topic', label: 'Topic (optional)', kind: 'text', max: 40, help: 'Like “Membership”. Separate more than one with commas. Used by the topic buttons.' }] },
+        defaults: { eyebrow: '', heading: 'Questions people ask', intro: '', style: 'lines', open: 'one', search: 'no', topics: 'no', items: [{ question: 'How long does it take?', answer: 'Answer the question here.' }] }
     },
 
+    {
+        type: 'tabs',
+        group: 'What you offer',
+        name: 'Tabs',
+        desc: 'Options people switch between, like ride groups or classes: a picture, key facts and words for each',
+        fields: [eyebrow, heading, intro,
+            { key: 'tabStyle', label: 'Tabs look like', kind: 'select', options: opts(['pills', 'Pills in a bar'], ['lines', 'Words with a line under the chosen one']) },
+            { key: 'imageSide', label: 'Picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) }],
+        items: { label: 'Tab', max: 10, fields: [
+            { key: 'label', label: 'Tab name', kind: 'text', max: 40 },
+            { key: 'title', label: 'Heading', kind: 'text', help: 'Optional. The tab name is used if empty.', max: 100 },
+            { key: 'badge', label: 'Label', kind: 'text', help: 'Optional. A small coloured label, like “Casual” or “Beginners”.', max: 30 },
+            { key: 'facts', label: 'Key facts', kind: 'textarea', help: 'Optional. One per line, as number | what it is, like “11-14 | mph”.', max: 300 },
+            { key: 'text', label: 'Text', kind: 'rich', full: true, max: 3000 },
+            buttonLabel, buttonUrl,
+            image(), alt()
+        ] },
+        defaults: { eyebrow: '', heading: '', intro: '', tabStyle: 'pills', imageSide: 'left', items: [
+            { label: 'First', title: '', badge: '', facts: '', text: 'What this one is about.', buttonLabel: '', buttonUrl: '', imageUrl: '', imageAlt: '' },
+            { label: 'Second', title: '', badge: '', facts: '', text: 'What this one is about.', buttonLabel: '', buttonUrl: '', imageUrl: '', imageAlt: '' }
+        ] }
+    },
+    {
+        type: 'downloads',
+        group: 'Text and media',
+        name: 'Documents',
+        desc: 'Files to open or download, like rules, forms or price lists',
+        fields: [eyebrow, heading, intro,
+            { key: 'style', label: 'Show as', kind: 'select', options: opts(['tiles', 'Tiles with an icon'], ['list', 'A list']) }],
+        items: { label: 'Document', max: 24, fields: [
+            { key: 'title', label: 'Name', kind: 'text', max: 100 },
+            { key: 'url', label: 'File', kind: 'url', help: 'Upload a PDF in Media and paste its address, or link to a file elsewhere.', max: 1000 },
+            { key: 'note', label: 'Small line under it', kind: 'text', help: 'Optional, like “PDF, 2 pages”.', max: 80 }
+        ] },
+        defaults: { eyebrow: '', heading: 'Documents', intro: '', style: 'tiles', items: [{ title: 'Price list', url: '', note: '' }] }
+    },
     {
         type: 'video',
         group: 'Text and media',
@@ -654,9 +693,9 @@ const LIBRARY_ORDER = [
     // Headers
     'hero', 'showcase', 'marquee',
     // Text and media
-    'text', 'imageText', 'quote', 'details', 'faq', 'image', 'video', 'carousel',
+    'text', 'imageText', 'quote', 'details', 'faq', 'downloads', 'image', 'video', 'carousel',
     // What you offer
-    'services', 'steps', 'featureGrid', 'featureRows', 'pictureLinks', 'foodMenu', 'appCards', 'appSpotlight',
+    'services', 'tabs', 'steps', 'featureGrid', 'featureRows', 'pictureLinks', 'foodMenu', 'appCards', 'appSpotlight',
     // Work and posts
     'projects', 'portfolio', 'gallery', 'beforeAfter', 'latestPosts',
     // Reviews and people

@@ -17,6 +17,8 @@ import BlockContact from './blocks/BlockContact.vue'
 import BlockCta from './blocks/BlockCta.vue'
 import BlockDetails from './blocks/BlockDetails.vue'
 import BlockFaq from './blocks/BlockFaq.vue'
+import BlockTabs from './blocks/BlockTabs.vue'
+import BlockDownloads from './blocks/BlockDownloads.vue'
 import BlockForm from './blocks/BlockForm.vue'
 import BlockGallery from './blocks/BlockGallery.vue'
 import BlockPictureLinks from './blocks/BlockPictureLinks.vue'
@@ -80,6 +82,8 @@ const registry: Record<string, Component> = {
     reviews: BlockReviews,
     team: BlockTeam,
     faq: BlockFaq,
+    tabs: BlockTabs,
+    downloads: BlockDownloads,
     video: BlockVideo,
     image: BlockImage,
     form: BlockForm,

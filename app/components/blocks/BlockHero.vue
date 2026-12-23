@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, imageStyle?: string, badgeTitle?: string, badgeText?: string, tag?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string, button3Label?: string, button3Url?: string, chips?: string, chatName?: string, chatStatus?: string, chatAvatar?: string, chatMessages?: string, chatReplies?: string, sticker?: string, chipStyle?: string, side?: string, cardSide?: string, panel?: string }>()
+const props = defineProps<{ layout?: string, eyebrow?: string, heading?: string, text?: string, buttonLabel?: string, buttonUrl?: string, button2Label?: string, button2Url?: string, imageUrl?: string, imageAlt?: string, imageStyle?: string, badgeTitle?: string, badgeText?: string, tag?: string, shade?: string, overlay?: string, overlayStyle?: string, inset?: string, height?: string, shape?: string, button3Label?: string, button3Url?: string, chips?: string, chatName?: string, chatStatus?: string, chatAvatar?: string, chatMessages?: string, chatReplies?: string, sticker?: string, chipStyle?: string, side?: string, cardSide?: string, panel?: string, slides?: string }>()
 const layout = computed(() => choice('hero', 'layout', props.layout))
 const photo = computed(() => layout.value === 'photo')
 // Words in a card over a full-width photo; half photo, half words; heading then a wide photo
@@ -32,11 +32,28 @@ const messages = computed(() => lines(props.chatMessages, 6))
 const replies = computed(() => linkLines(props.chatReplies, 6))
 const initial = computed(() => (props.chatName || '').trim().charAt(0).toUpperCase())
 const preview = inject<boolean>('blockPreview', false)
+// Slideshow: the photo, then the pictures in a Media category, fading one into the next every 6 seconds
+const library = inject<Ref<PortfolioImage[]>>('sitePortfolio', ref([]))
+const slideUrls = computed(() => {
+    if (!photo.value || !props.slides) return []
+    const more = portfolioImages(library.value, { source: 'category', category: props.slides, onlyFavourites: false, count: 0 }).map(i => i.url)
+    return [...new Set([props.imageUrl, ...more].filter((u): u is string => !!u))]
+})
+const slide = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    timer = setInterval(() => { if (slideUrls.value.length > 1) slide.value = (slide.value + 1) % slideUrls.value.length }, 6000)
+})
+onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
     <section class="blk hero" :class="[`l-${layout}`, `h-${height}`, shape && `shape-${shape}`, photo && `ov-${overlayStyle}`, `inset-${inset}`, (layout === 'split' || half) && `side-${side}`, card && `card-${cardSide}`, half && `p-${panel}`, { 'h-screen': height === 'screen', 'ov-light': light, 'on-colour': layout === 'banner' || (photo && !light) }]" :style="photo ? overlayVars : undefined">
-        <img v-if="(photo || card) && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
+        <template v-if="slideUrls.length > 1">
+            <img v-for="(u, i) in slideUrls" :key="u" :src="u" :alt="i === 0 ? imageAlt || '' : ''" class="bg slide" :class="{ on: slide === i }" :fetchpriority="i === 0 ? 'high' : 'low'" :loading="i === 0 ? 'eager' : 'lazy'">
+        </template>
+        <img v-else-if="(photo || card) && imageUrl" :src="imageUrl" :alt="imageAlt || ''" class="bg" fetchpriority="high">
         <div v-if="half" class="half-pic">
             <img v-if="imageUrl" :src="imageUrl" :alt="imageAlt || ''" fetchpriority="high">
             <span v-else class="frame-empty" aria-hidden="true">{{ preview ? 'Picture' : '' }}</span>
@@ -45,7 +62,7 @@ const preview = inject<boolean>('blockPreview', false)
             <div class="words" :class="card && ['panel', `p-${panel}`]">
                 <span v-if="sticker && layout === 'centred'" class="blk-sticker blk-tint-3 top-sticker">{{ sticker }}</span>
                 <p v-if="eyebrow" class="blk-eyebrow"><EyebrowText :text="eyebrow" /></p>
-                <h1><MarkText :text="heading" /></h1>
+                <h1 v-if="heading"><MarkText :text="heading" /></h1>
                 <RichText :text="text" :full="false" class="blk-muted lead" />
                 <div v-if="buttonLabel || button2Label || button3Label" class="blk-btns">
                     <a v-if="buttonLabel" class="blk-btn" :href="buttonUrl || '#'">{{ buttonLabel }}</a>
@@ -262,4 +279,6 @@ h1 { color: var(--site-heading); font-family: var(--site-heading-font); font-siz
 }
 /* Phones: a little more room between the words and the buttons */
 @container site (max-width: 600px) { .words > .blk-btns { margin-top: 12px; } }
+.l-photo .bg.slide { opacity: 0; transition: opacity 1.2s ease; }
+.l-photo .bg.slide.on { opacity: 1; }
 </style>
