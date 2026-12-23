@@ -274,7 +274,7 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
             text(homeWords[1]!),
             b('stats', { eyebrow: '', heading: '', align: 'centre', size: 'large', items: kids(stats).map((s: Blok) => ({ value: s.title, label: s.label })), sectionBg: 'dark', sectionSpace: 'compact' }),
             b('carousel', {
-                eyebrow: '', heading: '', intro: '', frame: 'photo', size: 'small', buttonLabel: '', buttonUrl: '',
+                eyebrow: '', heading: '', intro: '', frame: 'photo', size: '6', buttonLabel: '', buttonUrl: '',
                 items: kids(gallery).map((g: Blok) => ({ imageUrl: fromOld(g.image.filename).url, imageAlt: fromOld(g.image.filename).alt, title: '', text: '', url: '' })),
                 sectionBg: 'soft'
             })
