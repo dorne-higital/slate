@@ -63,7 +63,8 @@ export default defineEventHandler(async (event) => {
     // Menu blocks need the site's food and drink menus
     const foodMenus = all.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
     // Portfolio blocks need the starred and categorised pictures
-    const portfolio = all.some(b => b.type === 'portfolio') ? await portfolioLibrary(site.id) : []
+    // Portfolio blocks, and hero slideshows, need the starred and categorised pictures
+    const portfolio = all.some(b => b.type === 'portfolio' || (b.type === 'hero' && (b.props as { slides?: string })?.slides)) ? await portfolioLibrary(site.id) : []
 
     setResponseHeader(event, 'cache-control', 'public, max-age=30, stale-while-revalidate=300')
     return {

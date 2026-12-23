@@ -162,3 +162,29 @@ describe('block library', () => {
         expect(BLOCK_TYPES.filter(b => b.group === 'Headers')[0]!.type).toBe('hero')
     })
 })
+
+describe('Tabs, Documents and the longer FAQ', () => {
+    it('keeps each tab’s facts, label and picture, and drops unsafe links', () => {
+        const [b] = cleanBlocks([{ id: 't', type: 'tabs', props: { items: [{ label: 'Coffee ride', badge: 'Casual', facts: '11-14 | mph\n35 | miles', text: 'Every other Saturday.', imageUrl: '/media/a/b.jpg', buttonLabel: 'Ask', buttonUrl: 'javascript:alert(1)' }] } }])
+        const [t] = b!.props.items as Record<string, string>[]
+        expect(t).toMatchObject({ label: 'Coffee ride', badge: 'Casual', facts: '11-14 | mph\n35 | miles', imageUrl: '/media/a/b.jpg' })
+        expect(t!.buttonUrl ?? '').not.toContain('javascript')
+        expect(choice('tabs', 'tabStyle', undefined)).toBe('pills')
+    })
+
+    it('keeps document links and defaults to tiles', () => {
+        const [b] = cleanBlocks([{ id: 'd', type: 'downloads', props: { items: [{ title: 'Ride rules', url: '/media/s/r.pdf', note: '' }, { title: 'Bad', url: 'javascript:x' }] } }])
+        const items = b!.props.items as Record<string, string>[]
+        expect(items[0]).toMatchObject({ title: 'Ride rules', url: '/media/s/r.pdf' })
+        expect(items[1]!.url ?? '').not.toContain('javascript')
+        expect(choice('downloads', 'style', undefined)).toBe('tiles')
+    })
+
+    it('leaves FAQ blocks saved before search and topics as they were', () => {
+        expect(choice('faq', 'search', undefined)).toBe('no')
+        expect(choice('faq', 'topics', undefined)).toBe('no')
+        const [b] = cleanBlocks([{ id: 'f', type: 'faq', props: { search: 'yes', topics: 'yes', items: [{ question: 'Where do you meet?', answer: 'The Mulberry Tree.', topic: 'Rides' }] } }])
+        expect((b!.props.items as Record<string, string>[])[0]!.topic).toBe('Rides')
+        expect(b!.props.search).toBe('yes')
+    })
+})
