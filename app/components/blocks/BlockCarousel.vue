@@ -2,7 +2,11 @@
 // Pictures in a row that scrolls sideways: swipe on phones, arrows and dots on computers.
 const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, size?: string, buttonLabel?: string, buttonUrl?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
 const frame = computed(() => choice('carousel', 'frame', props.frame))
-const small = computed(() => choice('carousel', 'size', props.size) === 'small')
+// A set number in a row (2 to 6) shows square photos; 'small' was the first version of this, kept working as 6
+const perRow = computed(() => {
+    const n = Number(choice('carousel', 'size', props.size === 'small' ? '6' : props.size))
+    return Number.isFinite(n) ? n : 0
+})
 // No heading, words or button: the arrows sit under the pictures, level with the dots
 const bare = computed(() => !props.eyebrow && !props.heading && !props.intro && !props.buttonLabel)
 const list = computed(() => props.items ?? [])
@@ -49,7 +53,7 @@ function update() {
 </script>
 
 <template>
-    <section class="blk carousel" :class="[`f-${frame}`, { small, bare }]">
+    <section class="blk carousel" :class="[`f-${frame}`, { rows: perRow, bare }]" :style="perRow ? { '--per-row': perRow } : undefined">
         <div class="blk-inner">
             <div class="head">
                 <div class="blk-head">
@@ -122,11 +126,15 @@ figcaption { display: flex; flex-direction: column; font-size: 15px; gap: 2px; l
 .dots span { background: var(--site-heading); border-radius: 3px; height: 6px; opacity: .3; transition: width .2s; width: 6px; }
 .dots span.on { opacity: 1; width: 24px; }
 @media (prefers-reduced-motion: reduce) { .dots span { transition: none; } }
-/* Small squares: several photos in view at once, each cropped to a square */
-.small .track { gap: 20px; }
-.small .slide { width: min(200px, 42cqi); }
-.small :deep(.screen) { aspect-ratio: 1; }
-.small :deep(.screen img) { object-fit: cover; }
+/* A set number in a row: the slides share the page width, phones show 2 at most, photos are squares */
+.rows .track { gap: 20px; }
+.rows .slide { --n: min(var(--per-row), 2); width: calc((100cqw - 2 * var(--edge) - (var(--n) - 1) * 20px) / var(--n)); }
+@container (min-width: 700px) { .rows .slide { --n: min(var(--per-row), 3); } }
+@container (min-width: 980px) { .rows .slide { --n: var(--per-row); } }
+.carousel.rows.f-photo .slide :deep(.screen), .carousel.rows.f-plain .slide :deep(.screen) { aspect-ratio: 1; }
+.carousel.rows.f-plain .slide :deep(.screen img) { object-fit: cover; }
+/* The strip cuts off anything below it, so a photo's shadow stays small enough to fit and doesn't leave a band */
+.carousel .slide :deep(.sf-photo .screen) { box-shadow: 0 8px 18px rgb(17 20 30 / 12%); }
 .bare .blk-inner { display: flex; flex-direction: column; }
 .bare .head { justify-content: flex-end; margin: -47px 0 0; order: 3; }
 .bare .dots { order: 2; }
