@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
 
     const [{ users } = { users: 0 }] = await db.select({ users: sql<number>`count(*)::int` }).from(schema.user)
     const { sitesDomain } = useRuntimeConfig().public
+    const personal = new Set(await personalSiteIds().catch(() => []))
 
     // Each site's plan, from whoever pays for it
     const payers = [...new Set(rows.map(r => r.billingUserId).filter(Boolean))] as string[]
@@ -50,6 +51,8 @@ export default defineEventHandler(async (event) => {
             return {
             ...r,
             mine: r.member || isGuides,
+            // Your own business's site, never handed over
+            personal: personal.has(r.id),
             billing,
             stage: siteStage({ deleted: !!r.deletedAt, guides: isGuides, offline: r.offline, billing: billing.status, domainLive: r.domainLive, domainPending: r.domainPending }),
             createdAt: r.createdAt.toISOString(),
