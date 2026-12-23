@@ -17,4 +17,6 @@ A clickable version: https://claude.ai/artifact/JQUHE4kb38FaWHKNVzr7aD (private 
 | GitHub | Code (`main` is live) | https://github.com/dorne-higital/slate | – |
 | Designs | Site and CMS redesign canvas | https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG | – |
 
-Scheduled jobs (Worker cron, `nuxt.config.ts`): 3am daily purge deleted sites; 9am daily trial reminders; 2am Mon and Thu database backup; every 10 minutes check pending domains.
+Scheduled jobs (Worker cron, `nuxt.config.ts`): 3am daily purge deleted sites; 9am daily trial reminders; 2am Mon and Thu database backup; every 10 minutes check pending domains (skips the database when none are waiting); 7 minutes past each hour save waiting page views (they queue in R2 `_state/viewq/` so visits don't wake the database).
+
+Keeping Neon asleep: client-site pages, page data and pictures, and slatecms.co.uk's signed-out public pages, are kept in Cloudflare's cache (`server/utils/edgeCacheRules.ts`, `server/entry/cloudflare.ts`) for up to an hour. Any change saved through the API, and every deploy, clears them. Signed-in people always get fresh pages. Responses carry `x-slate-cache: hit` or `miss`.

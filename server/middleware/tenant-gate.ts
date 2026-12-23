@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
     if (!host || isAppHost(host, useRuntimeConfig().public.appHost)) return
     if (!useRuntimeConfig().databaseUrl) return
     if (event.path.startsWith(useRuntimeConfig().app.buildAssetsDir)) return
+    // Visit counts wait in storage without looking the site up (server/utils/viewQueue.ts)
+    if (event.path === '/api/public/site-view') return
 
     const site = await resolveTenant(event)
     if (!site) return

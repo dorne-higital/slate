@@ -91,7 +91,7 @@ const liveUrl = computed(() => {
             <div class="vis-head">
                 <div>
                     <h2 id="vis-h">Visitors</h2>
-                    <span class="muted">{{ countingSince ? `Since ${countingSince}` : 'Last 30 days' }}</span>
+                    <span class="muted">{{ countingSince ? `Since ${countingSince}` : 'Last 30 days' }} · updated every hour</span>
                 </div>
                 <div class="vis-nums">
                     <span><b>{{ visitors.visits?.toLocaleString('en-GB') }}</b> visits</span>

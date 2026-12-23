@@ -69,7 +69,7 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
                 <div>
                     <h1>Marketing</h1>
                     <p class="muted">Visitors to slatecms.co.uk (counted by Slate, cookie-free), the waiting list and sign-ups, and where people came from. Your own visits aren’t counted.</p>
-                    <p v-if="data?.visitorsFrom === 'slate' && data.countingSince" class="muted small">Exact visitor counts since {{ formatDay(data.countingSince) }}. Page speed comes from Cloudflare.</p>
+                    <p v-if="data?.visitorsFrom === 'slate' && data.countingSince" class="muted small">Exact visitor counts since {{ formatDay(data.countingSince) }}, updated every hour. Page speed comes from Cloudflare.</p>
                     <p v-else-if="data?.visitorsFrom === 'cloudflare'" class="muted small">Visitor numbers are Cloudflare’s estimates (rounded on quiet days) until Slate’s own exact counts start.</p>
                 </div>
                 <div class="tools">

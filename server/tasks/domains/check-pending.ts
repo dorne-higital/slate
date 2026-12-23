@@ -24,6 +24,8 @@ export default defineTask({
         for (const o of waiting) {
             if (await setUpDefaultForwarding(o.id).catch(() => false)) forwarding++
         }
+        // A domain going live changes which address a site redirects to
+        if (live) await bumpSiteCache()
         if (rows.length || waiting.length) await markDomainsBusy()
         else await markDomainsIdle()
         return { result: { skipped: false, checked: rows.length, live, forwarding } }

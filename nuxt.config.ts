@@ -91,7 +91,7 @@ export default defineNuxtConfig({
     // Daily clean-up (server/tasks): runs from the Worker's cron trigger in wrangler.jsonc
     nitro: {
         experimental: { tasks: true },
-        scheduledTasks: { '0 3 * * *': ['purge:deleted-sites'], '0 9 * * *': ['billing:trial-reminders'], '0 2 * * 1,4': ['backup:database'], '*/10 * * * *': ['domains:check-pending'] },
+        scheduledTasks: { '0 3 * * *': ['purge:deleted-sites'], '0 9 * * *': ['billing:trial-reminders'], '0 2 * * 1,4': ['backup:database'], '*/10 * * * *': ['domains:check-pending'], '7 * * * *': ['stats:flush-views'] },
         // Media library files, backups and small notes kept between runs (state: whether any domain is still waiting,
         // see server/utils/domainCheck.ts): a local folder in development, R2 in production (below)
         devStorage: { media: { driver: 'fs', base: './.data/media' }, backups: { driver: 'fs', base: './.data/backups' }, state: { driver: 'fs', base: './.data/state' } }
