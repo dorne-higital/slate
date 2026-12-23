@@ -9,13 +9,15 @@
  * Each provider's steps were checked against its own help pages on the date in CHECKED. Steps use {root} (the bare
  * domain) and {target} (Slate's CNAME target); `records` says which of the site's records to show in that step.
  */
-export type DnsProviderKey = 'godaddy' | '123reg' | 'ionos' | 'namecheap' | 'hostinger' | 'squarespace' | 'cloudflare' | 'other'
+export type DnsProviderKey = 'godaddy' | '123reg' | 'ionos' | 'namecheap' | 'hostinger' | 'squarespace' | 'cloudflare' | 'netlify' | 'other'
 export interface DnsStep { text: string, records?: 'cname' | 'txt' }
 export interface DnsProvider {
     key: DnsProviderKey
     name: string
     /** Parts of nameserver hostnames that mean this provider runs the domain's DNS */
     nameservers: string[]
+    /** For providers on shared nameservers (Netlify uses NS1's): a part of the zone's SOA record that names them */
+    soa?: string
     steps: DnsStep[]
     /** Extra things to know at this provider, shown under the steps */
     notes: string[]
@@ -25,12 +27,17 @@ export interface DnsProvider {
     keepRoot?: boolean
 }
 
-export const DNS_GUIDES_CHECKED = '17 December 2026'
+export const DNS_GUIDES_CHECKED = '23 December 2026'
 
-/** Which provider runs a domain's DNS, from its nameservers (null when it's none we have a guide for) */
-export function providerFromNameservers(nameservers: string[]): DnsProviderKey | null {
+/** Which provider runs a domain's DNS, from its nameservers and SOA record (null when it's none we have a guide for) */
+export function providerFromNameservers(nameservers: string[], soa = ''): DnsProviderKey | null {
     const ns = nameservers.map(n => n.toLowerCase().replace(/\.$/, ''))
+    const soaLower = soa.toLowerCase()
     for (const p of DNS_PROVIDERS) {
+        if (p.soa) {
+            if (soaLower.includes(p.soa)) return p.key
+            continue
+        }
         if (p.nameservers.some(part => ns.some(n => n === part || n.endsWith(`.${part}`)))) return p.key
     }
     return null
@@ -148,6 +155,23 @@ export const DNS_PROVIDERS: DnsProvider[] = [
         ],
         notes: [keepEmail, 'The www record must stay DNS only (grey cloud), or Slate can’t set up its secure certificate.'],
         sources: ['https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-subdomain/', 'https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-root-to-www/']
+    },
+    {
+        key: 'netlify',
+        name: 'Netlify DNS',
+        nameservers: [],
+        soa: 'netlify',
+        steps: [
+            { text: 'Netlify can only point {root} itself at a Netlify site, and only keeps a domain’s records while a Netlify site uses it, so the DNS moves back to where you bought the domain. Sign in to Netlify, open Domains in the top menu, select {root} and take a screenshot of every record under DNS records.' },
+            { text: 'Sign in to the company you bought {root} from (the one that sends the renewal emails) and open its DNS settings. Add every record from your screenshot except the NETLIFY and NS ones, typed exactly as they are. Then add the CNAME record below: name www, target {target}.', records: 'cname' },
+            { text: 'Add the TXT records below the same way.', records: 'txt' },
+            { text: 'Still there, set {root}’s nameservers back to that company’s own (often called default nameservers). Then forward {root} to https://www.{root} as a permanent (301) redirect. If you bought it from Hostinger, which can’t forward a domain to its own www, change the nameservers, then choose Hostinger in the list at the top of this guide for the rest.' }
+        ],
+        notes: [
+            'Copy the email records across before changing the nameservers, so email keeps working: MX records, and any TXT or CNAME records that mention spf, dkim, domainkey or dmarc.',
+            'Leave the old Netlify site as it is until Slate shows the domain as live. You can delete it afterwards.'
+        ],
+        sources: ['https://docs.netlify.com/manage/domains/configure-domains/dns-records/', 'https://docs.netlify.com/manage/domains/manage-domains/manage-dns-records/']
     },
     {
         key: 'other',

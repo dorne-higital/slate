@@ -12,6 +12,10 @@ describe('domain guides', () => {
         expect(providerFromNameservers(['ada.ns.cloudflare.com', 'bob.ns.cloudflare.com'])).toBe('cloudflare')
         expect(providerFromNameservers(['ns1.livedns.co.uk'])).toBeNull()
         expect(providerFromNameservers([])).toBeNull()
+        // Netlify shares NS1's nameservers, so only its SOA record tells it apart
+        expect(providerFromNameservers(['dns1.p04.nsone.net'], 'dns1.p01.nsone.net. domains+netlify.netlify.com. 1751381547 43200 7200 1209600 3600')).toBe('netlify')
+        expect(providerFromNameservers(['dns1.p04.nsone.net'], 'dns1.p04.nsone.net. hostmaster.nsone.net. 1 43200 7200 1209600 3600')).toBeNull()
+        expect(providerFromNameservers(['ns1.dns-parking.com'], '')).toBe('hostinger')
         // A lookalike isn't a match
         expect(providerFromNameservers(['ns1.notdomaincontrol.com'])).toBeNull()
     })
@@ -33,6 +37,13 @@ describe('domain guides', () => {
             if (p.key !== 'other') expect(p.sources.length, p.key).toBeGreaterThan(0)
             for (const s of [...p.steps.map(x => x.text), ...p.notes]) expect(s, p.key).not.toMatch(/!/)
         }
+    })
+    it('moves Netlify DNS back to the registrar with the email records, before the nameservers change', () => {
+        const n = findDnsProvider('netlify')
+        const all = [...n.steps.map(s => s.text), ...n.notes].join(' ')
+        expect(all).toMatch(/MX/)
+        expect(all).toMatch(/nameservers/)
+        expect(n.notes.join(' ')).toMatch(/before changing the nameservers/)
     })
     it('points a Hostinger bare domain at Slate (its redirects refuse www of the same domain) and keeps both connected', () => {
         const h = findDnsProvider('hostinger')
