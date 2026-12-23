@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // Pictures in a row that scrolls sideways: swipe on phones, arrows and dots on computers.
-const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, buttonLabel?: string, buttonUrl?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
+const props = defineProps<{ eyebrow?: string, heading?: string, intro?: string, frame?: string, size?: string, buttonLabel?: string, buttonUrl?: string, items?: { imageUrl?: string, imageAlt?: string, title?: string, text?: string, url?: string }[] }>()
 const frame = computed(() => choice('carousel', 'frame', props.frame))
+const small = computed(() => choice('carousel', 'size', props.size) === 'small')
+// No heading, words or button: the arrows sit under the pictures, level with the dots
+const bare = computed(() => !props.eyebrow && !props.heading && !props.intro && !props.buttonLabel)
 const list = computed(() => props.items ?? [])
 // Links don't go anywhere in the editor preview, so a click there still selects the block
 const preview = inject<boolean>('blockPreview', false)
@@ -46,7 +49,7 @@ function update() {
 </script>
 
 <template>
-    <section class="blk carousel" :class="`f-${frame}`">
+    <section class="blk carousel" :class="[`f-${frame}`, { small, bare }]">
         <div class="blk-inner">
             <div class="head">
                 <div class="blk-head">
@@ -119,4 +122,12 @@ figcaption { display: flex; flex-direction: column; font-size: 15px; gap: 2px; l
 .dots span { background: var(--site-heading); border-radius: 3px; height: 6px; opacity: .3; transition: width .2s; width: 6px; }
 .dots span.on { opacity: 1; width: 24px; }
 @media (prefers-reduced-motion: reduce) { .dots span { transition: none; } }
+/* Small squares: several photos in view at once, each cropped to a square */
+.small .track { gap: 20px; }
+.small .slide { width: min(200px, 42cqi); }
+.small :deep(.screen) { aspect-ratio: 1; }
+.small :deep(.screen img) { object-fit: cover; }
+.bare .blk-inner { display: flex; flex-direction: column; }
+.bare .head { justify-content: flex-end; margin: -47px 0 0; order: 3; }
+.bare .dots { order: 2; }
 </style>

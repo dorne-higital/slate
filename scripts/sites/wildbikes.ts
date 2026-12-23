@@ -273,9 +273,9 @@ const pages: { title: string, path: string, seo: string, blocks: unknown[] }[] =
             }),
             text(homeWords[1]!),
             b('stats', { eyebrow: '', heading: '', align: 'centre', size: 'large', items: kids(stats).map((s: Blok) => ({ value: s.title, label: s.label })), sectionBg: 'dark', sectionSpace: 'compact' }),
-            b('gallery', {
-                eyebrow: '', heading: '', columns: '4', shape: 'square', captions: 'normal',
-                items: kids(gallery).map((g: Blok) => ({ url: fromOld(g.image.filename).url, alt: fromOld(g.image.filename).alt, caption: '' })),
+            b('carousel', {
+                eyebrow: '', heading: '', intro: '', frame: 'photo', size: 'small', buttonLabel: '', buttonUrl: '',
+                items: kids(gallery).map((g: Blok) => ({ imageUrl: fromOld(g.image.filename).url, imageAlt: fromOld(g.image.filename).alt, title: '', text: '', url: '' })),
                 sectionBg: 'soft'
             })
         ]
