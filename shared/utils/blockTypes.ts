@@ -537,7 +537,8 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'Options people switch between, like ride groups or classes: a picture, key facts and words for each',
         fields: [eyebrow, heading, intro,
             { key: 'tabStyle', label: 'Tabs look like', kind: 'select', options: opts(['pills', 'Pills in a bar'], ['lines', 'Words with a line under the chosen one']) },
-            { key: 'imageSide', label: 'Picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) }],
+            { key: 'imageSide', label: 'Picture on the', kind: 'select', options: opts(['left', 'Left'], ['right', 'Right']) },
+            { key: 'longText', label: 'Long words', kind: 'select', options: opts(['full', 'Show them all'], ['more', 'Show the start, with Read more for the rest']), help: 'Read more opens the whole text in a pop-up, so long tabs stay tidy and the same height.' }],
         items: { label: 'Tab', max: 10, fields: [
             { key: 'label', label: 'Tab name', kind: 'text', max: 40 },
             { key: 'title', label: 'Heading', kind: 'text', help: 'Optional. The tab name is used if empty.', max: 100 },
