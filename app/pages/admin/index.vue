@@ -19,6 +19,8 @@ interface AdminSite {
     isGuides?: boolean
     // Your own sites (you're a member), as opposed to clients' sites
     mine: boolean
+    // Marked as your own business's site: no Hand over
+    personal?: boolean
     stage: SiteStage
     billing: { status: BillingStatus, plan: string | null }
 }
@@ -124,6 +126,20 @@ const hand = reactive({ name: '', email: '', goLive: true, busy: false, error: '
 function startHandOver(s: AdminSite) {
     handing.value = s
     Object.assign(hand, { name: '', email: '', goLive: true, busy: false, error: '', done: null })
+}
+async function markPersonal() {
+    if (!handing.value) return
+    hand.busy = true
+    hand.error = ''
+    try {
+        await $fetch(`/api/admin/sites/${handing.value.id}/personal`, { method: 'POST', body: { personal: true } })
+        await refresh()
+        closeDialogs()
+    } catch (e: any) {
+        hand.error = e?.data?.statusMessage ?? 'That didn’t work. Please try again.'
+    } finally {
+        hand.busy = false
+    }
 }
 async function handOver() {
     if (!handing.value) return
@@ -273,7 +289,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                                         <button class="btn btn-ghost btn-sm del-btn" type="button" :aria-label="`Delete ${s.name} for good`" @click="startPurge(s)">Delete for good</button>
                                     </template>
                                     <template v-else>
-                                        <button v-if="s.mine && !s.isGuides && s.billing.status === 'comped'" class="btn btn-ghost btn-sm" type="button" :aria-label="`Hand ${s.name} over to its business`" @click="startHandOver(s)">Hand over</button>
+                                        <button v-if="s.mine && !s.isGuides && !s.personal && s.billing.status === 'comped'" class="btn btn-ghost btn-sm" type="button" :aria-label="`Hand ${s.name} over to its business`" @click="startHandOver(s)">Hand over</button>
                                         <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`" :aria-label="`Billing for ${s.name}`">Billing</NuxtLink>
                                         <button v-if="!s.isGuides" class="btn btn-ghost btn-sm icon-btn del-btn" type="button" :aria-label="`Delete ${s.name}`" title="Delete" @click="startDelete(s)">
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
@@ -391,6 +407,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                             <button class="btn btn-ghost" type="button" @click="closeDialogs">Cancel</button>
                             <button class="btn btn-dark" type="submit" :disabled="hand.busy">{{ hand.busy ? 'Handing over…' : 'Hand over' }}</button>
                         </div>
+                        <p class="own-note muted small">Is this your own site? <button class="linkish" type="button" :disabled="hand.busy" @click="markPersonal">Keep it as mine and stop offering Hand over</button></p>
                     </template>
                     <template v-else>
                         <h2 id="ho-h">{{ handing.name }} is theirs</h2>
@@ -562,4 +579,6 @@ h2 { font-size: 17px; margin: 0; }
 .link-box .btn { align-self: flex-start; }
 .link-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .link-row .inp { flex: 1 1 280px; font-size: 13px; min-width: 0; }
+.own-note { margin: 14px 0 0; }
+.own-note .linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 </style>
