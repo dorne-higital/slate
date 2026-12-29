@@ -63,6 +63,38 @@ async function saveBusiness() {
 const businessPreview = computed(() => hoursLines(Object.fromEntries(DAY_KEYS.flatMap(d => days[d].state === 'none' ? [] : [[d, days[d].state === 'closed' ? { closed: true } : { open: days[d].open, close: days[d].close }]])) as BusinessDetails['hours']))
 
 // ── Sections in the menu ──
+// What's in each one, so hiding it is never a guess
+const { data: sectionStats } = await useAsyncData(`sections-${siteId}`, () => fetcher<{ counts: Record<string, number>, replies: number, pagesUsing: Record<string, number> }>(`/api/sites/${siteId}/sections`).catch(() => null))
+const SECTION_ICONS: Record<string, string> = {
+    blog: 'M3 4h12M3 9h12M3 14h7',
+    projects: 'M2 4h6v5H2zM10 4h6v5h-6zM2 11h6v4H2zM10 11h6v4h-6z',
+    events: 'M2 4h14v11H2zM2 8h14M6 2v4M12 2v4',
+    forms: 'M2 4h14v10H2zM2 4l7 6 7-6',
+    food: 'M5 2v5a2 2 0 0 0 4 0V2M7 2v14M13 2c-1.5 1-2 3-2 5s1 3 2 3v6'
+}
+const NOUNS: Record<string, [string, string]> = { blog: ['post', 'posts'], projects: ['project', 'projects'], events: ['event', 'events'], forms: ['form', 'forms'], food: ['menu', 'menus'] }
+const plural = (n: number, [one, many]: [string, string]) => `${n} ${n === 1 ? one : many}`
+/** "3 events · used on 2 pages", "Nothing in it yet" */
+function sectionHolds(key: string) {
+    const st = sectionStats.value
+    if (!st) return ''
+    const n = st.counts[key] ?? 0
+    const pages = st.pagesUsing[key] ?? 0
+    const parts = [n ? plural(n, NOUNS[key]!) : '']
+    if (key === 'forms' && st.replies) parts.push(plural(st.replies, ['reply', 'replies']))
+    if (pages) parts.push(`its blocks are on ${plural(pages, ['page', 'pages'])}`)
+    return parts.filter(Boolean).join(' · ') || 'Nothing in it yet'
+}
+/** What stays on the live site while a section is hidden */
+function hiddenNote(key: string) {
+    const st = sectionStats.value
+    const n = st?.counts[key] ?? 0
+    const pages = st?.pagesUsing[key] ?? 0
+    if (!n && !pages) return 'Hidden from your menu and the block library.'
+    const kept = n ? `Your ${plural(n, NOUNS[key]!)} ${n === 1 ? 'is' : 'are'} kept${key === 'projects' || key === 'events' || key === 'blog' ? ', and their pages stay live' : ''}` : 'Nothing is deleted'
+    return `Hidden from your menu and the block library. ${kept}${pages ? `. The ${plural(pages, ['page', 'pages'])} using its blocks still show them` : ''}.`
+}
+const blockNames = (blocks: string[]) => blocks.map(t => findBlockType(t)?.name ?? t).join(', ')
 const hiddenSections = ref<string[]>([...((site.value?.hiddenSections as string[] | undefined) ?? [])])
 const sectionsState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 async function toggleSection(key: string) {
@@ -232,18 +264,33 @@ async function deleteSite() {
         <section class="set" aria-labelledby="sec-h">
             <div class="set-info">
                 <h2 id="sec-h">Sections in your menu</h2>
-                <p>Show only the parts of Slate your business uses. Hiding one keeps everything in it, and its blocks come back when you show it again.</p>
+                <p>Turn on the parts of Slate your business uses, and turn off the ones it doesn’t, so your menu and block library only show what you need.</p>
+                <p>Turning one off never deletes anything. Turn it back on and everything is where you left it.</p>
             </div>
-            <div class="panel set-body">
+            <div class="set-body secs">
                 <p v-if="sectionsState === 'error'" class="error-box" role="alert">Couldn’t save. Please try again.</p>
-                <ul class="sections">
-                    <li v-for="s in OPTIONAL_SECTIONS" :key="s.key">
-                        <label class="sec-row">
-                            <input type="checkbox" :checked="!hiddenSections.includes(s.key)" :disabled="!isAdmin || sectionsState === 'saving'" @change="toggleSection(s.key)">
-                            <span><b>{{ s.label }}</b><span class="muted">{{ s.desc }}</span></span>
+                <p v-if="!isAdmin" class="muted">Only owners and admins can change these.</p>
+                <article v-for="s in OPTIONAL_SECTIONS" :key="s.key" class="panel sec-card" :class="{ off: hiddenSections.includes(s.key) }">
+                    <div class="sec-top">
+                        <span class="sec-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 18 18"><path :d="SECTION_ICONS[s.key]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                        <span class="sec-name">
+                            <b :id="`sec-${s.key}`">{{ s.label }}</b>
+                            <span class="muted small">{{ sectionHolds(s.key) }}</span>
+                        </span>
+                        <label class="switch">
+                            <input
+                                type="checkbox" role="switch" :checked="!hiddenSections.includes(s.key)" :aria-labelledby="`sec-${s.key}`"
+                                :disabled="!isAdmin || sectionsState === 'saving'" @change="toggleSection(s.key)"
+                            >
+                            <span class="track" aria-hidden="true"><i /></span>
+                            <span class="sw-text" aria-hidden="true">{{ hiddenSections.includes(s.key) ? 'Off' : 'On' }}</span>
                         </label>
-                    </li>
-                </ul>
+                    </div>
+                    <p class="sec-about">{{ s.about }}</p>
+                    <p class="muted small"><b>Good for</b> {{ s.goodFor }}.</p>
+                    <p class="muted small"><b>Blocks</b> {{ blockNames(s.blocks) }}</p>
+                    <p v-if="hiddenSections.includes(s.key)" class="sec-note" role="status">{{ hiddenNote(s.key) }}</p>
+                </article>
                 <span v-if="sectionsState === 'saved'" class="muted" role="status">Saved. Your menu has been updated.</span>
             </div>
         </section>
@@ -344,12 +391,30 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: verti
 .day-name { font-size: 14px; font-weight: 500; width: 96px; }
 .day-state { height: 38px; width: 130px; }
 .day-time { height: 38px; width: 120px; }
-.sections { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.sec-row { align-items: center; border-radius: var(--radius); cursor: pointer; display: flex; gap: 12px; min-height: 48px; padding: 6px 4px; }
-.sec-row input { flex: none; height: 20px; width: 20px; }
-.sec-row > span { display: flex; flex-direction: column; }
-.sec-row b { font-size: 15px; }
-.sec-row .muted { font-size: 14px; }
+.secs { display: flex; flex-direction: column; gap: 12px; }
+.sec-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
+.sec-card p { margin: 0; }
+.sec-card.off { background: var(--mist); }
+.sec-card.off .sec-about, .sec-card.off .sec-name b { color: var(--muted); }
+.sec-top { align-items: center; display: flex; gap: 12px; }
+.sec-icon { align-items: center; background: var(--mist); border-radius: var(--radius); color: var(--quarry); display: inline-flex; flex: none; height: 38px; justify-content: center; width: 38px; }
+.sec-card.off .sec-icon { background: var(--white); }
+.sec-name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.sec-name b { font-size: 16px; }
+.sec-about { font-size: 15px; line-height: 1.55; }
+.small { font-size: 13px; }
+.sec-note { background: var(--white); border-radius: var(--radius); font-size: 14px; padding: 8px 12px; }
+.switch { align-items: center; cursor: pointer; display: inline-flex; flex: none; gap: 8px; min-height: 44px; position: relative; }
+.switch input { height: 100%; inset: 0; margin: 0; opacity: 0; position: absolute; width: 100%; cursor: pointer; }
+.switch .track { background: #c9d1cc; border-radius: 999px; display: inline-block; height: 24px; position: relative; transition: background .15s; width: 42px; }
+.switch .track i { background: var(--white); border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 20%); height: 18px; left: 3px; position: absolute; top: 3px; transition: transform .15s; width: 18px; }
+.switch input:checked + .track { background: var(--ok, #1f7a4d); }
+.switch input:checked + .track i { transform: translateX(18px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--text); outline-offset: 2px; }
+.switch input:disabled { cursor: default; }
+.switch input:disabled + .track { opacity: .5; }
+.sw-text { font-size: 14px; font-weight: 600; min-width: 24px; }
+@media (prefers-reduced-motion: reduce) { .switch .track, .switch .track i { transition: none; } }
 .page { display: flex; flex-direction: column; gap: 0; max-width: 1080px; }
 .head { padding-bottom: 28px; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
