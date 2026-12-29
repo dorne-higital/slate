@@ -90,7 +90,25 @@ onMounted(() => {
     startedAt.value = Date.now()
     const d = new Date()
     minDate.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    void prefillCustomer()
 })
+
+// Customer accounts: a signed-in customer's name, email and phone go into the questions still empty. Only asked for
+// when the initials cookie says someone is signed in, so other visitors never wake the database
+const siteCustomers = inject<Ref<{ prefill: boolean } | null>>('siteCustomers', ref(null))
+async function prefillCustomer() {
+    if (preview || !siteCustomers.value?.prefill || !form.value || !/(?:^|;\s*)slate_customer_hi=/.test(document.cookie)) return
+    const me = await $fetch<{ customer: { name: string, email: string, phone: string } }>('/api/public/account/me').catch(() => null)
+    if (!me) return
+    const fields = form.value.fields
+    const nameField = fields.find(f => f.kind === 'text' && /name/i.test(f.label))
+    const fill = (id: string | undefined, v: string) => {
+        if (id && v && !String(answers[id] ?? '').trim()) answers[id] = v
+    }
+    fill(nameField?.id, me.customer.name)
+    fill(fields.find(f => f.kind === 'email')?.id, me.customer.email)
+    fill(fields.find(f => f.kind === 'phone')?.id, me.customer.phone)
+}
 // A date question's answer is "start" or "start/end" (shared/utils/forms.ts readDateAnswer)
 const datePart = (id: string, i: 0 | 1) => String(answers[id] ?? '').split('/')[i] ?? ''
 function setDatePart(id: string, i: 0 | 1, e: Event) {

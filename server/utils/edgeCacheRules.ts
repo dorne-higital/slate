@@ -24,6 +24,8 @@ export function edgeCacheKind(req: { method: string, url: URL, cookie: string, a
     }
     if (/^\/media\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|gif|webp|avif|pdf)$/.test(path)) return 'media'
     if (signedIn) return null
+    // Customer accounts: their pages and the page data behind them are always fresh
+    if (/^\/account(\/|$)/.test(path) || (path === '/api/public/page' && /^\/account(\/|$)/.test(req.url.searchParams.get('path') ?? ''))) return null
     if (path.startsWith('/api/')) return /^\/api\/public\/(page|blog(\/[\w-]+)?)$/.test(path) ? 'page' : null
     if (path.startsWith('/_nuxt/') || path.startsWith('/_app/') || path.startsWith('/__')) return null
     return 'page'

@@ -3,7 +3,14 @@
 // Style comes from the theme: standard (name left, links right), centred, or mega (wide dropdown panels).
 // Resolved here, not in the template: there it renders a dead <nuxtlink> tag
 const nuxtLink = resolveComponent('NuxtLink')
-const props = defineProps<{ name: string, items: MenuItem[], preview?: boolean, compact?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null }>()
+const props = defineProps<{ name: string, items: MenuItem[], preview?: boolean, compact?: boolean, theme?: SiteTheme | null, socials?: SiteSocials | null, account?: { signIn: 'link' | 'button' | 'none' } | null }>()
+// Customer accounts: Sign in, or the signed-in customer's initials. Read in the browser only, since pages are cached for everyone
+const account = computed(() => props.account && props.account.signIn !== 'none' ? props.account : null)
+const initials = ref('')
+onMounted(() => {
+    const m = /(?:^|;\s*)slate_customer_hi=([^;]+)/.exec(document.cookie)
+    initials.value = m ? decodeURIComponent(m[1]!).slice(0, 2) : ''
+})
 const tree = computed(() => menuTree(props.items))
 // Buttons (like "Say hello") come after the links: at the end of the row on a computer, at the bottom of the phone menu
 const links = computed(() => tree.value.filter(i => !i.button))
@@ -145,7 +152,12 @@ onBeforeUnmount(() => {
                     </template>
                     <MegaFeature v-if="featureOf(subItem)" :feature="featureOf(subItem)!" :preview="preview" class="sh-level2-feature" @go="open = false" />
                 </div>
-                <div v-if="buttons.length || t.headerSocials" class="sh-end">
+                <div v-if="buttons.length || t.headerSocials || account" class="sh-end">
+                    <div v-if="account" class="sh-item">
+                        <span v-if="preview" class="sh-link" :class="{ btn: account.signIn === 'button' }">Sign in</span>
+                        <NuxtLink v-else-if="initials" to="/account" class="sh-me" aria-label="Your account" @click="open = false">{{ initials }}</NuxtLink>
+                        <NuxtLink v-else to="/account" class="sh-link" :class="{ btn: account.signIn === 'button' }" @click="open = false">Sign in</NuxtLink>
+                    </div>
                     <div v-for="item in buttons" :key="item.id" class="sh-item">
                         <span v-if="preview" class="sh-link btn">{{ item.label }}</span>
                         <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link btn" @click="open = false">{{ item.label }}</NuxtLink>
@@ -189,6 +201,8 @@ onBeforeUnmount(() => {
 .sh-link.btn { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .sh-link.btn:hover { background: var(--btn-hover-bg, var(--site-primary)); box-shadow: var(--btn-hover-shadow, 0 0 #0000); color: var(--btn-hover-text, var(--site-primary-text)); transform: var(--btn-hover-move, none); }
 .sh-link:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+.sh-me { align-items: center; background: var(--site-primary); border-radius: 50%; color: var(--site-primary-text); display: inline-flex; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; letter-spacing: .02em; text-decoration: none; width: 36px; }
+.sh-me:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
 /* Layout › Button outline (Theme) reaches the header button too; nothing shows without it */
 .sh-link.btn { box-shadow: var(--btn-ring, 0 0 #0000); }
 .sh-link.btn:hover { box-shadow: var(--btn-ring, 0 0 #0000), var(--btn-hover-shadow, 0 0 #0000); }

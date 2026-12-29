@@ -25,6 +25,14 @@ describe('what Cloudflare may keep', () => {
         expect(kind('http://bramble.localhost:3001/')).toBeNull()
     })
 
+    it('never keeps customer account pages or calls', () => {
+        expect(kind('https://bramble.slatecms.co.uk/account')).toBeNull()
+        expect(kind('https://bramble.slatecms.co.uk/account/sign-in?t=abc')).toBeNull()
+        expect(kind('https://bramble.slatecms.co.uk/api/public/account/me')).toBeNull()
+        expect(kind('https://bramble.slatecms.co.uk/api/public/page?path=/account')).toBeNull()
+        expect(kind('https://bramble.slatecms.co.uk/accounts-team')).toBe('page')
+    })
+
     it('keeps only the signed-out public pages on Slate’s own address', () => {
         for (const p of ['/', '/guides', '/guides/website-rules', '/help', '/help/add-a-page', '/privacy', '/terms', '/api/marketing/showcase', '/api/marketing/guides', '/api/help/add-a-page']) {
             expect(kind(`https://slatecms.co.uk${p}`), p).toBe('page')

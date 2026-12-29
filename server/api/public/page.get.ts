@@ -23,6 +23,15 @@ export default defineEventHandler(async (event) => {
         // Sent as a "not found" carrying where to go, so the page data keeps one shape
         if (redirect) throw createError({ statusCode: 404, statusMessage: 'Moved', data: { redirect } })
     }
+    // …customer accounts' own pages (app/pages/_site/account), when the site has them: just the header and footer…
+    if (!found && !offlinePage && /^\/account(\/|$)/.test(path) && shell.site.customers) {
+        setResponseHeader(event, 'cache-control', 'private, no-store')
+        return {
+            ...shell, notFound: false, offline: false, posts: [], projects: [], events: [] as EventCard[], foodMenus: [], portfolio: [], forms: {} as Record<string, FormDefinition>,
+            page: { title: 'Your account', path, seoTitle: null, seoDescription: null, shareImage: null, noIndex: true, kind: 'page' as const, project: null, event: null as EventPageInfo | null, blocks: [] as Block[] },
+            closing: [] as Block[]
+        }
+    }
     // …the privacy policy Slate writes, when the site has no page of its own at /privacy…
     if (!found && path === PRIVACY_PATH && !offlinePage && autoPrivacy(site)) {
         const blocks = await privacyPolicyBlocks(site)
