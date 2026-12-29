@@ -46,7 +46,7 @@ const per = (interval: BillingInterval | null | undefined) => interval === 'year
 const running = computed(() => (b.value?.status === 'active' || b.value?.status === 'past_due') && (!!agreed.value || !!b.value?.interval))
 const free = computed(() => !!agreed.value?.free)
 const priceText = computed(() => free.value ? 'Free' : agreed.value ? `${formatPence(agreed.value.amount)} ${per(agreed.value.interval)}` : data.value?.nextPayment?.amount ? `${formatPence(data.value.nextPayment.amount)} ${per(b.value?.interval)}` : '')
-const howText = computed(() => free.value ? 'Nothing to pay' : agreed.value?.collection === 'invoice' ? `By invoice, to pay within ${agreed.value.daysUntilDue ?? 14} days by card or bank transfer` : 'By card, taken automatically')
+const howText = computed(() => free.value ? 'Price agreed with us and paid separately' : agreed.value?.collection === 'invoice' ? `By invoice, to pay within ${agreed.value.daysUntilDue ?? 14} days by card or bank transfer` : 'By card, taken automatically')
 const byCard = computed(() => !free.value && agreed.value?.collection !== 'invoice')
 
 const isPreview = () => {
