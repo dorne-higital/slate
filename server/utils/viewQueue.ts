@@ -1,4 +1,4 @@
-// Page views wait in storage (R2 in production) and go into the database together once an hour (tasks/stats/flush-views),
+// Page views wait in storage (R2 in production) and go into the database together every 6 hours (tasks/stats/flush-views),
 // so a visit doesn't wake the database. Neon bills for every minute it's awake and sleeps after five quiet ones.
 import { eq, inArray } from 'drizzle-orm'
 
