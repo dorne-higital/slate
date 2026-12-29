@@ -153,8 +153,8 @@ describe('Trusted by block', () => {
 })
 
 describe('block library', () => {
-    it('puts every block in one of the six sections, each section in a sensible order', () => {
-        expect(BLOCK_GROUPS).toEqual(['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Reviews and people', 'Get in touch'])
+    it('puts every block in one of the seven sections, each section in a sensible order', () => {
+        expect(BLOCK_GROUPS).toEqual(['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Events', 'Reviews and people', 'Get in touch'])
         for (const b of BLOCK_TYPES) expect(BLOCK_GROUPS, b.type).toContain(b.group)
         for (const g of BLOCK_GROUPS) expect(BLOCK_TYPES.filter(b => b.group === g).length, g).toBeGreaterThan(2)
         const reviews = BLOCK_TYPES.filter(b => b.group === 'Reviews and people').map(b => b.type)

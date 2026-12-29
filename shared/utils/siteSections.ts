@@ -1,11 +1,14 @@
 // Parts of the CMS a site can tuck away (sites.hidden_sections), so a builder isn't shown Food & drink.
 // Hiding only tidies the sidebar and the block library: nothing is deleted, and the site owner can show them again in Settings.
 import { businessLayout } from './businessTypes'
+import { EVENT_BLOCKS } from './events'
 
-export type SectionKey = 'blog' | 'projects' | 'forms' | 'food'
+export type SectionKey = 'blog' | 'projects' | 'events' | 'forms' | 'food'
 
 /** Kinds of business that serve food and drink (keys from BUSINESS_TYPES) */
 const FOOD = ['cafe', 'restaurant-or-takeaway', 'pub-or-bar', 'bakery', 'butcher-or-deli']
+/** Kinds of business that run classes, sessions or events */
+const EVENTS = ['yoga-or-pilates', 'personal-trainer', 'pub-or-bar', 'wedding-or-events']
 /** Kinds of business that show off finished work */
 const WORK = ['wedding-or-events']
 
@@ -14,7 +17,8 @@ export function defaultHiddenSections(businessKey: string): SectionKey[] {
     const layout = businessLayout(businessKey)
     const food = layout === 'food' || FOOD.includes(businessKey)
     const work = !food && (layout === 'trade' || layout === 'studio' || WORK.includes(businessKey))
-    return [...(work ? [] : ['projects' as const]), ...(food ? [] : ['food' as const])]
+    const events = layout === 'club' || EVENTS.includes(businessKey)
+    return [...(work ? [] : ['projects' as const]), ...(events ? [] : ['events' as const]), ...(food ? [] : ['food' as const])]
 }
 
 /** For sites made from a layout alone (sign-up, "New site"): Food & drink only on the food and shop layouts */
@@ -35,6 +39,7 @@ export function blockShown(type: string, hidden: string[]): boolean {
 export const OPTIONAL_SECTIONS: { key: SectionKey, label: string, desc: string, blocks: string[] }[] = [
     { key: 'blog', label: 'Blog', desc: 'News and posts', blocks: ['latestPosts'] },
     { key: 'projects', label: 'Projects', desc: 'Case studies of your work', blocks: ['projects'] },
+    { key: 'events', label: 'Events', desc: 'Classes, sessions and one-off events, with places and enquiries', blocks: EVENT_BLOCKS },
     { key: 'forms', label: 'Forms', desc: 'Contact and quote forms, and their replies', blocks: ['form'] },
     { key: 'food', label: 'Food & drink', desc: 'Menus with prices and allergens', blocks: ['foodMenu'] }
 ]

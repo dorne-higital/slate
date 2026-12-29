@@ -13,7 +13,8 @@ interface EditorPageData {
     shareImage: string | null
     noIndex: boolean
     hasUnpublishedChanges: boolean
-    kind: 'page' | 'project' | 'system'
+    kind: 'page' | 'project' | 'system' | 'event'
+    event?: EventMeta | null
     project: ProjectMeta | null
 }
 
@@ -41,6 +42,18 @@ provide('siteSocials', computed(() => ((site.value as { socials?: SiteSocials } 
 provide('siteBusiness', computed(() => (site.value as { business?: BusinessDetails } | null)?.business ?? null))
 const { data: projectCards } = await useAsyncData(`projects-${siteId}`, () => fetcher<{ title: string, path: string, status: string, project: ProjectMeta }[]>(`/api/sites/${siteId}/projects`))
 provide('siteProjects', computed(() => (projectCards.value ?? []).filter(p => p.status === 'published').map(p => ({ title: p.title, path: p.path, category: p.project.category ?? '', summary: p.project.summary ?? '', cover: p.project.cover ?? '', coverAlt: p.project.coverAlt ?? '', year: p.project.year ?? '', featured: !!p.project.featured }))))
+// Event blocks preview the site's published events; an event page previews its own header and date picker
+const { data: eventRows } = await useAsyncData(`events-${siteId}`, () => fetcher<EditorEvent[]>(`/api/sites/${siteId}/events`).catch(() => []))
+const eventNow = ukNow()
+const withLeft = (e: EditorEvent) => eventOccurrences(e.event, eventNow).map(o => ({ ...o, left: e.event.places ? Math.max(0, e.event.places - (e.taken[o.key] ?? 0)) : null }))
+provide('siteEvents', computed(() => (eventRows.value ?? []).filter(e => e.status === 'published')
+    .flatMap(e => withLeft(e).map(o => ({ ...o, title: e.title, path: e.path, category: e.event.category, summary: e.event.summary, cover: e.event.cover, coverAlt: e.event.coverAlt, place: e.event.place, price: e.event.price, who: e.event.who, featured: e.event.featured, places: e.event.places })))
+    .sort((a, b) => a.key.localeCompare(b.key))))
+const thisEvent = computed<EventPageInfo | null>(() => {
+    const e = loaded.value?.kind === 'event' ? (eventRows.value ?? []).find(x => x.id === loaded.value!.id) : undefined
+    return e ? { meta: e.event, upcoming: withLeft(e) } : null
+})
+provide('siteEvent', thisEvent)
 // Menu and Portfolio blocks preview the site's real menus (without hidden items, as visitors see them) and its starred or categorised pictures
 const { data: foodMenus } = await useAsyncData(`food-menus-${siteId}`, () => fetcher<FoodMenu[]>(`/api/sites/${siteId}/food-menus`).catch(() => []))
 provide('siteFoodMenus', computed(() => (foodMenus.value ?? []).map(m => ({ ...m, sections: m.sections.map(s => ({ ...s, items: s.items.filter(i => !i.hidden) })) }))))
@@ -344,7 +357,7 @@ async function deletePage() {
 <template>
     <div class="ed">
         <header class="top">
-            <NuxtLink class="ib" :to="loaded?.kind === 'project' ? `/sites/${siteId}/projects` : `/sites/${siteId}/pages`" :aria-label="loaded?.kind === 'project' ? 'Back to projects' : 'Back to pages'">
+            <NuxtLink class="ib" :to="loaded?.kind === 'project' ? `/sites/${siteId}/projects` : loaded?.kind === 'event' ? `/sites/${siteId}/events` : `/sites/${siteId}/pages`" :aria-label="loaded?.kind === 'project' ? 'Back to projects' : loaded?.kind === 'event' ? 'Back to events' : 'Back to pages'">
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </NuxtLink>
             <div class="title">
@@ -430,6 +443,10 @@ async function deletePage() {
                         <ProjectHeader :title="page.title" :project="loaded.project" :path="loaded.path" :theme="(site?.theme ?? {}) as SiteTheme" />
                         <NuxtLink class="tag" :to="`/sites/${siteId}/projects`">Project details. Edit in Projects</NuxtLink>
                     </div>
+                    <div v-if="loaded?.kind === 'event' && thisEvent" class="shared">
+                        <EventHeader :title="page.title" :info="thisEvent" />
+                        <NuxtLink class="tag" :to="`/sites/${siteId}/events`">Event details. Edit in Events</NuxtLink>
+                    </div>
 
                     <div
                         v-for="(b, i) in blocks"
@@ -508,7 +525,7 @@ async function deletePage() {
                     </div>
                     <label class="check"><input v-model="page.noIndex" type="checkbox" @change="queueSave">Hide this page from search engines</label>
                     <NuxtLink class="help" :to="`/sites/${siteId}/seo`">See search details for every page</NuxtLink>
-                    <div v-if="loaded?.path !== '/' && loaded?.kind !== 'project' && loaded?.kind !== 'system'" class="del-zone">
+                    <div v-if="loaded?.path !== '/' && loaded?.kind !== 'project' && loaded?.kind !== 'event' && loaded?.kind !== 'system'" class="del-zone">
                         <button v-if="!confirmDeletePage" class="btn btn-plain btn-sm del-link" type="button" @click="confirmDeletePage = true">Delete this page…</button>
                         <div v-else class="del-confirm" role="alert">
                             <span>Delete <b>{{ page.title }}</b>? Links to it will stop working. This can’t be undone.</span>

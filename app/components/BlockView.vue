@@ -31,6 +31,11 @@ import BlockLogos from './blocks/BlockLogos.vue'
 import BlockTrust from './blocks/BlockTrust.vue'
 import BlockMarquee from './blocks/BlockMarquee.vue'
 import BlockProjects from './blocks/BlockProjects.vue'
+import BlockEventList from './blocks/BlockEventList.vue'
+import BlockEventCards from './blocks/BlockEventCards.vue'
+import BlockEventFeatured from './blocks/BlockEventFeatured.vue'
+import BlockEventCalendar from './blocks/BlockEventCalendar.vue'
+import BlockEventTimetable from './blocks/BlockEventTimetable.vue'
 import BlockPortfolio from './blocks/BlockPortfolio.vue'
 import BlockFoodMenu from './blocks/BlockFoodMenu.vue'
 import BlockHoursMap from './blocks/BlockHoursMap.vue'
@@ -67,6 +72,11 @@ const registry: Record<string, Component> = {
     quote: BlockQuote,
     details: BlockDetails,
     projects: BlockProjects,
+    eventList: BlockEventList,
+    eventCards: BlockEventCards,
+    eventFeatured: BlockEventFeatured,
+    eventCalendar: BlockEventCalendar,
+    eventTimetable: BlockEventTimetable,
     portfolio: BlockPortfolio,
     foodMenu: BlockFoodMenu,
     gallery: BlockGallery,

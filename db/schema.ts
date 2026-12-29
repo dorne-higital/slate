@@ -3,7 +3,7 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, u
 import type { VisitSource } from '../shared/utils/attribution'
 import type { Application } from '../shared/utils/application'
 import type { TicketCategory, TicketSeverity } from '../shared/utils/supportTypes'
-import type { Block, MenuItem, MenuSlot, PageStatus, ProjectMeta, SiteConnections, SiteIntegrations, SiteRole, SiteSeo, SiteSocials, SiteTheme } from '../shared/types'
+import type { Block, MenuItem, MenuSlot, PageStatus, ProjectMeta, EventMeta, SiteConnections, SiteIntegrations, SiteRole, SiteSeo, SiteSocials, SiteTheme } from '../shared/types'
 import type { DomainOrderStatus } from '../shared/utils/domainPrices'
 import type { FormField } from '../shared/utils/forms'
 import type { FoodSection } from '../shared/utils/foodMenus'
@@ -125,9 +125,11 @@ export const pages = pgTable('pages', {
     shareImage: text('share_image'),
     noIndex: boolean('no_index').notNull().default(false),
     publishedAt: timestamp('published_at', { withTimezone: true }),
-    // 'page', or 'project' (a portfolio item shown by the Projects block, at /work/…)
-    kind: text('kind').$type<'page' | 'project' | 'system'>().notNull().default('page'),
+    // 'page', 'project' (a portfolio item shown by the Projects block, at /work/…) or 'event' (at /events/…)
+    kind: text('kind').$type<'page' | 'project' | 'system' | 'event'>().notNull().default('page'),
     project: jsonb('project').$type<ProjectMeta>(),
+    // Dates, times, place and price when kind = 'event' (shared/utils/events.ts)
+    event: jsonb('event').$type<EventMeta>(),
     updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
@@ -214,12 +216,19 @@ export const formReplies = pgTable('form_replies', {
     readAt: timestamp('read_at', { withTimezone: true }),
     doneAt: timestamp('done_at', { withTimezone: true }),
     note: text('note'),
+    // Enquiries from an event page: the date asked for ("YYYY-MM-DDTHH:MM") and how many places. They count against the
+    // event's places for that date until the reply is deleted or its place is given back (event_released)
+    eventPageId: uuid('event_page_id'),
+    eventKey: text('event_key'),
+    eventPlaces: integer('event_places'),
+    eventReleased: boolean('event_released').notNull().default(false),
     // Salted hash of the sender's IP, only for rate limiting. Never shown.
     senderHash: text('sender_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [
     index('form_replies_form_idx').on(t.formId, t.createdAt),
-    index('form_replies_site_idx').on(t.siteId, t.createdAt)
+    index('form_replies_site_idx').on(t.siteId, t.createdAt),
+    index('form_replies_event_idx').on(t.eventPageId, t.eventKey)
 ])
 
 // Photos and files visitors attach to a form. Uploaded as they're chosen (reply_id empty), then claimed by the reply

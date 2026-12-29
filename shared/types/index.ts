@@ -300,7 +300,7 @@ export interface PageListItem {
     updatedAt: string
     updatedByName: string | null
     /** Projects (/work/…) and system pages (404…) are only included when asked for (?projects=1, the Pages screen) */
-    kind?: 'page' | 'project' | 'system'
+    kind?: 'page' | 'project' | 'system' | 'event'
 }
 
 export interface Me {
@@ -322,6 +322,80 @@ export interface ProjectCard {
     coverAlt: string
     year: string
     featured: boolean
+}
+
+/** Extra details a page has when it's an event (pages.kind = 'event'): shared/utils/events.ts */
+export interface EventMeta {
+    /** One-off: the dates listed. Repeating: weekly on the chosen days and times */
+    schedule: 'once' | 'repeat'
+    dates: { date: string, start: string, end: string }[]
+    /** days: Monday = 0 … Sunday = 6. until empty = keeps going */
+    repeat: { days: number[], times: { start: string, end: string }[], from: string, until: string, skip: string[] }
+    category: string
+    summary: string
+    cover: string
+    coverAlt: string
+    /** Where it happens, like "Main play room" */
+    place: string
+    /** As the owner writes it: "£6", "Free", "£9 a child, adults free" */
+    price: string
+    /** Who it's for: "Under 5s" */
+    who: string
+    /** Places on each date (0 = no limit). Enquiries for a date take its places */
+    places: number
+    featured: boolean
+}
+
+/** One date and time an event runs. key = "YYYY-MM-DDTHH:MM" */
+export interface EventOccurrence {
+    key: string
+    date: string
+    start: string
+    end: string
+}
+
+/** One date of a published event, as event blocks show it */
+export interface EventCard extends EventOccurrence {
+    title: string
+    path: string
+    category: string
+    summary: string
+    cover: string
+    coverAlt: string
+    place: string
+    price: string
+    who: string
+    featured: boolean
+    /** Places per date (0 = no limit) */
+    places: number
+    /** Places left on this date, or null when there's no limit */
+    left: number | null
+}
+
+/** An event as the Events screen and the editor see it */
+export interface EditorEvent {
+    id: string
+    title: string
+    slug: string
+    path: string
+    status: PageStatus
+    hasUnpublishedChanges: boolean
+    event: EventMeta
+    /** The next date still to come */
+    next: EventOccurrence | null
+    upcomingCount: number
+    /** Dates still to come with no places left */
+    fullCount: number
+    /** Places taken on each date still to come, by date key */
+    taken: Record<string, number>
+    updatedAt: string
+}
+
+/** An event page's own details, for its header and its enquiry form */
+export interface EventPageInfo {
+    meta: EventMeta
+    /** Dates still to come, with places left */
+    upcoming: (EventOccurrence & { left: number | null })[]
 }
 
 /** Extra details a page has when it's a project (pages.kind = 'project') */

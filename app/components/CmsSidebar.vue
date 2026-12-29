@@ -14,6 +14,7 @@ const groups: { title: string, items: NavItem[] }[] = [
         { key: 'pages', label: 'Pages', icon: 'M4 2h7l3 3v11H4z', to: '/pages' },
         { key: 'blog', label: 'Blog', icon: 'M3 4h12M3 9h12M3 14h7', to: '/blog' },
         { key: 'projects', label: 'Projects', icon: 'M2 4h6v5H2zM10 4h6v5h-6zM2 11h6v4H2zM10 11h6v4h-6z', to: '/projects' },
+        { key: 'events', label: 'Events', icon: 'M2 4h14v11H2zM2 8h14M6 2v4M12 2v4', to: '/events' },
         { key: 'forms', label: 'Forms', icon: 'M2 4h14v10H2zM2 4l7 6 7-6', to: '/forms' },
         { key: 'media', label: 'Media', icon: 'M2 3h14v12H2zM2 12l4-4 4 4 2-2 4 4', to: '/media' },
         { key: 'food', label: 'Food & drink', icon: 'M5 2v5a2 2 0 0 0 4 0V2M7 2v14M13 2c-1.5 1-2 3-2 5s1 3 2 3v6', to: '/food' },

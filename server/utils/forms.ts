@@ -27,6 +27,8 @@ export function toReply(r: typeof schema.formReplies.$inferSelect) {
         read: !!r.readAt,
         done: !!r.doneAt,
         note: r.note ?? '',
+        /** From an event page: whether it holds places on its date (false once given back) */
+        event: r.eventKey ? { key: r.eventKey, places: r.eventPlaces ?? 1, released: r.eventReleased } : null,
         createdAt: r.createdAt.toISOString()
     }
 }
