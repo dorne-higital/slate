@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanSiteEmails, DEFAULT_CUSTOMER_EMAILS, fillEmail, renderCustomerEmail, sampleEmailContext } from '../../shared/utils/siteEmails'
+import { cleanSiteEmails, DEFAULT_CUSTOMER_EMAILS, DEFAULT_EMAIL_LOOK, fillEmail, renderCustomerEmail, sampleEmailContext } from '../../shared/utils/siteEmails'
 
 const brand = { name: 'Little Movers', logo: 'https://example.com/logo.png', theme: { primary: '#7a3ff2', accent: '#ffd23f', dark: '#1b1530' }, phone: '01234 567890', address: '1 High St\nTown' }
 const c = { ...sampleEmailContext('Little Movers', 'littlemovers.co.uk'), name: 'Jane Smith', event: 'Toddler play', date: 'Sat 10 Jan · 9:30–11:00am', eventUrl: 'https://littlemovers.co.uk/events/toddler-play', places: 1 }
@@ -47,5 +47,23 @@ describe('customer emails (the Emails section)', () => {
         expect(banner.html).toContain('color:#1d2230')
         // No logo: the site's name instead
         expect(renderCustomerEmail(DEFAULT_CUSTOMER_EMAILS.eventReceived, cleanSiteEmails(null).look, { ...brand, logo: '' }, c).html).toContain('>Little Movers</span>')
+    })
+})
+
+describe('customer account emails', () => {
+    const brand = { name: 'Hollin Pottery', logo: '', theme: {}, phone: '', address: '' }
+    const c = { ...sampleEmailContext('Hollin Pottery', 'hollin.test'), signInUrl: 'https://hollin.test/account/sign-in?t=abc', accountUrl: 'https://hollin.test/account' }
+    it('keep the sign-in link on, with its button going to the link', () => {
+        const e = cleanSiteEmails({ emails: { accountSignIn: { on: false, buttonTo: 'events', buttonLabel: '' } } }).emails.accountSignIn
+        expect(e.on).toBe(true)
+        expect(e.buttonTo).toBe('signin')
+        expect(e.buttonLabel).toBe('Sign in')
+        expect(renderCustomerEmail(e, DEFAULT_EMAIL_LOOK, brand, c).html).toContain('https://hollin.test/account/sign-in?t=abc')
+    })
+    it('let other emails’ buttons go to My bookings', () => {
+        const e = cleanSiteEmails({ emails: { eventConfirmed: { buttonTo: 'account' } } }).emails.eventConfirmed
+        expect(e.buttonTo).toBe('account')
+        expect(renderCustomerEmail(e, DEFAULT_EMAIL_LOOK, brand, c).html).toContain('https://hollin.test/account')
+        expect(cleanSiteEmails({}).emails.eventCancelled.buttonTo).toBe('account')
     })
 })
