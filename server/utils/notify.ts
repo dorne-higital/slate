@@ -36,18 +36,20 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
                     return raw ? { filename: f.filename, content: Buffer.from(raw instanceof Uint8Array ? raw : new Uint8Array(raw)).toString('base64') } : null
                 }))).filter(a => !!a)
             : []
-        const fileNote = files.length ? (attachments.length === files.length ? ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.` : ' Open it in Slate to see their files.') : ''
-        // Settings › General › Form emails: from the person (or "{site} via Slate"), with the owner's subject
-        const { fromName, subject } = formEmailParts(site.formEmail, site.name, form, data)
+        const missingFiles = files.length > 0 && attachments.length !== files.length
+        const fileNote = files.length ? (missingFiles ? ' Their files were too big to attach, so open the reply in Slate to see them.' : ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.`) : ''
+        // Settings › General › Form emails: from the person (or "{site} via Slate"), with the owner's subject and message
+        const parts = formEmailParts(site.formEmail, site.name, form, data, page)
         await sendEmail({
             to,
-            fromName,
+            fromName: parts.fromName,
             replyTo: visitorEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitorEmail) ? visitorEmail : undefined,
-            subject,
-            text: `Someone sent your ${form.name} form${page ? ` on ${page}` : ''}.${fileNote}${visitorEmail ? ' Reply to this email to answer them.' : ''}`,
+            subject: parts.subject,
+            text: `${parts.message}${fileNote}${visitorEmail ? `${parts.message.includes('\n') ? '\n\n' : ' '}Reply to this email to answer them.` : ''}`,
             rows: Object.entries(data),
             attachments,
-            button: { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?form=${form.id}&reply=${replyId}`) }
+            // Owners who only use email can turn the button off, but it stays when their files are only in Slate
+            button: parts.button || missingFiles ? { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?form=${form.id}&reply=${replyId}`) } : undefined
         })
     })()
     event.waitUntil?.(work)

@@ -16,7 +16,7 @@ useHead({ title: 'Settings · Slate' })
 // ── General ──
 const general = reactive({ name: site.value?.name ?? '', replyEmail: site.value?.replyEmail ?? '', formEmail: cleanFormEmail(site.value?.formEmail) })
 // What the form email will look like, with a made-up reply
-const formEmailExample = computed(() => formEmailParts(general.formEmail, general.name || 'Your site', { name: 'Get in touch', fields: [{ label: 'Your name', kind: 'text' }] }, { 'Your name': 'Jane Smith' }))
+const formEmailExample = computed(() => formEmailParts(general.formEmail, general.name || 'Your site', { name: 'Get in touch', fields: [{ label: 'Your name', kind: 'text' }] }, { 'Your name': 'Jane Smith' }, 'Contact'))
 const generalState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 const generalError = ref('')
 async function saveGeneral() {
@@ -160,11 +160,17 @@ async function deleteSite() {
                     </div>
                     <label class="lbl-sm" for="fe-subject">Subject</label>
                     <input id="fe-subject" v-model="general.formEmail.subject" class="inp" type="text" :maxlength="FORM_EMAIL_SUBJECT_MAX" :placeholder="DEFAULT_FORM_EMAIL.subject" :disabled="!isAdmin">
-                    <span class="help">Write <b>{name}</b> for their name and <b>{form}</b> for the form’s name.</span>
+                    <label class="lbl-sm" for="fe-message">Message</label>
+                    <textarea id="fe-message" v-model="general.formEmail.message" class="inp" rows="4" :maxlength="FORM_EMAIL_MESSAGE_MAX" placeholder="Someone sent your {form} form on {page}." :disabled="!isAdmin" />
+                    <span class="help">Shown above their answers. Leave empty for the standard line. In the subject and message, write <b>{name}</b> for their name, <b>{form}</b> for the form’s name and <b>{page}</b> for the page they sent it from.</span>
+                    <label class="check"><input v-model="general.formEmail.button" type="checkbox" :disabled="!isAdmin"> Include an “Open in Slate” button</label>
+                    <span class="help">Turn this off if you only use email for replies. The button still shows when someone’s files are too big to attach, as Slate is the only place to see them.</span>
                     <div class="fe-example" aria-live="polite">
                         <span class="muted">In your inbox:</span>
                         <b>{{ formEmailExample.fromName }}</b>
                         <span>{{ formEmailExample.subject }}</span>
+                        <span class="fe-msg">{{ formEmailExample.message }}</span>
+                        <span v-if="formEmailExample.button" class="muted">[Open in Slate]</span>
                     </div>
                 </fieldset>
                 <div class="field">
@@ -410,5 +416,6 @@ h2 { font-size: 17px; margin: 0; }
 .fe-from { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
 .lbl-sm { font-size: 13px; font-weight: 700; }
 .fe .check { align-items: center; display: flex; font-size: 14px; font-weight: 400; gap: 8px; }
+.fe-msg { color: var(--body, inherit); margin-top: 6px; white-space: pre-wrap; }
 .fe-example { background: var(--mist); border-radius: var(--radius); display: flex; flex-direction: column; font-size: 14px; gap: 2px; padding: 10px 14px; }
 </style>

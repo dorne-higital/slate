@@ -1,21 +1,33 @@
 /**
  * Settings › General › Form emails: how the email about a new form reply looks in the owner's inbox.
- * Who it shows as from (the person who filled it in, or "{site} via Slate") and its subject, where {name} is the
- * person's name and {form} the form's name. It's always sent from Slate's own address, with Reply going to the person.
+ * Who it shows as from (the person who filled it in, or "{site} via Slate"), its subject and opening message, where
+ * {name} is the person's name, {form} the form's name and {page} the page it was sent from, and whether it has an
+ * "Open in Slate" button (off for owners who only use email). It's always sent from Slate's own address, with
+ * Reply going to the person.
  */
 import type { FormField } from './forms'
 
 export interface FormEmailSettings {
     from: 'person' | 'site'
     subject: string
+    /** The opening message; empty means Slate's standard line */
+    message: string
+    /** Show the "Open in Slate" button */
+    button: boolean
 }
-export const DEFAULT_FORM_EMAIL: FormEmailSettings = { from: 'person', subject: 'New message from {name}' }
+export const DEFAULT_FORM_EMAIL: FormEmailSettings = { from: 'person', subject: 'New message from {name}', message: '', button: true }
+/** Longest subject, in characters */
 export const FORM_EMAIL_SUBJECT_MAX = 150
+/** Longest message, in characters */
+export const FORM_EMAIL_MESSAGE_MAX = 1000
 
 export function cleanFormEmail(input: unknown): FormEmailSettings {
     const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
     const subject = typeof r.subject === 'string' ? r.subject.replace(/\s+/g, ' ').trim().slice(0, FORM_EMAIL_SUBJECT_MAX) : ''
-    return { from: r.from === 'site' ? 'site' : 'person', subject: subject || DEFAULT_FORM_EMAIL.subject }
+    const message = typeof r.message === 'string'
+        ? r.message.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, FORM_EMAIL_MESSAGE_MAX)
+        : ''
+    return { from: r.from === 'site' ? 'site' : 'person', subject: subject || DEFAULT_FORM_EMAIL.subject, message, button: r.button !== false }
 }
 
 /** The person's name from their answers: a "Name" question, or "First name" and "Last name" put together */
@@ -28,14 +40,16 @@ export function senderName(fields: Pick<FormField, 'label' | 'kind'>[], data: Re
     return name.replace(/[\r\n<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
 }
 
-/** The email's "from" name and subject for one reply */
-export function formEmailParts(settings: FormEmailSettings | null | undefined, siteName: string, form: { name: string, fields: Pick<FormField, 'label' | 'kind'>[] }, data: Record<string, string>) {
+/** The email's "from" name, subject, opening message and whether it has the Slate button, for one reply */
+export function formEmailParts(settings: Partial<FormEmailSettings> | null | undefined, siteName: string, form: { name: string, fields: Pick<FormField, 'label' | 'kind'>[] }, data: Record<string, string>, page: string | null = null) {
     const s = cleanFormEmail(settings)
     const name = senderName(form.fields, data)
-    const viaSlate = `${siteName} via Slate`
-    const subject = s.subject
+    const formName = form.name.trim() || 'your form'
+    const fill = (t: string) => t
         .replace(/\{name\}/gi, name || 'someone')
-        .replace(/\{form\}/gi, form.name.trim() || 'your form')
-        .slice(0, 200)
-    return { fromName: s.from === 'person' && name ? name : viaSlate, subject }
+        .replace(/\{form\}/gi, formName)
+        .replace(/\{page\}/gi, page?.trim() || 'your website')
+    const subject = fill(s.subject).slice(0, 200)
+    const message = s.message ? fill(s.message) : `Someone sent your ${formName} form${page ? ` on ${page}` : ''}.`
+    return { fromName: s.from === 'person' && name ? name : `${siteName} via Slate`, subject, message, button: s.button }
 }
