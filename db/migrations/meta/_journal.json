@@ -316,6 +316,13 @@
       "when": 1798550753482,
       "tag": "0044_empty_santa_claus",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798554962048,
+      "tag": "0045_clear_human_fly",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 const route = useRoute()
 const slug = String(route.params.slug)
 // Article names are words and dashes. Anything else (bots asking for files like /help/_payload.json) is simply not found
@@ -20,14 +20,11 @@ useMarketingSeo(`/help/${slug}`, {
         'step': a.value.steps.map((text, i) => ({ '@type': 'HowToStep', 'position': i + 1, text }))
     }]
 })
-const { comingSoon } = useRuntimeConfig().public
 const { me, to: support, label: supportLabel } = await useHelpSupport()
-const plain = computed(() => !!comingSoon && !me.value?.isPlatformAdmin)
 </script>
 
 <template>
     <div v-if="data">
-        <MkPlainHeader v-if="plain" />
         <div class="mk-wrap wrap">
             <nav class="crumbs" aria-label="Breadcrumb"><NuxtLink to="/help">Help</NuxtLink> <span aria-hidden="true">›</span> <NuxtLink :to="`/help#${a.area}`">{{ a.areaName }}</NuxtLink></nav>
             <h1>{{ a.title }}</h1>

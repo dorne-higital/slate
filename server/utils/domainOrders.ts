@@ -20,7 +20,7 @@ export async function fulfilDomainOrder(orderId: string, session: Record<string,
     await setUpDomainOrder(order, session)
 }
 
-/** The site's payer has now had their free first-year domain (yearly Business/Studio offer). */
+/** The site's payer has now had a free first-year domain (an older offer; new orders don't get one). */
 async function useFreeDomain(order: typeof schema.domainOrders.$inferSelect) {
     const db = useDb()
     const [site] = order.siteId ? await db.select({ billingUserId: schema.sites.billingUserId }).from(schema.sites).where(eq(schema.sites.id, order.siteId)) : []

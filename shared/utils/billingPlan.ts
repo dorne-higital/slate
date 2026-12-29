@@ -1,12 +1,11 @@
-import { findPlan, type BillingInterval, type PlanKey } from './plans'
+import type { BillingInterval } from './plans'
 
 // Plans agreed between Slate and a client, set from Admin → Billing.
 
 export type Collection = 'card' | 'invoice'
 
-/** The plan Slate has set for whoever pays: features, their price (0 = free), period and how they pay. */
+/** The agreement Slate has set for whoever pays: their price (0 = free), period and how they pay. What's included is separate (Included). */
 export interface AgreedPlan {
-    plan: PlanKey
     /** null on a free plan */
     interval: BillingInterval | null
     /** Pence per period; 0 on a free plan */
@@ -18,7 +17,6 @@ export interface AgreedPlan {
 }
 
 export interface PlanInput {
-    plan: PlanKey
     interval: BillingInterval
     amount: number
     collection: Collection
@@ -28,6 +26,15 @@ export interface PlanInput {
     /** For a plan already running: from the next payment, or straight away with the difference charged */
     when: 'next' | 'now'
     email: boolean
+}
+
+/**
+ * The item changes that leave a subscription with just the agreed price: the agreement's line (the first that isn't an
+ * old page-pack or extra-site add-on) takes the new price, and every other line is removed.
+ */
+export function subscriptionItems(items: { id: string, lookupKey?: string | null }[], priceId: string) {
+    const keep = items.find(i => !/^slate_extra_/.test(i.lookupKey ?? '')) ?? items[0]
+    return items.map(i => i === keep ? { id: i.id, price: priceId } : { id: i.id, deleted: true as const })
 }
 
 /** A free plan that's cancelled ends this many days later, so there's time to change your mind. */
@@ -46,9 +53,8 @@ const ukDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Lon
 
 export function cleanPlanInput(body: unknown, now = new Date()): { ok: true, value: PlanInput } | { ok: false, message: string } {
     const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
-    const plan = findPlan(String(b.plan ?? ''))?.key
     const interval = b.interval === 'month' || b.interval === 'year' ? b.interval : null
-    if (!plan || !interval) return { ok: false, message: 'Pick the features and how often they pay' }
+    if (!interval) return { ok: false, message: 'Pick how often they pay' }
     const amount = Math.round(Number(b.amount))
     if (!Number.isFinite(amount) || amount < 0 || (amount > 0 && amount < 100) || amount > 1_000_000) {
         return { ok: false, message: 'Enter £0 for free, or a price between £1 and £10,000' }
@@ -65,5 +71,5 @@ export function cleanPlanInput(body: unknown, now = new Date()): { ok: true, val
         if (!at || isNaN(+at) || day < today || day > yearAhead) return { ok: false, message: 'Pick a first payment date from today to a year ahead' }
         if (day !== today) firstPaymentAt = at
     }
-    return { ok: true, value: { plan, interval, amount, collection, daysUntilDue, firstPaymentAt, when: b.when === 'now' ? 'now' : 'next', email: b.email !== false } }
+    return { ok: true, value: { interval, amount, collection, daysUntilDue, firstPaymentAt, when: b.when === 'now' ? 'now' : 'next', email: b.email !== false } }
 }

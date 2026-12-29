@@ -6,7 +6,7 @@ order: 5
 related: add-a-block, publish-changes, upload-pictures
 popular: false
 ---
-Food and drink menus come with the Business and Studio plans.
+Your **Billing** page shows whether your plan includes food and drink menus. If it doesn’t, ask us in **Support**.
 
 1. Open **Food & drink** in the sidebar.
 2. Type a name under **New menu**, like Lunch or Drinks, and press **Add**.

@@ -4,7 +4,7 @@ import { and, eq, gt, like, sql } from 'drizzle-orm'
 export default defineEventHandler(async (event) => {
     const { site, user, role: actorRole } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'admin')
     const { members, invites } = await loadPeople(site.id, actorRole)
-    await requireWithinPlan(site, l => members.length + invites.length < l.peoplePerSite, 'Your plan has room for no more people on this site.')
+    await requireWithinPlan(site, l => members.length + invites.length < l.peoplePerSite, 'You’ve used all the places for people your plan includes on this site.')
     const { role, label, email } = await readBody<{ role?: SiteRole, label?: string, email?: string }>(event)
     const to = String(email ?? '').trim().toLowerCase()
     if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) throw createError({ statusCode: 400, statusMessage: 'That email address doesn’t look right' })

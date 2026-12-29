@@ -19,7 +19,6 @@ import * as showcaseIcons from '../shared/utils/showcaseIcons'
 import * as sharedTypes from '../shared/types'
 import * as marketing from '../shared/utils/marketing'
 import * as helpAreas from '../shared/utils/helpAreas'
-import * as marketingSectors from '../shared/utils/marketingSectors'
-import * as marketingCompare from '../shared/utils/marketingCompare'
+import * as included from '../shared/utils/included'
 
-Object.assign(globalThis, bookingTools, trustBadges, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, events, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, marketingSectors, marketingCompare, helpAreas)
+Object.assign(globalThis, bookingTools, trustBadges, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, events, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, included, helpAreas)

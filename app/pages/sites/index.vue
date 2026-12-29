@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Your sites, and starting another one (Studio plan, or anyone with no site yet).
+// Your sites, and starting another one (up to the number of websites their plan includes).
 definePageMeta({ middleware: 'auth' })
 const { me, refresh } = useMe()
 useHead({ title: 'Your sites · Slate' })
@@ -9,22 +9,15 @@ const layout = ref('trade')
 const busy = ref(false)
 const error = ref('')
 const adding = ref(false)
-// Studio over its included sites: say what it costs before adding one
-const extra = ref<{ price: string, per: string } | null>(null)
-
-async function create(confirmExtra = false) {
+async function create() {
     busy.value = true
     error.value = ''
     try {
-        const { siteId } = await $fetch<{ siteId: string }>('/api/sites', { method: 'POST', body: { name: name.value, layout: layout.value, confirmExtra } })
+        const { siteId } = await $fetch<{ siteId: string }>('/api/sites', { method: 'POST', body: { name: name.value, layout: layout.value } })
         await refresh()
         await navigateTo(`/sites/${siteId}`)
     } catch (err) {
-        const data = (err as { data?: { statusMessage?: string, data?: { extraSite?: boolean, price: string, per: string } } }).data
-        if (data?.data?.extraSite) {
-            extra.value = { price: data.data.price, per: data.data.per }
-            return
-        }
+        const data = (err as { data?: { statusMessage?: string } }).data
         error.value = data?.statusMessage ?? 'Couldn’t create the site. Please try again.'
     } finally {
         busy.value = false
@@ -57,19 +50,11 @@ async function create(confirmExtra = false) {
                         <option v-for="l in STARTER_LAYOUTS" :key="l.id" :value="l.id">{{ l.name }}</option>
                     </select>
                 </div>
-                <div v-if="extra" class="confirm" role="alert">
-                    <b>This is an extra site</b>
-                    <span>Your Studio plan includes 5 sites. This one adds {{ extra.price }} a {{ extra.per }} to your bill, charged from today for the rest of your billing period. Delete it any time to stop paying for it.</span>
-                    <div class="row">
-                        <button class="btn btn-dark" type="button" :disabled="busy" @click="create(true)">{{ busy ? 'Creating…' : `Add it for ${extra.price}/${extra.per === 'year' ? 'yr' : 'mo'}` }}</button>
-                        <button class="btn btn-plain" type="button" @click="extra = null">Cancel</button>
-                    </div>
-                </div>
-                <div v-else class="row">
+                <div class="row">
                     <button class="btn btn-dark" type="submit" :disabled="busy">{{ busy ? 'Creating…' : 'Create site' }}</button>
                     <button class="btn btn-plain" type="button" @click="adding = false">Cancel</button>
                 </div>
-                <span class="muted small">Each site counts towards your plan. Starter and Business include one; Studio includes 5, then £6 a month each.</span>
+                <span class="muted small">Each site counts towards your plan. Ask us in Support if you need more sites than it includes.</span>
             </form>
 
             <ul class="list">

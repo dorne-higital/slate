@@ -1,43 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MARKETING_PAGES, marketingPage } from '../../shared/utils/marketing'
-import { Client, TURNSTILE_TEST_TOKEN, cleanUp, makeAdmin, newAccount, sql } from './helpers'
+import { Client, TURNSTILE_TEST_TOKEN, cleanUp, sql } from './helpers'
 
 afterAll(cleanUp)
-
-// Needs a second server with coming soon switched on (see CLAUDE.md test notes)
-const COMING_SOON = process.env.TEST_COMING_SOON_URL
-if (!COMING_SOON) console.log('Skipping coming-soon tests: set TEST_COMING_SOON_URL to a server started with NUXT_PUBLIC_COMING_SOON=true')
-
-describe.skipIf(!COMING_SOON)('coming soon', () => {
-    it('keeps unreleased pages private', async () => {
-        const visitor = new Client(undefined, COMING_SOON)
-        const anon = await visitor.get('/pricing')
-        expect(anon.status).toBe(302)
-        expect(anon.text + JSON.stringify(anon)).not.toContain('Simple pricing with everything included')
-
-        // Every kind of marketing page, real or not, goes to the coming-soon home page
-        for (const path of ['/guides', '/guides/anything', '/websites-for', '/websites-for/trades', '/websites-for/nope', '/compare/wix', '/features/editor', '/about', '/contact']) {
-            expect((await visitor.get(path)).status, path).toBe(302)
-        }
-        const sitemap = await visitor.get('/sitemap.xml')
-        expect(sitemap.text.match(/<loc>/g)?.length).toBe(1)
-
-        // Privacy and terms stay public, but without menus to pages that aren't out yet
-        const privacy = await visitor.get('/privacy')
-        expect(privacy.status).toBe(200)
-        expect(privacy.text).not.toContain('href="/pricing"')
-
-        // Sign-ups are closed while coming soon is on: make the account on the normal server, log in here
-        const admin = await newAccount('mk-admin')
-        await makeAdmin(admin.userId)
-        const browser = new Client(undefined, COMING_SOON)
-        const login = await browser.req('POST', '/api/auth/sign-in/email', { email: admin.email, password: 'correct-horse-battery' }, { 'x-turnstile-token': TURNSTILE_TEST_TOKEN })
-        expect(login.status, login.text.slice(0, 200)).toBe(200)
-        const seen = await browser.get('/pricing')
-        expect(seen.status).toBe(200)
-        expect(seen.text).toContain('Simple pricing with everything included')
-    })
-})
 
 // Normal test server (coming soon off): every page of the site renders properly
 const pageChecks = (paths: string[]) => async () => {
@@ -52,17 +17,14 @@ const pageChecks = (paths: string[]) => async () => {
 }
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-describe('marketing pages', () => {
-    it('feature pages render with one h1 and their own title', pageChecks(MARKETING_PAGES.filter(p => p.section === 'features').map(p => p.path)))
-    it('home, pricing and guides render with one h1 and their own title', pageChecks(['/', '/pricing', '/guides']))
-    it('about, contact and legal pages render with one h1 and their own title', pageChecks(['/about', '/contact', '/privacy', '/terms']))
-    it('comparison pages render with one h1 and their own title', pageChecks(MARKETING_PAGES.filter(p => p.section === 'compare').map(p => p.path)))
-})
-
-describe('sector pages', () => {
-    it('render with one h1 and their own title', pageChecks(MARKETING_PAGES.filter(p => p.section === 'for').map(p => p.path)))
-    it('unknown sectors are not found', async () => {
-        expect((await new Client().get('/websites-for/plumbers')).status).toBe(404)
+describe('Slate’s own pages', () => {
+    it('guides and legal pages render with one h1 and their own title', pageChecks(['/guides', '/privacy', '/terms']))
+    it('old pricing, feature, sector and comparison pages go to the home page', async () => {
+        const c = new Client()
+        for (const path of ['/pricing', '/bespoke', '/about', '/contact', '/get-started', '/features', '/features/editor', '/websites-for/trades', '/compare/wix', '/for/trades']) {
+            const r = await c.get(path)
+            expect(r.status, path).toBe(301)
+        }
     })
 })
 
@@ -186,11 +148,6 @@ describe('sitemap', () => {
         }
         expect(r.text).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
     })
-
-    it.skipIf(!COMING_SOON)('lists only the home page while coming soon', async () => {
-        const r = await new Client(undefined, COMING_SOON).get('/sitemap.xml')
-        expect(locs(r.text)).toEqual(['/'])
-    })
 })
 
 describe('structured data', () => {
@@ -198,10 +155,6 @@ describe('structured data', () => {
         const c = new Client()
         const guide = GUIDES_SITE ? (await sql`select slug from posts where site_id = ${GUIDES_SITE} and status = 'published' and published_at <= now() limit 1`)[0]?.slug : null
         const expected: Record<string, string[]> = {
-            '/': ['Organization', 'WebSite', 'FAQPage'],
-            '/pricing': ['BreadcrumbList', 'SoftwareApplication', 'FAQPage'],
-            '/features/editor': ['BreadcrumbList', 'FAQPage'],
-            '/websites-for/trades': ['BreadcrumbList', 'FAQPage'],
             ...(guide ? { [`/guides/${guide}`]: ['BreadcrumbList', 'Article'] } : {})
         }
         for (const [path, types] of Object.entries(expected)) {
@@ -213,24 +166,5 @@ describe('structured data', () => {
             }
             expect(blocks.map(b => b['@type']).sort(), path).toEqual([...types].sort())
         }
-    })
-})
-
-describe('old addresses', () => {
-    it('sends /for pages to /websites-for', async () => {
-        const c = new Client()
-        const a = await c.get('/for')
-        expect(a.status).toBe(301)
-        const b = await c.get('/for/trades')
-        expect(b.status).toBe(301)
-        expect((await c.get('/websites-for')).status).toBe(200)
-    })
-
-    it('says how many founding customer places are left', async () => {
-        const r = await new Client().get('/api/public/founding')
-        expect(r.status).toBe(200)
-        expect(r.json.total).toBe(10)
-        expect(r.json.left).toBeGreaterThanOrEqual(0)
-        expect(r.json.left).toBeLessThanOrEqual(10)
     })
 })

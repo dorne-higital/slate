@@ -6,7 +6,7 @@ order: 6
 related: read-form-replies, google-analytics
 popular: false
 ---
-Available on the Business and Studio plans.
+These need every integration in your plan (shown on your **Billing** page).
 
 1. Open **Integrations** in the sidebar.
 2. Open the **Forms and email** tab.

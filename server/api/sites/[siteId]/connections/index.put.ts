@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     if (body.remove) {
         delete next[key]
     } else {
-        await requireWithinPlan(site, connectionsAllowed, 'Webhooks, chat alerts and email lists come with the Business and Studio plans.')
+        await requireWithinPlan(site, connectionsAllowed, 'Webhooks, chat alerts and email lists aren’t included in your plan.')
         if (key === 'webhook' || key === 'slack' || key === 'discord') {
             const url = cleanConnectionUrl(key, body.url)
             if (!url) {

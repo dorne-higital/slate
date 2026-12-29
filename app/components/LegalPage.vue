@@ -1,15 +1,10 @@
 <script setup lang="ts">
 // Shared frame for the privacy policy and terms on Slate's own site.
 defineProps<{ title: string }>()
-// Before launch the public sees these pages on their own, with no links to the unreleased marketing pages
-const { comingSoon } = useRuntimeConfig().public
-const { me } = useMe()
-const plain = computed(() => !!comingSoon && !me.value?.isPlatformAdmin)
 </script>
 
 <template>
     <div class="legal">
-        <MkPlainHeader v-if="plain" />
         <div class="body">
             <h1>{{ title }}</h1>
             <p class="muted">Last updated {{ LEGAL.updated }}</p>

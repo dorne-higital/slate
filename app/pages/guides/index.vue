@@ -1,11 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 const route = useRoute()
 const category = computed(() => typeof route.query.category === 'string' ? route.query.category : '')
 const { data } = await useFetch('/api/marketing/guides', { query: { category } })
 const page = useMarketingSeo('/guides')
 // While the front page is enquiry-led, the guides stay slim: the enquiry instead of the sign-up pitch
-const { maintenance } = useRuntimeConfig().public
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
@@ -40,7 +39,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
                 </li>
             </ul>
         </section>
-        <section v-if="maintenance" class="mk-wrap help-link">
+        <section class="mk-wrap help-link">
             <NuxtLink to="/" class="hl">
                 <span><b>Want us to build your website?</b><span>Tell us about your project and we’ll come back within a working day with some thoughts and a rough price.</span></span>
                 <span class="go">Tell us about it <span aria-hidden="true">→</span></span>
@@ -52,7 +51,6 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
                 <span class="go">Visit the help centre <span aria-hidden="true">→</span></span>
             </NuxtLink>
         </section>
-        <MkCta v-if="!maintenance" />
     </div>
 </template>
 

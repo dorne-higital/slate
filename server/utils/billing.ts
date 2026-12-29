@@ -20,19 +20,12 @@ export function accountStatus(account: Account | null | undefined, payerIsAdmin:
     return 'expired'
 }
 
-/** The features an account has: a free plan's own, or the paid subscription's. */
-export function accountPlan(account: Account | null | undefined): PlanKey | null {
-    return (findPlan(account?.freePlan ? account.customPlan : account?.plan)?.key ?? null) as PlanKey | null
-}
-
-/** The plan Slate has set for this account in Admin → Billing, if any. */
+/** The agreement Slate has set for this account in Admin › Clients, if any. */
 export function agreedPlanOf(account: Account | null | undefined): AgreedPlan | null {
-    const plan = findPlan(account?.customPlan)?.key as PlanKey | undefined
-    if (!account || !plan) return null
-    if (account.freePlan) return { plan, interval: null, amount: 0, collection: null, daysUntilDue: null, firstPaymentAt: null, free: true }
+    if (!account) return null
+    if (account.freePlan) return { interval: null, amount: 0, collection: null, daysUntilDue: null, firstPaymentAt: null, free: true }
     if (!account.customPriceId || !account.customAmount) return null
     return {
-        plan,
         interval: (account.customInterval as BillingInterval | null) ?? 'month',
         amount: account.customAmount,
         collection: account.collection === 'invoice' ? 'invoice' : 'card',
@@ -52,33 +45,31 @@ export async function loadPayer(userId: string | null) {
     return { account: account ?? null, payer: payer ?? null }
 }
 
-/** The plan a site runs on right now, and its limits. */
-export async function siteBilling(site: Site, viewerId?: string): Promise<BillingSummary> {
-    if (!site.billingUserId) return summary('comped', null, null, false)
+/**
+ * What a site runs on right now, and what's included. A platform admin who doesn't pay sees the payer's own view
+ * (viewingAs), so Billing shows them exactly what the client sees.
+ */
+export async function siteBilling(site: Site, viewerId?: string, viewerIsAdmin = false): Promise<BillingSummary> {
+    const defaults = await getDefaultIncluded()
+    if (!site.billingUserId) return summary('comped', null, null, false, defaults)
     const { account, payer } = await loadPayer(site.billingUserId)
     const status = accountStatus(account, !!payer?.isPlatformAdmin)
-    return summary(status, account, payer?.name ?? null, viewerId === site.billingUserId)
+    const asPayer = viewerIsAdmin && viewerId !== site.billingUserId && status !== 'comped'
+    const s = summary(status, account, payer?.name ?? null, viewerId === site.billingUserId || asPayer, defaults)
+    return asPayer ? { ...s, viewingAs: { name: payer?.name ?? 'the client' } } : s
 }
 
-function summary(status: BillingStatus, account: Account | null, payerName: string | null, youPay: boolean): BillingSummary {
-    const plan = accountPlan(account)
-    const limits = limitsFor(status, plan)
+function summary(status: BillingStatus, account: Account | null, payerName: string | null, youPay: boolean, defaults: Included): BillingSummary {
     const agreed = status === 'comped' ? null : agreedPlanOf(account)
     return {
         status,
-        plan: status === 'trial' ? null : plan,
-        interval: account?.freePlan ? null : (account?.interval as BillingInterval | null) ?? null,
+        interval: account?.freePlan ? null : (account?.interval as BillingInterval | null) ?? (agreed?.interval ?? null),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,
         currentPeriodEnd: account?.currentPeriodEnd?.toISOString() ?? null,
         cancelAtPeriodEnd: account?.cancelAtPeriodEnd ?? false,
-        // Infinity isn't JSON; null means unlimited
-        limits,
+        limits: limitsFor(status, account?.included ?? null, defaults),
         payerName,
         youPay,
-        specialPrice: account?.customPriceId && findPlan(account.customPlan) && account.customAmount
-            ? { plan: account.customPlan as PlanKey, interval: account.customInterval as BillingInterval, amount: account.customAmount }
-            : null,
-        freeDomain: freeDomainEligible(account),
         agreed,
         waitingForCard: !!agreed && !agreed.free && agreed.collection === 'card' && !account?.stripeSubscriptionId
     }
@@ -91,14 +82,11 @@ export async function isSitePaused(site: Site) {
     return accountStatus(account, !!payer?.isPlatformAdmin) === 'expired'
 }
 
-/** Throws a friendly 402 when a site's plan doesn't allow something. */
-export async function requireWithinPlan(site: Site, check: (limits: PlanLimits) => boolean, message: string) {
+/** Throws a friendly 402 when what's included doesn't allow something. */
+export async function requireWithinPlan(site: Site, check: (limits: Included) => boolean, message: string) {
     if (!site.billingUserId) return
-    const { account, payer } = await loadPayer(site.billingUserId)
-    const status = accountStatus(account, !!payer?.isPlatformAdmin)
-    if (!check(limitsFor(status, accountPlan(account)))) {
-        throw createError({ statusCode: 402, statusMessage: `${message} Change plan in Billing to do this.` })
-    }
+    const { limits } = await payerLimits(site)
+    if (!check(limits)) throw createError({ statusCode: 402, statusMessage: `${message} ${ASK_FOR_MORE}` })
 }
 
 export async function startTrial(userId: string) {
@@ -124,12 +112,10 @@ export async function syncSubscription(sub: Record<string, any>) {
         console.error('[billing] subscription with no account', sub.id)
         return
     }
-    // A Studio subscription can also carry an extra-site line, so look for the plan's own line
-    // Special prices have no lookup key; they carry the plan in metadata.slate_plan
-    const planOf = (i: Record<string, any>) => /^slate_(starter|business|studio)_(?:monthly|yearly)$/.exec(i.price?.lookup_key ?? '')?.[1] ?? (findPlan(i.price?.metadata?.slate_plan)?.key)
-    const planItem = (sub.items?.data ?? []).find((i: Record<string, any>) => planOf(i))
-    const planKey = planItem ? planOf(planItem) : null
-    const match = planKey ? [null, planKey, planItem.price?.recurring?.interval === 'year' ? 'yearly' : 'monthly'] as const : null
+    // The agreed price's line (older subscriptions may also carry page-pack or extra-site lines)
+    const items: Record<string, any>[] = sub.items?.data ?? []
+    const planItem = items.find(i => !/^slate_extra_/.test(i.price?.lookup_key ?? '')) ?? items[0]
+    const interval = planItem?.price?.recurring?.interval === 'year' ? 'year' : planItem ? 'month' : null
     const ended = ['canceled', 'incomplete_expired'].includes(sub.status)
     await db.insert(schema.billingAccounts).values({ userId }).onConflictDoNothing()
     const before = await db.query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) })
@@ -155,8 +141,7 @@ export async function syncSubscription(sub: Record<string, any>) {
         stripeCustomerId: customerId,
         stripeSubscriptionId: ended ? null : sub.id,
         status: sub.status,
-        plan: match?.[1] ?? null,
-        interval: match ? (match[2] === 'monthly' ? 'month' : 'year') : null,
+        interval,
         currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end * 1000) : null,
         cancelAtPeriodEnd: !!sub.cancel_at_period_end,
         // Once someone has paid, an ended subscription means paused, not back on trial
@@ -165,7 +150,6 @@ export async function syncSubscription(sub: Record<string, any>) {
         ...(ended ? NO_AGREED_PLAN : {}),
         updatedAt: new Date()
     }).where(eq(schema.billingAccounts.userId, userId))
-    await syncPagePacks(userId).catch(err => console.error('[billing] page packs sync failed', err))
 }
 
 export function appUrl(path: string) {
@@ -179,12 +163,25 @@ export async function portalUrl(customerId: string, siteId: string) {
     return session.url as string
 }
 
-/** Limits for whoever pays for this site (or comped limits if nobody does). */
+/** What's included for whoever pays for this site (everything if nobody does). */
 export async function payerLimits(site: Site) {
-    if (!site.billingUserId) return { status: 'comped' as BillingStatus, limits: limitsFor('comped', null) }
+    const defaults = await getDefaultIncluded()
+    if (!site.billingUserId) return { status: 'comped' as BillingStatus, limits: COMPED_INCLUDED }
     const { account, payer } = await loadPayer(site.billingUserId)
     const status = accountStatus(account, !!payer?.isPlatformAdmin)
-    return { status, limits: limitsFor(status, accountPlan(account)) }
+    return { status, limits: limitsFor(status, account?.included ?? null, defaults) }
+}
+
+/** Forms a site has, for what's included. */
+export async function siteFormCount(siteId: string) {
+    const r = await useDb().execute<{ n: number }>(sql`select count(*)::int n from forms where site_id = ${siteId}`)
+    return Number(r.rows[0]?.n ?? 0)
+}
+
+/** People on a site plus open invitations: the same count the invite limit uses. */
+export async function sitePeopleCount(siteId: string) {
+    const { members, invites } = await loadPeople(siteId, 'owner')
+    return members.length + invites.length
 }
 
 /** Bytes of uploads across every site this site's payer pays for (or just this site). */
@@ -196,69 +193,18 @@ export async function storageUsed(site: Site) {
     return Number(r.rows[0]?.n ?? 0)
 }
 
-/**
- * Studio: keeps the subscription's extra-site line equal to the sites above those included.
- * Called after a site is created, deleted or restored. Stripe prorates the change.
- */
-export async function syncExtraSites(userId: string) {
-    const { account, payer } = await loadPayer(userId)
-    if (!account?.stripeSubscriptionId || payer?.isPlatformAdmin || accountStatus(account, false) !== 'active') return
-    const limits = limitsFor('active', accountPlan(account))
-    if (!limits.extraSiteMonthly) return
-    const extras = Math.max(0, await billedSiteCount(userId) - limits.sites)
-    await syncAddOnLine(account.stripeSubscriptionId, /^slate_extra_site_/, EXTRA_SITE_LOOKUP((account.interval as BillingInterval) ?? 'month'), extras, 'Extra sites aren’t available right now. Please try again later.')
-}
-
-/** Keeps one add-on line on the subscription at `quantity` (removed at 0). Stripe prorates the change. */
-async function syncAddOnLine(subscriptionId: string, match: RegExp, lookupKey: string, quantity: number, unavailable: string) {
-    const sub = await stripe('GET', `subscriptions/${subscriptionId}`)
-    const item = (sub.items?.data ?? []).find((i: Record<string, any>) => match.test(i.price?.lookup_key ?? ''))
-    if (!quantity) {
-        if (item) await stripe('DELETE', `subscription_items/${item.id}`, { proration_behavior: 'create_prorations' })
-        return
-    }
-    if (item) {
-        if (item.quantity !== quantity) await stripe('POST', `subscription_items/${item.id}`, { quantity, proration_behavior: 'create_prorations' })
-        return
-    }
-    const prices = await stripe<{ data: { id: string }[] }>('GET', 'prices', { lookup_keys: [lookupKey], active: true })
-    if (!prices.data[0]) throw createError({ statusCode: 503, statusMessage: unavailable })
-    await stripe('POST', 'subscription_items', { subscription: subscriptionId, price: prices.data[0].id, quantity, proration_behavior: 'create_prorations' })
-}
-
-/**
- * Business: keeps the subscription's extra-pages line equal to the packs bought across this person's sites.
- * On a plan without packs (or no paid plan), the packs are dropped and the line removed.
- */
-export async function syncPagePacks(userId: string) {
-    const db = useDb()
-    const { account, payer } = await loadPayer(userId)
-    if (payer?.isPlatformAdmin) return
-    const active = !!account?.stripeSubscriptionId && accountStatus(account, false) === 'active'
-    const allowed = active && limitsFor('active', accountPlan(account)).pagePacks
-    if (!allowed) {
-        await db.update(schema.sites).set({ extraPagePacks: 0 }).where(and(eq(schema.sites.billingUserId, userId), sql`${schema.sites.extraPagePacks} > 0`))
-        if (!active) return
-    }
-    const r = await db.execute<{ n: number }>(sql`select coalesce(sum(extra_page_packs), 0)::int n from sites where billing_user_id = ${userId} and deleted_at is null`)
-    const packs = allowed ? Number(r.rows[0]?.n ?? 0) : 0
-    const interval = (account!.interval as BillingInterval) ?? 'month'
-    await syncAddOnLine(account!.stripeSubscriptionId!, /^slate_extra_pages_/, PAGE_PACK_LOOKUP(interval), packs, 'Extra pages aren’t available right now. Please try again later.')
-}
-
-/** Pages a site has, and how many it may have with its plan and packs. */
+/** Pages a site has, and how many its agreement includes. */
 export async function sitePages(site: Site) {
     const r = await useDb().execute<{ n: number }>(sql`select count(*)::int n from pages where site_id = ${site.id}`)
     const { limits } = await payerLimits(site)
-    return { used: Number(r.rows[0]?.n ?? 0), packs: site.extraPagePacks, limit: pageLimit(limits, site.extraPagePacks), limits }
+    return { used: Number(r.rows[0]?.n ?? 0), limit: limits.pagesPerSite, limits }
 }
 
-/** Throws a friendly 402 when the site has no room for another page, pointing at extra pages on Business. */
+/** Throws a friendly 402 when the site has no room for another page. Existing pages can always be edited. */
 export async function requirePageRoom(site: Site) {
     const p = await sitePages(site)
     if (p.used < p.limit) return
-    const more = p.limits.pagePacks ? `Add ${PAGE_PACK.pages} more pages for ${formatPence(PAGE_PACK.monthly)} a month in Billing.` : 'Change plan in Billing for more.'
-    throw createError({ statusCode: 402, statusMessage: `You’ve used all ${p.limit} pages on this site. ${more} Projects count as pages.` })
+    throw createError({ statusCode: 402, statusMessage: `You’ve used all ${p.limit} pages your plan includes on this site. Projects and events count as pages. ${ASK_FOR_MORE}` })
 }
 
 /** The site in the route, for the person who pays for it (owner role). Anyone else gets a 403. */
@@ -267,6 +213,9 @@ export async function requirePayer(event: H3Event) {
     if (site.billingUserId !== user.id) throw createError({ statusCode: 403, statusMessage: 'Only the person who pays for this site can do this' })
     return { site, user }
 }
+
+/** Where a client goes when they reach a limit: Slate agrees more with them */
+export const ASK_FOR_MORE = 'Ask us for more in Support.'
 
 // Last in the file: Nuxt's auto-import scanner drops the export straight after an object literal
 /** The columns holding an agreed plan, emptied. */

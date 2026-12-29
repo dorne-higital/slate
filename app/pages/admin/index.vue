@@ -30,7 +30,7 @@ interface AdminOverview {
     live: boolean
     sites: { live: number, offline: number, deleted: number, new7: number }
     people: { total: number, new7: number, new30: number }
-    billing: { trial: number, expired: number, pastDue: number, cancelling: number, starter: number, business: number, studio: number, paying: number, mrr: number, domainRevenueYear: number }
+    billing: { trial: number, expired: number, pastDue: number, cancelling: number, paying: number, free: number, mrr: number, domainRevenueYear: number }
     domains: { active: number, pending: number, error: number, bought: number, failedOrders: number }
     activity: { replies7: number, published7: number }
     support: { open: number }
@@ -45,9 +45,8 @@ const planBars = computed(() => {
     if (!b) return []
     const rows = [
         { label: 'Free trial', n: b.trial, cls: 'trial' },
-        { label: 'Starter', n: b.starter, cls: 'starter' },
-        { label: 'Business', n: b.business, cls: 'business' },
-        { label: 'Studio', n: b.studio, cls: 'studio' },
+        { label: 'Paying', n: b.paying, cls: 'business' },
+        { label: 'Free', n: b.free, cls: 'starter' },
         { label: 'Paused (trial ended)', n: b.expired, cls: 'expired' }
     ]
     const max = Math.max(1, ...rows.map(r => r.n))
@@ -60,7 +59,7 @@ const clearFilters = () => Object.assign(filters, NO_SITE_FILTERS)
 const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'paused', 'offline', 'guides', 'deleted']
 const stageCount = (st: SiteStage) => (data.value?.sites ?? []).filter(s => s.stage === st).length
 const stageOptions = computed(() => [{ value: 'any', label: 'Any status' }, ...STAGE_ORDER.filter(st => stageCount(st)).map(st => ({ value: st, label: `${SITE_STAGE_LABELS[st].label} (${stageCount(st)})` }))])
-const planOptions = sitePlanOptions(PLANS.map(p => p.name))
+const planOptions = sitePlanOptions()
 const whoseName = { all: 'All', mine: 'Your sites', clients: 'Client sites' } as const
 const whoseCount = (w: 'all' | 'mine' | 'clients') => (data.value?.sites ?? []).filter(s => !s.deletedAt && (w === 'all' || (w === 'mine') === s.mine)).length
 const statusName: Record<BillingStatus, string> = { comped: 'No bill', trial: 'Trial', active: 'Paying', past_due: 'Payment failed', expired: 'Paused' }
@@ -290,7 +289,7 @@ const linkFor = (address: string) => `${address.includes('localhost') ? 'http' :
                                     </template>
                                     <template v-else>
                                         <button v-if="s.mine && !s.isGuides && !s.personal && s.billing.status === 'comped'" class="btn btn-ghost btn-sm" type="button" :aria-label="`Hand ${s.name} over to its business`" @click="startHandOver(s)">Hand over</button>
-                                        <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/billing?site=${s.id}`" :aria-label="`Billing for ${s.name}`">Billing</NuxtLink>
+                                        <NuxtLink class="btn btn-ghost btn-sm" :to="`/admin/clients/${s.id}`" :aria-label="`Plan for ${s.name}`">Plan</NuxtLink>
                                         <button v-if="!s.isGuides" class="btn btn-ghost btn-sm icon-btn del-btn" type="button" :aria-label="`Delete ${s.name}`" title="Delete" @click="startDelete(s)">
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
                                             <span class="phone-only">Delete</span>

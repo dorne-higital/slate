@@ -3,7 +3,7 @@ import { activeSiteFilters, matchesSiteFilters, NO_SITE_FILTERS, sitePlanOptions
 
 const now = new Date('2026-12-22T12:00:00Z').getTime()
 const daysAgo = (n: number) => new Date(now - n * 86_400_000).toISOString()
-const site = (over: Partial<Parameters<typeof matchesSiteFilters>[0]> = {}) => ({ stage: 'live' as const, createdAt: daysAgo(3), pageCount: 8, billing: { status: 'active' as const, plan: 'Business' }, ...over })
+const site = (over: Partial<Parameters<typeof matchesSiteFilters>[0]> = {}) => ({ stage: 'live' as const, createdAt: daysAgo(3), pageCount: 8, billing: { status: 'active' as const, plan: '£40/mo' }, ...over })
 const f = (over: Partial<typeof NO_SITE_FILTERS> = {}) => ({ ...NO_SITE_FILTERS, ...over })
 
 describe('admin site filters', () => {
@@ -16,9 +16,9 @@ describe('admin site filters', () => {
         expect(matchesSiteFilters(site({ stage: 'staging' }), f({ stage: 'live' }), now)).toBe(false)
         expect(matchesSiteFilters(site({ stage: 'staging' }), f({ stage: 'staging' }), now)).toBe(true)
     })
-    it('filters by paying plan or billing state', () => {
-        expect(matchesSiteFilters(site(), f({ plan: 'plan:Business' }), now)).toBe(true)
-        expect(matchesSiteFilters(site(), f({ plan: 'plan:Starter' }), now)).toBe(false)
+    it('filters by billing state', () => {
+        expect(matchesSiteFilters(site(), f({ plan: 'active' }), now)).toBe(true)
+        expect(matchesSiteFilters(site(), f({ plan: 'trial' }), now)).toBe(false)
         expect(matchesSiteFilters(site({ billing: { status: 'trial', plan: null } }), f({ plan: 'trial' }), now)).toBe(true)
         expect(matchesSiteFilters(site(), f({ plan: 'comped' }), now)).toBe(false)
     })
@@ -33,8 +33,9 @@ describe('admin site filters', () => {
         expect(matchesSiteFilters(site({ pageCount: 3 }), f({ pages: 'small' }), now)).toBe(true)
         expect(matchesSiteFilters(site({ pageCount: 3 }), f({ pages: 'built' }), now)).toBe(false)
     })
-    it('counts the filters in use and lists plans before billing states', () => {
+    it('counts the filters in use and lists paying first', () => {
         expect(activeSiteFilters(f({ stage: 'live', pages: 'built' }))).toBe(2)
-        expect(sitePlanOptions(['Starter']).map(o => o.value).slice(0, 3)).toEqual(['any', 'plan:Starter', 'trial'])
+        expect(sitePlanOptions().map(o => o.value)).toEqual(['any', 'active', 'trial', 'past_due', 'expired', 'comped'])
+        expect(sitePlanOptions().some(o => /Starter|Business|Studio/.test(o.label))).toBe(false)
     })
 })

@@ -28,16 +28,19 @@ export async function ensureCustomer(user: { id: string, name: string, email: st
     return customer.id as string
 }
 
-async function listPrice(plan: PlanKey, interval: BillingInterval) {
-    const prices = await adminStripe<{ data: { id: string, product: string }[] }>('GET', 'prices', { lookup_keys: [priceLookupKey(plan, interval)], active: true })
-    if (!prices.data[0]) throw createError({ statusCode: 503, statusMessage: 'That plan has no price in Stripe. Run yarn stripe:setup.' })
-    return prices.data[0]
+/** Every agreed price sits on one Stripe product, "Slate website" (made here the first time it's needed). */
+export async function websiteProduct() {
+    const found = await adminStripe('GET', `products/${WEBSITE_PRODUCT}`).catch(() => null)
+    if (found?.id) return found.id as string
+    const made = await adminStripe('POST', 'products', { id: WEBSITE_PRODUCT, name: 'Slate website', description: 'Your website on Slate, as agreed with you' })
+    return made.id as string
 }
 
 const NO_CARD = 'They have no card saved yet. Keep them on invoice, or ask them to add a card first.'
 const unix = (d: Date) => Math.floor(d.getTime() / 1000)
-const planLine = (sub: Record<string, any>) => ((sub.items?.data ?? []) as Record<string, any>[])
-    .find(i => /^slate_(starter|business|studio)_/.test(i.price?.lookup_key ?? '') || i.price?.metadata?.slate_plan)
+const subItems = (sub: Record<string, any>) => (sub.items?.data ?? []) as Record<string, any>[]
+/** The agreement's line on a subscription: the first that isn't an old page-pack or extra-site add-on */
+const planLine = (sub: Record<string, any>) => subItems(sub).find(i => !/^slate_extra_/.test(i.price?.lookup_key ?? '')) ?? subItems(sub)[0]
 
 async function loadAccount(userId: string) {
     return (await useDb().query.billingAccounts.findFirst({ where: eq(schema.billingAccounts.userId, userId) }))!
@@ -50,7 +53,7 @@ async function archivePrice(priceId: string | null) {
 }
 
 /**
- * Sets the plan for whoever pays for a site (Admin → Billing): the features, their price (0 = free), monthly or yearly,
+ * Sets the agreement for whoever pays for a site (Admin › Clients): their price (0 = free), monthly or yearly,
  * and card or invoice. If Slate covered the site, its first owner who isn't an admin becomes the payer.
  *  - free: applies at once, with no subscription (any running one ends now)
  *  - card, nothing running: waits for them to add their card from Billing (outcome 'waiting')
@@ -83,9 +86,6 @@ export async function setClientPlan(site: Site, input: PlanInput) {
     if (sub && line && input.amount > 0) {
         const current = line.price?.recurring?.interval
         if (current !== input.interval && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'Changing how often they pay starts a new period today. Pick "Straight away".' })
-        // Stripe applies a price's features as soon as it's on the subscription, so new features can't wait
-        if (accountPlan(account) !== input.plan && input.when === 'next') throw createError({ statusCode: 400, statusMessage: 'New features apply straight away. Pick "Straight away".' })
-        if (current !== input.interval && (sub.items?.data ?? []).length > 1) throw createError({ statusCode: 400, statusMessage: `They pay ${current}ly with extras on the same bill, so the price must be ${current}ly too.` })
         if (input.collection === 'card' && sub.collection_method !== 'charge_automatically') {
             const c = await adminStripe('GET', `customers/${customer}`)
             if (!sub.default_payment_method && !c.invoice_settings?.default_payment_method) throw createError({ statusCode: 400, statusMessage: NO_CARD })
@@ -108,34 +108,32 @@ export async function setClientPlan(site: Site, input: PlanInput) {
     if (input.amount === 0) {
         await archivePrice(account.customPriceId)
         await saveAccount(who.user.id, {
-            ...NO_AGREED_PLAN, freePlan: true, customPlan: input.plan, customAmount: 0, plan: input.plan, interval: null,
+            ...NO_AGREED_PLAN, freePlan: true, customAmount: 0, plan: null, interval: null,
             stripeSubscriptionId: null, status: null, cancelAtPeriodEnd: false, currentPeriodEnd: null
         })
         outcome = 'free'
     } else {
-        const base = await listPrice(input.plan, input.interval)
         const price = await adminStripe('POST', 'prices', {
-            product: base.product, unit_amount: input.amount, currency: 'gbp', recurring: { interval: input.interval },
-            nickname: `Price for ${who.user.email}`, metadata: { slate_plan: input.plan, slate_special: '1', userId: who.user.id }
+            product: await websiteProduct(), unit_amount: input.amount, currency: 'gbp', recurring: { interval: input.interval },
+            nickname: `Price for ${who.user.email}`, metadata: { slate_agreement: '1', userId: who.user.id }
         })
         const agreed = {
-            freePlan: false, customPriceId: price.id, customPlan: input.plan, customInterval: input.interval, customAmount: input.amount,
+            freePlan: false, customPriceId: price.id, customPlan: null, customInterval: input.interval, customAmount: input.amount,
             collection: input.collection, daysUntilDue: input.collection === 'invoice' ? input.daysUntilDue : null, firstPaymentAt: input.firstPaymentAt,
-            // A free plan that this replaces leaves its features behind until the new plan starts
             ...(wasFree ? { plan: null, cancelAtPeriodEnd: false, currentPeriodEnd: null } : {})
         }
         const oldPrice = account.customPriceId
         if (sub && line) {
-            // One call, so the price and how they pay change together or not at all; saved here only once Stripe agrees
+            // One call, so the price and how they pay change together or not at all; saved here only once Stripe agrees.
+            // Any old page-pack or extra-site lines go, leaving the one agreed price.
             const updated = await adminStripe('POST', `subscriptions/${sub.id}`, {
-                items: [{ id: line.id, price: price.id }],
+                items: subscriptionItems(subItems(sub).map(i => ({ id: i.id, lookupKey: i.price?.lookup_key })), price.id),
                 proration_behavior: input.when === 'now' ? 'always_invoice' : 'none',
                 collection_method: input.collection === 'invoice' ? 'send_invoice' : 'charge_automatically',
                 days_until_due: input.collection === 'invoice' ? input.daysUntilDue : undefined
             })
             await saveAccount(who.user.id, agreed)
             await syncSubscription(updated)
-            await syncExtraSites(who.user.id)
             outcome = 'changed'
         } else if (input.collection === 'invoice') {
             await saveAccount(who.user.id, agreed)
@@ -161,7 +159,10 @@ export async function setClientPlan(site: Site, input: PlanInput) {
         }
         if (oldPrice !== price.id) await archivePrice(oldPrice)
     }
-    if (input.email) await sendPlanEmail(who.user, site, outcome, input).catch(err => console.error('[billing] plan email failed', err))
+    if (input.email) {
+        const included = (await loadAccount(who.user.id)).included ?? await getDefaultIncluded()
+        await sendPlanEmail(who.user, site, outcome, input, included).catch(err => console.error('[billing] plan email failed', err))
+    }
     return { user: who.user, outcome }
 }
 
@@ -272,3 +273,6 @@ export async function cancellationsFor(where?: SQL) {
         .where(where).orderBy(desc(schema.billingCancellations.createdAt)).limit(30)
     return rows.map(r => ({ ...r, reasonLabel: CANCEL_REASONS.find(c => c.key === r.reason)?.label ?? r.reason, endsAt: r.endsAt?.toISOString() ?? null, undoneAt: r.undoneAt?.toISOString() ?? null, createdAt: r.createdAt.toISOString() }))
 }
+
+/** The Stripe product every agreed price is made on */
+export const WEBSITE_PRODUCT = 'slate_website'

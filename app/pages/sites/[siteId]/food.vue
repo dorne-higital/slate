@@ -156,9 +156,9 @@ const savedLabel = computed(() => ({ saved: 'All changes saved', saving: 'Saving
         </div>
 
         <div v-if="!allowed && !menus.length" class="panel upsell">
-            <b>Food and drink menus come with the Business and Studio plans</b>
+            <b>Food and drink menus aren’t included in your plan</b>
             <p class="muted">Build your lunch, dinner and drinks menus once, with prices, allergens and dietary labels, and change them from your phone in seconds. No more re-uploading PDFs.</p>
-            <NuxtLink class="btn btn-dark" :to="`/sites/${siteId}/billing`">See plans</NuxtLink>
+            <NuxtLink class="btn btn-dark" :to="`/sites/${siteId}/support`">Ask us about them</NuxtLink>
         </div>
 
         <div v-else class="two">
@@ -183,7 +183,7 @@ const savedLabel = computed(() => ({ saved: 'All changes saved', saving: 'Saving
                         <button class="btn btn-dark btn-sm" type="submit" :disabled="!newName.trim()">Add</button>
                     </div>
                 </form>
-                <p v-if="!allowed" class="muted small">Adding more menus needs the Business plan. <NuxtLink :to="`/sites/${siteId}/billing`">See plans</NuxtLink></p>
+                <p v-if="!allowed" class="muted small">Adding more menus isn’t included in your plan. <NuxtLink :to="`/sites/${siteId}/support`">Ask us about it</NuxtLink></p>
                 <p v-if="error" class="error-box" role="alert">{{ error }}</p>
             </aside>
 

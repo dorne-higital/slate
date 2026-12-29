@@ -6,7 +6,7 @@ order: 4
 related: calendly-booking, add-a-block
 popular: false
 ---
-Booking apps come with the Business and Studio plans. Your diary, payments and reminders stay in your booking app; your site shows its calendar or sends people there to book.
+Booking apps need every integration in your plan (shown on your **Billing** page). Your diary, payments and reminders stay in your booking app; your site shows its calendar or sends people there to book.
 
 | App | On your site |
 | --- | --- |

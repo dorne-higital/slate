@@ -23,7 +23,7 @@ const links = computed(() => [
     { to: '/admin/applications', label: 'Applications', badge: applying.value },
     { to: '/admin/reviews', label: 'Reviews', badge: reviewing.value },
     { to: '/admin/marketing', label: 'Marketing' },
-    { to: '/admin/billing', label: 'Billing' },
+    { to: '/admin/clients', label: 'Clients' },
     { to: '/admin/errors', label: 'Errors', badge: errors.value },
     { to: '/admin/domains', label: 'Domains' },
     { to: '/admin/backups', label: 'Backups' },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 const route = useRoute()
 const slug = String(route.params.slug)
 const { data, error } = await useFetch(`/api/marketing/guides/${slug}`)
@@ -28,7 +28,6 @@ useMarketingSeo(`/guides/${slug}`, {
         ...(post.value.coverImage ? { image: post.value.coverImage } : {})
     }]
 })
-const { maintenance } = useRuntimeConfig().public
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
@@ -43,15 +42,10 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
         <div v-if="post.coverImage" class="mk-wrap cover"><img :src="post.coverImage" alt="" width="1200" height="630" fetchpriority="high"></div>
         <div class="mk-wrap body">
             <RichText :text="post.body" :top="2" />
-            <aside v-if="maintenance" class="try">
+            <aside class="try">
                 <b>Want us to build your website?</b>
                 <span>Tell us about your project. We design and build it, host it and look after the changes, and a real person replies within a working day.</span>
                 <NuxtLink class="btn btn-lichen" to="/">Tell us about your project</NuxtLink>
-            </aside>
-            <aside v-else class="try">
-                <b>Make your website with Slate</b>
-                <span>Ready-made blocks, your own domain, forms and a site health check, from {{ formatPence(Math.min(...PLANS.map(p => p.monthly))) }} a month. {{ TRIAL_DAYS }} days free, no card needed.</span>
-                <NuxtLink class="btn btn-lichen" to="/get-started">Get started</NuxtLink>
             </aside>
         </div>
         <section v-if="data.more.length" class="mk-section tint">

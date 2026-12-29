@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const endsAt = after.currentPeriodEnd
     await db.insert(schema.billingCancellations).values({ userId: user.id, siteId: site.id, reason: reason.key, comment, keptBy, endsAt })
     const when = endsAt ? endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }) : 'the end of their period'
-    await alertPlatformAdmins(`${site.name} cancelled`, `${user.name} (${user.email}) cancelled the plan for ${site.name}. It ends on ${when}.\n\nWhy: ${reason.label}${comment ? `\n\nTheir words: ${comment}` : ''}${keptBy ? `\n\nWhat would have kept them: ${keptBy}` : ''}\n\nThey can keep their plan until then. ${appUrl(`/admin/billing?site=${site.id}`)}`)
+    await alertPlatformAdmins(`${site.name} cancelled`, `${user.name} (${user.email}) cancelled the plan for ${site.name}. It ends on ${when}.\n\nWhy: ${reason.label}${comment ? `\n\nTheir words: ${comment}` : ''}${keptBy ? `\n\nWhat would have kept them: ${keptBy}` : ''}\n\nThey can keep their plan until then. ${appUrl(`/admin/clients/${site.id}`)}`)
         .catch(err => console.error('[billing] cancel alert failed', err))
     return { endsAt: endsAt?.toISOString() ?? null }
 })

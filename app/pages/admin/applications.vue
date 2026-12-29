@@ -45,7 +45,6 @@ watch(shown, (list) => {
 // Their look: the starting palette, then their own changes
 const lookOf = (a: Row) => ({ ...DEFAULT_THEME, ...(THEME_PRESETS.find(p => p.name === a.answers.palette)?.theme ?? {}), ...(a.answers.theme ?? {}) })
 const KIND = (a: Row) => businessLabel(a.answers.sector, a.answers.sectorOther)
-const PLAN = (key: string) => findPlan(key)?.name ?? 'Not sure yet'
 // From the enquiry chat on the home page rather than Get started: fewer questions, a budget and timing instead
 const fromChat = (a: Row) => !!(a.answers.need || a.answers.pageCount || a.answers.budget || a.answers.timing)
 const subtitle = (a: Row) => [fromChat(a) ? 'Enquiry' : KIND(a), a.answers.town && `in ${a.answers.town}`].filter(Boolean).join(' ')
@@ -178,7 +177,7 @@ async function copy(text: string) {
                         <div v-if="open.answers.website"><dt>Current website</dt><dd>{{ open.answers.website }}</dd></div>
                         <div v-if="open.answers.pages.length"><dt>Pages</dt><dd>{{ open.answers.pages.join(', ') }}</dd></div>
                         <div v-if="!fromChat(open)"><dt>Domain</dt><dd>{{ APPLICATION_DOMAIN_LABELS[open.answers.domain] }}<template v-if="open.answers.domainName">: {{ open.answers.domainName }}</template></dd></div>
-                        <div v-if="!fromChat(open)"><dt>Plan</dt><dd>{{ PLAN(open.answers.plan) }}</dd></div>
+                        <div><dt>Price</dt><dd>To agree with them</dd></div>
                         <div v-if="!fromChat(open)"><dt>Look</dt><dd class="look">
                             <template v-if="open.answers.palette && open.answers.palette !== 'unsure'">
                                 <span v-for="k in (['primary', 'accent', 'dark', 'soft'] as const)" :key="k" class="sw" :style="{ background: lookOf(open)[k] }" :title="`${k} ${lookOf(open)[k]}`" />

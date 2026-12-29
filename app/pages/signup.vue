@@ -5,7 +5,7 @@ const { refresh } = useMe()
 const route = useRoute()
 // Joining someone's site from an invitation link: account only, no layout step
 const inviteToken = typeof route.query.invite === 'string' ? route.query.invite : ''
-// Sign-up is by private link (Admin → Dashboard) or invitation only; businesses apply at /get-started
+// Sign-up is by private link (Admin → Dashboard) or invitation only; businesses tell us about themselves on the home page
 const signupKey = typeof route.query.key === 'string' ? route.query.key : ''
 const { data: keyOpen } = await useAsyncData('signup-open', () => signupKey
     ? useRequestFetch()<{ open: boolean }>('/api/public/signup-open', { query: { key: signupKey } }).then(r => r.open).catch(() => false)
@@ -22,7 +22,7 @@ const createdSiteId = ref<string | null>(null)
 const freeAddress = ref('')
 // Only people with a working invitation or private link can make an account here
 const closed = computed(() => !invite.value && !keyOpen.value)
-if (closed.value && !inviteToken && !signupKey) await navigateTo('/get-started', { redirectCode: 302 })
+if (closed.value && !inviteToken && !signupKey) await navigateTo('/', { redirectCode: 302 })
 useHead(() => ({ title: closed.value ? 'Link expired · Slate' : 'Start your site · Slate' }))
 const form = reactive({ name: '', email: '', password: '', siteName: '', layout: 'trade', country: 'GB' })
 const outsideUk = computed(() => form.country === 'other')
@@ -73,7 +73,7 @@ async function create() {
                     <h1>This link has run out</h1>
                     <p>{{ inviteToken ? 'This invitation has expired or has already been used. Ask whoever invited you for a new link.' : 'This sign-up link has expired. Ask us for a new one, or tell us about your business and we’ll build your site with you.' }}</p>
                 </div>
-                <NuxtLink class="btn btn-lichen btn-lg" to="/get-started">Tell us about your business</NuxtLink>
+                <NuxtLink class="btn btn-lichen btn-lg" to="/">Tell us about your business</NuxtLink>
                 <p class="small">Already have an account? <NuxtLink to="/login">Log in</NuxtLink></p>
             </div>
 

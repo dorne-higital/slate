@@ -17,7 +17,7 @@ useHead({ title: 'Integrations · Slate' })
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
 const values = ref<SiteIntegrations>({ ...(site.value?.integrations as SiteIntegrations) })
 const connections = computed<SiteConnectionsView>(() => conn.value?.connections ?? {})
-const limits = computed(() => (site.value as { billing?: { limits?: PlanLimits } } | null)?.billing?.limits)
+const limits = computed(() => (site.value as unknown as { billing?: { limits?: Included } } | null)?.billing?.limits)
 
 // ── Status of each card ──
 type Status = { label: string, tone: 'ok' | 'warn' | 'off' | 'lock' | 'soon' | 'none' }
@@ -36,7 +36,7 @@ function status(i: CatalogueItem): Status {
         if (c) return { label: 'Connected', tone: 'ok' }
     }
     if (i.kind === 'id' && i.key && values.value[i.key]) return { label: 'Connected', tone: 'ok' }
-    if (locked(i)) return { label: 'Business plan', tone: 'lock' }
+    if (locked(i)) return { label: 'Not in your plan', tone: 'lock' }
     return { label: '', tone: 'none' }
 }
 const isOn = (i: CatalogueItem) => ['ok', 'warn'].includes(status(i).tone) && i.kind !== 'builtin'
@@ -236,8 +236,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <p class="about">{{ active.about ?? active.desc }}</p>
 
                 <div v-if="locked(active) && !isOn(active)" class="lock">
-                    <b>{{ active.name }} comes with the Business and Studio plans.</b>
-                    <NuxtLink :to="`/sites/${siteId}/billing`" class="btn btn-lichen btn-sm">See plans</NuxtLink>
+                    <b>{{ active.name }} isn’t included in your plan.</b>
+                    <NuxtLink :to="`/sites/${siteId}/support`" class="btn btn-lichen btn-sm">Ask us about it</NuxtLink>
                 </div>
 
                 <!-- Built-in visitor stats: on/off -->

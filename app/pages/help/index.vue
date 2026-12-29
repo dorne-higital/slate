@@ -1,9 +1,7 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 const page = useMarketingSeo('/help')
-const { comingSoon } = useRuntimeConfig().public
 const { me, to: support, label: supportLabel } = await useHelpSupport()
-const plain = computed(() => !!comingSoon && !me.value?.isPlatformAdmin)
 const { data } = await useFetch('/api/help')
 const q = ref('')
 const all = computed(() => (data.value?.areas ?? []).flatMap(a => a.articles.map(x => ({ ...x, area: a.name }))))
@@ -14,7 +12,6 @@ const popular = computed(() => all.value.filter(a => a.popular))
 
 <template>
     <div>
-        <MkPlainHeader v-if="plain" />
         <section class="top">
             <div class="mk-wrap">
                 <p class="eyebrow">Help centre</p>

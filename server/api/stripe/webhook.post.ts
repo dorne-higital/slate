@@ -16,7 +16,6 @@ export default defineEventHandler(async (event) => {
         // Re-read so out-of-order events can't leave stale state
         await syncSubscription(await stripe('GET', `subscriptions/${obj.id}`))
     } else if (evt.type === 'checkout.session.completed' && obj.subscription) {
-        forgetFoundingCount()
         await syncSubscription(await stripe('GET', `subscriptions/${obj.subscription}`))
     }
     return { received: true }

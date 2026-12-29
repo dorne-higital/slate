@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CATALOGUE, INTEGRATIONS, androidAppLinksParts, cleanConnectionUrl, cleanIntegrationValue, maskSecret } from '../../shared/utils/integrations'
-import { PLANS, connectionsAllowed, integrationAllowed } from '../../shared/utils/plans'
+import { DEFAULT_INCLUDED, connectionsAllowed, integrationAllowed } from '../../shared/utils/included'
 
 const FP = '14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5'
 
@@ -86,12 +86,12 @@ describe('connections', () => {
         expect(maskSecret(`${'ab'.repeat(16)}-zz9`)).toBe('…-zz9')
     })
 
-    it('come with Business and Studio; Starter gets WhatsApp and search', () => {
-        const [starter, business] = PLANS
-        expect(connectionsAllowed(starter!.limits)).toBe(false)
-        expect(connectionsAllowed(business!.limits)).toBe(true)
-        expect(integrationAllowed(starter!.limits, 'whatsapp')).toBe(true)
-        expect(integrationAllowed(starter!.limits, 'metaPixel')).toBe(false)
+    it('come with every integration; basic gets WhatsApp and search only', () => {
+        const basic = { ...DEFAULT_INCLUDED, integrations: 'basic' as const }
+        expect(connectionsAllowed(basic)).toBe(false)
+        expect(connectionsAllowed(DEFAULT_INCLUDED)).toBe(true)
+        expect(integrationAllowed(basic, 'whatsapp')).toBe(true)
+        expect(integrationAllowed(basic, 'metaPixel')).toBe(false)
     })
 })
 

@@ -3,7 +3,7 @@
 export interface SiteFilters {
     /** a SiteStage, or 'any' (every stage except deleted) */
     stage: 'any' | SiteStage
-    /** 'any', a billing status (trial, past_due, expired, comped), or 'plan:<name>' for a paying plan */
+    /** 'any', or a billing status (active, trial, past_due, expired, comped) */
     plan: string
     created: 'any' | '7' | '30' | '90' | 'older'
     pages: 'any' | 'empty' | 'small' | 'built'
@@ -26,11 +26,11 @@ export const SITE_PAGES_OPTIONS = [
     { value: 'built', label: '6 pages or more' }
 ] as const
 
-/** The plan dropdown: paying plans first, then the other billing states */
-export function sitePlanOptions(planNames: string[]) {
+/** The plan dropdown: paying first, then the other billing states. Prices are agreed per client, so there are no tiers. */
+export function sitePlanOptions() {
     return [
         { value: 'any', label: 'Any plan' },
-        ...planNames.map(n => ({ value: `plan:${n}`, label: n })),
+        { value: 'active', label: 'Paying' },
         { value: 'trial', label: 'Free trial' },
         { value: 'past_due', label: 'Payment failed' },
         { value: 'expired', label: 'Paused after trial' },
@@ -43,11 +43,7 @@ interface FilterableSite { stage: SiteStage, createdAt: string, pageCount: numbe
 export function matchesSiteFilters(s: FilterableSite, f: SiteFilters, now = Date.now()): boolean {
     // Deleted sites only show when asked for
     if (f.stage === 'any' ? s.stage === 'deleted' : s.stage !== f.stage) return false
-    if (f.plan !== 'any') {
-        if (f.plan.startsWith('plan:')) {
-            if (s.billing.plan !== f.plan.slice(5)) return false
-        } else if (s.billing.status !== f.plan) return false
-    }
+    if (f.plan !== 'any' && s.billing.status !== f.plan) return false
     if (f.created !== 'any') {
         const days = (now - new Date(s.createdAt).getTime()) / 86_400_000
         if (f.created === 'older' ? days <= 90 : days > Number(f.created)) return false

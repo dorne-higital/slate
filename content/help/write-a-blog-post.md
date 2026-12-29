@@ -6,7 +6,7 @@ order: 1
 related: schedule-a-post, post-categories, share-images
 popular: false
 ---
-The blog comes with the Business and Studio plans.
+Your **Billing** page shows whether your plan includes the blog. If it doesn’t, ask us in **Support**.
 
 1. Open **Blog** in the sidebar and press **New post**.
 2. Type the **Title** and write the post. Leave a blank line between paragraphs.

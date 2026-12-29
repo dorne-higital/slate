@@ -1,4 +1,3 @@
-import { SECTORS } from './marketingSectors'
 /**
  * Kinds of business for the "Get started" form, grouped, each mapped to the closest starting template
  * (shared/utils/siteTemplates.ts). Older applications stored one of the five broad SECTORS slugs, which still work.
@@ -13,6 +12,16 @@ const t = (layout: string, ...labels: string[]): BusinessType[] =>
 const RENAMED: Record<string, string> = { caf: 'cafe' }
 const find = (key: string) => BUSINESS_TYPES.flatMap(g => g.items).find(i => i.key === (RENAMED[key] ?? key))
 
+/** How the old broad kinds read, for applications saved before the groups */
+const OLD_LABELS: Record<string, string> = {
+    'trades': 'Plumbers, electricians, builders and decorators',
+    'salons-and-clinics': 'Hair and beauty salons, therapists and clinics',
+    'shops-and-cafes': 'Independent shops, cafés, bakeries and makers',
+    'restaurants-and-pubs': 'Restaurants, pubs, takeaways and tearooms',
+    'clubs-and-charities': 'Sports clubs, charities and community groups',
+    'freelancers-and-studios': 'Designers, developers and small agencies'
+}
+
 const OLD: Record<string, string> = { 'trades': 'trade', 'salons-and-clinics': 'beauty', 'shops-and-cafes': 'shop', 'restaurants-and-pubs': 'food', 'clubs-and-charities': 'club', 'freelancers-and-studios': 'studio' }
 
 /** The starting layout for a kind of business ('blank' when unknown or 'other'). */
@@ -24,7 +33,7 @@ export function businessLayout(key: string): string {
 export function businessLabel(key: string, other = ''): string {
     if (key === 'other') return other || 'Something else'
     return find(key)?.label
-        ?? SECTORS.find(s => s.slug === key)?.eyebrow.replace(/^For /, '').replace(/^./, c => c.toUpperCase())
+        ?? OLD_LABELS[key]
         ?? key
 }
 

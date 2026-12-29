@@ -25,7 +25,7 @@ describe('applying instead of signing up', () => {
     it('closes open sign-up to the public', async () => {
         const r = await new Client().post('/api/signup', { name: 'x', email: testEmail('closed'), password: 'correct-horse-battery', siteName: 'x', layout: 'blank', country: 'GB', turnstile: TURNSTILE_TEST_TOKEN })
         expect(r.status).toBe(403)
-        expect(r.json.statusMessage).toMatch(/get-started/)
+        expect(r.json.statusMessage).toMatch(/slatecms.co.uk/)
         expect((await new Client().get('/api/public/signup-open')).json.open).toBe(false)
     })
 
@@ -73,9 +73,9 @@ describe('applying instead of signing up', () => {
         expect(user!.email_verified).toBe(true)
         const [site] = await sql`select billing_user_id, theme from sites where id = ${created.json.siteId}` as { billing_user_id: string, theme: { primary?: string, headingFont?: string } }[]
         expect(site!.billing_user_id).toBe(user!.id)
-        // A plumber starts without Food & drink, with Projects
+        // A plumber starts without Food & drink or Events, with Projects
         const [sections] = await sql`select hidden_sections from sites where id = ${created.json.siteId}` as { hidden_sections: string[] }[]
-        expect(sections!.hidden_sections).toEqual(['food'])
+        expect([...sections!.hidden_sections].sort()).toEqual(['events', 'food'])
         // Exactly the pages they asked for: Home first, Contact last, each with its starting layout
         const pages = await sql`select title, path, blocks from pages where site_id = ${created.json.siteId} order by position` as { title: string, path: string, blocks: { type: string }[] }[]
         expect(pages.map(p => p.title)).toEqual(['Home', 'Services', 'Get a quote'])
