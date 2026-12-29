@@ -2,9 +2,12 @@
 export const SEO_TITLE_MAX = 60
 export const SEO_DESCRIPTION_MAX = 160
 
+/** A title ending without any separator typed at its start (" | Larchmere" → "Larchmere"): the page adds its own */
+const bareSuffix = (v: string) => v.replace(/^[\s|·:•–—-]+/, '').trim()
+
 /** The <title> a page gets: its own search title, or its page title, plus the site's ending. */
 export function fullTitle(page: { title: string, seoTitle?: string | null, path?: string }, siteName: string, seo?: SiteSeo | null) {
-    const suffix = seo?.titleSuffix?.trim() || siteName
+    const suffix = bareSuffix(seo?.titleSuffix ?? '') || siteName
     // The home page is the business itself, not a page called "Home"
     if (page.path === '/' && !page.seoTitle?.trim()) return suffix
     const base = page.seoTitle?.trim() || page.title
@@ -16,7 +19,7 @@ export function cleanSiteSeo(input: unknown): SiteSeo {
     const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
     const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
     const out: SiteSeo = {}
-    const suffix = str(r.titleSuffix, 80)
+    const suffix = bareSuffix(str(r.titleSuffix, 80))
     const desc = str(r.defaultDescription, 320)
     const image = safeUrl(str(r.defaultShareImage, 1000))
     if (suffix) out.titleSuffix = suffix
