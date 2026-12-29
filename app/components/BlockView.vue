@@ -31,6 +31,7 @@ import BlockLogos from './blocks/BlockLogos.vue'
 import BlockTrust from './blocks/BlockTrust.vue'
 import BlockMarquee from './blocks/BlockMarquee.vue'
 import BlockProjects from './blocks/BlockProjects.vue'
+import BlockEventHeader from './blocks/BlockEventHeader.vue'
 import BlockEventList from './blocks/BlockEventList.vue'
 import BlockEventCards from './blocks/BlockEventCards.vue'
 import BlockEventFeatured from './blocks/BlockEventFeatured.vue'
@@ -72,6 +73,7 @@ const registry: Record<string, Component> = {
     quote: BlockQuote,
     details: BlockDetails,
     projects: BlockProjects,
+    eventHeader: BlockEventHeader,
     eventList: BlockEventList,
     eventCards: BlockEventCards,
     eventFeatured: BlockEventFeatured,

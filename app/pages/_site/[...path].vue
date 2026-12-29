@@ -47,6 +47,7 @@ provide('siteProjects', computed(() => data.value?.projects ?? []))
 provide('siteEvents', computed(() => data.value?.events ?? []))
 // On an event page: its dates and places, for the enquiry form's date picker
 provide('siteEvent', computed(() => data.value?.page.event ?? null))
+provide('sitePageTitle', computed(() => data.value?.page.title ?? ''))
 provide('siteFoodMenus', computed(() => data.value?.foodMenus ?? []))
 provide('sitePortfolio', computed(() => data.value?.portfolio ?? []))
 </script>
@@ -54,7 +55,7 @@ provide('sitePortfolio', computed(() => data.value?.portfolio ?? []))
 <template>
     <SiteShell v-if="data" :site="data.site" :menus="data.menus">
         <ProjectHeader v-if="data.page.project" :title="data.page.title" :project="data.page.project" :path="data.page.path" :theme="data.site.theme" />
-        <EventHeader v-if="data.page.event" :title="data.page.title" :info="data.page.event" />
+        <EventHeader v-if="data.page.event && !data.page.blocks.some(b => b.type === 'eventHeader')" :title="data.page.title" :info="data.page.event" />
         <BlockRenderer :blocks="data.page.blocks" />
         <ProjectMore v-if="data.page.project && data.site.theme?.projectMore" :path="data.page.path" :category="data.page.project.category" />
         <BlockRenderer v-if="data.closing?.length" :blocks="data.closing" />

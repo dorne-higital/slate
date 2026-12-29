@@ -48,6 +48,8 @@ export interface BlockType {
     /** For blocks holding a repeating list (services, reviews…), stored as props.items */
     items?: { label: string, fields: BlockField[], max: number }
     defaults: Record<string, unknown>
+    /** Only offered in the library on pages of this kind (e.g. the Event header on event pages) */
+    onlyOn?: 'event'
 }
 
 const opts = (...pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }))
@@ -336,6 +338,28 @@ export const BLOCK_TYPES: BlockType[] = [
         desc: 'Events as cards with their picture, with category filters',
         fields: [eyebrow, heading, intro, eventCategory, eventGroup('event'), { key: 'filters', label: 'Category filters', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) }, columns, eventCount, eventPlaces, eventButton, seeAllLabel, seeAllUrl],
         defaults: { eyebrow: 'Events', heading: 'Coming up', intro: '', category: '', group: 'event', filters: 'show', columns: '3', count: '6', showPlaces: 'show', eventButton: 'Find out more', buttonLabel: '', buttonUrl: '' }
+    },
+    {
+        type: 'eventHeader',
+        group: 'Events',
+        name: 'Event header',
+        desc: 'The top of an event page: its name, when and where, price, places and a button down to the form',
+        onlyOn: 'event',
+        fields: [
+            { key: 'style', label: 'Style', kind: 'select', help: 'The picture comes from the event in Events. Styles with a picture fall back to Words only when there isn’t one.', options: opts(['split', 'Words beside the picture'], ['overlay', 'Words over the picture'], ['card', 'Picture across the top, details in a card'], ['centred', 'Centred, no picture']) },
+            { key: 'showCategory', label: 'Category above the name', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showSummary', label: 'Short description', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showWhen', label: 'When it runs', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showNext', label: 'Next date', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']), help: 'Only for repeating events.' },
+            { key: 'showWhere', label: 'Where', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showPrice', label: 'Price', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showWho', label: 'Who it’s for', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) },
+            { key: 'showPlaces', label: 'Places', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']), help: 'Only for events with places.' },
+            { key: 'factsLayout', label: 'Details as', kind: 'select', options: opts(['grid', 'Two columns'], ['list', 'One list'], ['chips', 'A row of chips']) },
+            { key: 'buttonLabel', label: 'Button text', kind: 'text', help: 'Goes down to the form on this page. Leave empty for no button.', max: 60 },
+            { key: 'showBack', label: 'All events link', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) }
+        ],
+        defaults: { style: 'split', showCategory: 'show', showSummary: 'show', showWhen: 'show', showNext: 'show', showWhere: 'show', showPrice: 'show', showWho: 'show', showPlaces: 'show', showBack: 'show', buttonLabel: 'Register your interest', factsLayout: 'grid' }
     },
     {
         type: 'eventFeatured',
@@ -759,7 +783,7 @@ const LIBRARY_ORDER = [
     // Work and posts
     'projects', 'portfolio', 'gallery', 'beforeAfter', 'latestPosts',
     // Events
-    'eventList', 'eventCards', 'eventFeatured', 'eventCalendar', 'eventTimetable',
+    'eventHeader', 'eventList', 'eventCards', 'eventFeatured', 'eventCalendar', 'eventTimetable',
     // Reviews and people
     'reviews', 'reviewWall', 'reviewSpotlight', 'trust', 'team', 'stats', 'logos', 'timeline',
     // Get in touch

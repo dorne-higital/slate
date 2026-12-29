@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     const formId = await eventEnquiryForm(site)
     const block = (type: string, props: Record<string, unknown> = {}) => ({ ...newBlock(type), props: { ...newBlock(type).props, ...props } })
     const blocks = cleanBlocks([
+        block('eventHeader'),
         block('text', { eyebrow: '', heading: 'About this event', body: 'Say what happens, who it’s for and anything people should bring.' }),
         block('form', { eyebrow: '', heading: 'Register your interest', intro: 'Pick a date and leave your details. We’ll be in touch to confirm.', formId: formId ?? '', sectionAnchor: 'enquire', sectionBg: 'soft' })
     ])

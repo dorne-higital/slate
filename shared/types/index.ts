@@ -392,6 +392,23 @@ export interface EditorEvent {
 }
 
 /** An event page's own details, for its header and its enquiry form */
+/** Someone who asked for a place on an event, for the People list on the Events screen */
+export interface EventPerson {
+    replyId: string
+    formId: string
+    /** The date and time asked for, "YYYY-MM-DDTHH:MM" */
+    key: string
+    /** The date as it was shown when they asked, e.g. "Tue 12 Jan 2027 · 10:30am–12:00pm" */
+    dateLabel: string
+    name: string
+    email: string
+    phone: string
+    places: number
+    /** held: counts against places until confirmed or given back. confirmed: still counts. released: given back */
+    status: 'held' | 'confirmed' | 'released'
+    createdAt: string
+}
+
 export interface EventPageInfo {
     meta: EventMeta
     /** Dates still to come, with places left */

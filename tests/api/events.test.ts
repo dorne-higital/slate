@@ -23,9 +23,11 @@ describe('events', () => {
         expect(saved.json.next.date).toBe(d(2))
         expect(saved.json.upcomingCount).toBe(26)
 
-        // Its page starts with an About block and a Form block using the site's new "Event enquiry" form
+        // Its page starts with an Event header block, an About block and a Form block using the site's new "Event enquiry" form
         const page = await owner.client.get(`/api/sites/${owner.siteId}/pages/${made.json.id}`)
         expect(page.json.kind).toBe('event')
+        expect(page.json.blocks.map((b: { type: string }) => b.type)).toEqual(['eventHeader', 'text', 'form'])
+        expect(page.json.blocks[0].props).toMatchObject({ style: 'split', showPlaces: 'show', buttonLabel: 'Register your interest' })
         const formBlock = page.json.blocks.find((b: { type: string }) => b.type === 'form')
         expect(formBlock.props.sectionAnchor).toBe('enquire')
         const [form] = await sql`select id, fields from forms where id = ${formBlock.props.formId}` as { id: string, fields: { id: string, label: string }[] }[]
@@ -65,10 +67,31 @@ describe('events', () => {
         expect(listed.fullCount).toBe(1)
         expect(listed.taken[key]).toBe(2)
 
-        // Giving the places back frees the date again
+        // The People list shows them on their date, held until confirmed
+        const peopleUrl = `/api/sites/${owner.siteId}/events/${made.json.id}/people`
+        let people = (await owner.client.get(peopleUrl)).json
+        expect(people).toHaveLength(1)
+        expect(people[0]).toMatchObject({ replyId: reply!.id, key, name: 'Jane Testperson', email: 'jane@example.com', places: 2, status: 'held' })
+        expect(people[0].dateLabel).toContain('9:00–10:30am')
+        const confirmed = await owner.client.req('PATCH', `/api/sites/${owner.siteId}/replies/${reply!.id}`, { confirmed: true })
+        expect(confirmed.json.event).toEqual({ key, places: 2, released: false, confirmed: true })
+        expect((await owner.client.get(peopleUrl)).json[0].status).toBe('confirmed')
+        // A confirmed place still counts
+        expect((await visitor.get('/api/public/page?path=/events/toddler-play')).json.page.event.upcoming[0].left).toBe(0)
+
+        // Giving the places back frees the date again, and undoes the confirmation
         const back = await owner.client.req('PATCH', `/api/sites/${owner.siteId}/replies/${reply!.id}`, { released: true })
-        expect(back.json.event).toEqual({ key, places: 2, released: true })
+        expect(back.json.event).toEqual({ key, places: 2, released: true, confirmed: false })
         expect((await visitor.get('/api/public/page?path=/events/toddler-play')).json.page.event.upcoming[0].left).toBe(2)
+        people = (await owner.client.get(peopleUrl)).json
+        expect(people[0].status).toBe('released')
+
+        // Holding it again needs room: once someone else takes the date, it can't be held again
+        expect((await send(key, 1, 'Sam Testperson')).status).toBe(200)
+        const again = await owner.client.req('PATCH', `/api/sites/${owner.siteId}/replies/${reply!.id}`, { released: false })
+        expect(again.status).toBe(409)
+        expect(again.json.statusMessage).toContain('1 place left')
+        expect((await owner.client.get(peopleUrl)).json).toHaveLength(2)
 
         // An Upcoming events block on another page gets the dates, soonest first
         const home = (await owner.client.get(`/api/sites/${owner.siteId}/pages`)).json.find((p: { path: string }) => p.path === '/')
@@ -77,11 +100,12 @@ describe('events', () => {
         await owner.client.post(`/api/sites/${owner.siteId}/pages/${home.id}/publish`)
         const homeLive = await visitor.get('/api/public/page?path=/')
         expect(homeLive.json.events.length).toBe(26)
-        expect(homeLive.json.events[0]).toMatchObject({ title: 'Toddler play', price: '£6', key, left: 2 })
+        expect(homeLive.json.events[0]).toMatchObject({ title: 'Toddler play', price: '£6', key, left: 1 })
 
         // Other sites can't see or change it
         const other = await newAccount('events-other')
         expect((await other.client.req('PATCH', `/api/sites/${owner.siteId}/events/${made.json.id}`, { title: 'Mine now' })).status).toBe(404)
+        expect((await other.client.get(`/api/sites/${owner.siteId}/events/${made.json.id}/people`)).status).toBe(404)
         expect((await other.client.req('DELETE', `/api/sites/${other.siteId}/events/${made.json.id}`)).status).toBe(404)
     })
 })
