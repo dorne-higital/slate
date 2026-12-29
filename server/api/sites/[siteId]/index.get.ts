@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
         theme: site.theme ?? {},
         replyEmail: site.replyEmail,
         formEmail: cleanFormEmail(site.formEmail),
+        emails: cleanSiteEmails(site.emails),
         integrations: site.integrations ?? {},
         socials: site.socials ?? {},
         offline: site.offline,

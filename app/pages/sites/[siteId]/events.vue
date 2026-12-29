@@ -253,7 +253,7 @@ if (selectedId.value) select(selectedId.value)
                                 <button v-if="d.emails.length" class="btn btn-ghost btn-sm" type="button" @click="copyEmails(d)">{{ copied === d.key ? 'Copied' : 'Copy emails' }}</button>
                                 <button v-if="canEdit && d.held && !d.past" class="btn btn-ghost btn-sm" type="button" @click="confirmAll(d)">Confirm all</button>
                             </div>
-                            <p v-if="d.emails.length" class="muted small">Email everyone opens your email app with them all in Bcc, so nobody sees the others’ addresses.</p>
+                            <p v-if="d.emails.length" class="muted small">Email everyone opens your email app with them all in Bcc, so nobody sees the others’ addresses. Confirming or giving back a place sends them the matching email, if it’s on in <NuxtLink :to="`/sites/${siteId}/emails`">Emails</NuxtLink>.</p>
                             <ul class="people">
                                 <li v-for="p in d.list" :key="p.replyId" :class="{ gone: p.status === 'released' }">
                                     <span class="who">

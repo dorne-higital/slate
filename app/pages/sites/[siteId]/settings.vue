@@ -14,9 +14,8 @@ const { data: site, refresh: refreshSite } = await useAsyncData(`site-${siteId}`
 useHead({ title: 'Settings · Slate' })
 
 // ── General ──
-const general = reactive({ name: site.value?.name ?? '', replyEmail: site.value?.replyEmail ?? '', formEmail: cleanFormEmail(site.value?.formEmail) })
-// What the form email will look like, with a made-up reply
-const formEmailExample = computed(() => formEmailParts(general.formEmail, general.name || 'Your site', { name: 'Get in touch', fields: [{ label: 'Your name', kind: 'text' }] }, { 'Your name': 'Jane Smith' }, 'Contact'))
+// Where form replies go and how their emails look are in Emails now
+const general = reactive({ name: site.value?.name ?? '' })
 const generalState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 const generalError = ref('')
 async function saveGeneral() {
@@ -170,41 +169,12 @@ async function deleteSite() {
         <section class="set" aria-labelledby="g-h">
             <div class="set-info">
                 <h2 id="g-h">General</h2>
-                <p>The name visitors see, and where new form replies are emailed.</p>
+                <p>The name visitors see.</p>
             </div>
             <div class="panel set-body">
                 <p v-if="generalState === 'error'" class="error-box" role="alert">{{ generalError }}</p>
-                <div class="pair">
-                    <div class="field"><label for="sn">Site name</label><input id="sn" v-model="general.name" class="inp" type="text" maxlength="80" :disabled="!isAdmin"></div>
-                    <div class="field">
-                        <label for="se">Email for form replies</label>
-                        <input id="se" v-model="general.replyEmail" class="inp" type="email" placeholder="hello@yourbusiness.co.uk" :disabled="!isAdmin">
-                        <span class="help">Leave empty to use the site owner’s email.</span>
-                    </div>
-                </div>
-                <fieldset class="field fe">
-                    <legend class="lbl">Form emails</legend>
-                    <span class="help">How the email about each new form reply looks in your inbox. It’s sent by Slate, and Reply goes to the person who filled it in.</span>
-                    <div class="fe-from">
-                        <span class="lbl-sm">Shows as from</span>
-                        <label class="check"><input v-model="general.formEmail.from" type="radio" value="person" :disabled="!isAdmin"> The person who filled it in</label>
-                        <label class="check"><input v-model="general.formEmail.from" type="radio" value="site" :disabled="!isAdmin"> {{ general.name || 'Your site' }} via Slate</label>
-                    </div>
-                    <label class="lbl-sm" for="fe-subject">Subject</label>
-                    <input id="fe-subject" v-model="general.formEmail.subject" class="inp" type="text" :maxlength="FORM_EMAIL_SUBJECT_MAX" :placeholder="DEFAULT_FORM_EMAIL.subject" :disabled="!isAdmin">
-                    <label class="lbl-sm" for="fe-message">Message</label>
-                    <textarea id="fe-message" v-model="general.formEmail.message" class="inp" rows="4" :maxlength="FORM_EMAIL_MESSAGE_MAX" placeholder="Someone sent your {form} form on {page}." :disabled="!isAdmin" />
-                    <span class="help">Shown above their answers. Leave empty for the standard line. In the subject and message, write <b>{name}</b> for their name, <b>{form}</b> for the form’s name and <b>{page}</b> for the page they sent it from.</span>
-                    <label class="check"><input v-model="general.formEmail.button" type="checkbox" :disabled="!isAdmin"> Include an “Open in Slate” button</label>
-                    <span class="help">Turn this off if you only use email for replies. The button still shows when someone’s files are too big to attach, as Slate is the only place to see them.</span>
-                    <div class="fe-example" aria-live="polite">
-                        <span class="muted">In your inbox:</span>
-                        <b>{{ formEmailExample.fromName }}</b>
-                        <span>{{ formEmailExample.subject }}</span>
-                        <span class="fe-msg">{{ formEmailExample.message }}</span>
-                        <span v-if="formEmailExample.button" class="muted">[Open in Slate]</span>
-                    </div>
-                </fieldset>
+                <div class="field"><label for="sn">Site name</label><input id="sn" v-model="general.name" class="inp" type="text" maxlength="80" :disabled="!isAdmin"></div>
+                <p class="help">Where form replies are emailed, and how that email and your customers’ emails look, are in <NuxtLink :to="`/sites/${siteId}/emails`">Emails</NuxtLink>.</p>
                 <div class="field">
                     <span class="lbl">Free address</span>
                     <span class="mono">{{ site?.freeAddress }}</span>
@@ -477,10 +447,5 @@ h2 { font-size: 17px; margin: 0; }
 @media (max-width: 560px) {
     .pair, .soc-grid { grid-template-columns: minmax(0, 1fr); }
 }
-.fe { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
-.fe-from { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
 .lbl-sm { font-size: 13px; font-weight: 700; }
-.fe .check { align-items: center; display: flex; font-size: 14px; font-weight: 400; gap: 8px; }
-.fe-msg { color: var(--body, inherit); margin-top: 6px; white-space: pre-wrap; }
-.fe-example { background: var(--mist); border-radius: var(--radius); display: flex; flex-direction: column; font-size: 14px; gap: 2px; padding: 10px 14px; }
 </style>

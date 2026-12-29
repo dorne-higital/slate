@@ -37,5 +37,13 @@ export default defineEventHandler(async (event) => {
     }
 
     const [updated] = await useDb().update(schema.formReplies).set(set).where(eq(schema.formReplies.id, reply.id)).returning()
+
+    // Tell the person (Emails › Event: place confirmed / place given back), only when it actually changed
+    const confirmedNow = !reply.eventConfirmedAt && !!updated!.eventConfirmedAt
+    const releasedNow = !reply.eventReleased && updated!.eventReleased
+    if (confirmedNow || releasedNow) {
+        const about = await eventEmailFor(site, updated!)
+        if (about) void sendCustomerEmail(event, site, confirmedNow ? 'eventConfirmed' : 'eventReleased', about.to, about.context)
+    }
     return toReply(updated!)
 })

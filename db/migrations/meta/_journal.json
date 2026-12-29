@@ -309,6 +309,13 @@
       "when": 1798548610340,
       "tag": "0043_lame_justin_hammer",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798550753482,
+      "tag": "0044_empty_santa_claus",
+      "breakpoints": true
     }
   ]
 }

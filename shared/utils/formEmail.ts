@@ -1,5 +1,5 @@
 /**
- * Settings › General › Form emails: how the email about a new form reply looks in the owner's inbox.
+ * Emails › New form reply: how the email about a new form reply looks in the owner's inbox.
  * Who it shows as from (the person who filled it in, or "{site} via Slate"), its subject and opening message, where
  * {name} is the person's name, {form} the form's name and {page} the page it was sent from, and whether it has an
  * "Open in Slate" button (off for owners who only use email). It's always sent from Slate's own address, with
