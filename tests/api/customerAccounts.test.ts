@@ -153,7 +153,8 @@ describe('customer accounts on a client site', () => {
         await s.book('sam@example.com', `${d(3)}T10:00`)
         await s.book('nobody@example.com', `${d(3)}T10:00`)
         const { c } = await s.signIn('sam@example.com')
-        await s.signIn('jo@example.com')
+        const jo = await s.signIn('jo@example.com')
+        await jo.c.req('PUT', '/api/public/account/details', { name: '=HYPERLINK("x")', phone: '' }, s.origin)
 
         const list = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers`)
         expect(list.status).toBe(200)
@@ -163,6 +164,8 @@ describe('customer accounts on a client site', () => {
         const csv = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers?format=csv`)
         expect(csv.text.split('\r\n')[0]).toContain('"Name","Email"')
         expect(csv.text).toContain('sam@example.com')
+        // A name that looks like a formula opens as plain text in a spreadsheet
+        expect(csv.text).toContain('"\'=HYPERLINK(""x"")"')
 
         const one = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers/${sam.id}`)
         expect(one.json).toMatchObject({ email: 'sam@example.com', signedIn: true })
