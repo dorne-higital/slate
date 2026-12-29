@@ -287,6 +287,8 @@ export interface SiteSummary {
     customDomain: string | null
     /** Optional CMS sections this site keeps out of its sidebar (SectionKey) */
     hiddenSections: string[]
+    /** Customer accounts are on for the site (it can only be turned on when Slate's switch is on) */
+    customers: boolean
     role: SiteRole
 }
 

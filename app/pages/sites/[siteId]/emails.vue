@@ -9,6 +9,9 @@ useHead({ title: 'Emails · Slate' })
 const { data: site, refresh: refreshSite } = await useAsyncData(`site-${siteId}`, () => fetcher(`/api/sites/${siteId}`))
 const isAdmin = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.admin)
 const { me } = useMe()
+// Customer account emails only show once the site has customer accounts on
+const accountsOn = computed(() => !!me.value?.sites.find(x => x.id === siteId)?.customers)
+const listedEmails = computed(() => CUSTOMER_EMAILS.filter(e => accountsOn.value || !ACCOUNT_EMAILS.includes(e.key)))
 
 // Everything on this screen saves together
 const draft = reactive({
@@ -19,9 +22,9 @@ const draft = reactive({
 const savedJson = ref(JSON.stringify(draft))
 const dirty = computed(() => JSON.stringify(draft) !== savedJson.value)
 
-type EmailPick = 'look' | 'formReply' | CustomerEmailKey
+type EmailPick = 'look' | 'formReply' | 'customerCancelled' | CustomerEmailKey
 const picked = ref<EmailPick>(typeof route.query.email === 'string' && ['look', 'formReply', ...CUSTOMER_EMAILS.map(e => e.key)].includes(route.query.email) ? route.query.email as EmailPick : 'eventReceived')
-const current = computed(() => (picked.value === 'look' || picked.value === 'formReply' ? null : draft.emails.emails[picked.value]))
+const current = computed(() => (picked.value === 'look' || picked.value === 'formReply' || picked.value === 'customerCancelled' ? null : draft.emails.emails[picked.value]))
 const currentInfo = computed(() => CUSTOMER_EMAILS.find(e => e.key === picked.value))
 // The email the preview shows: the one being edited, or the first one when editing the look
 const previewKey = computed<CustomerEmailKey>(() => (current.value ? picked.value as CustomerEmailKey : 'eventReceived'))
@@ -123,13 +126,16 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                     <b>Colours and layout</b><span class="muted">For every email to your customers</span>
                 </button>
                 <span class="grp">To your customers</span>
-                <button v-for="e in CUSTOMER_EMAILS" :key="e.key" type="button" :class="{ on: picked === e.key }" :aria-pressed="picked === e.key" @click="picked = e.key">
+                <button v-for="e in listedEmails" :key="e.key" type="button" :class="{ on: picked === e.key }" :aria-pressed="picked === e.key" @click="picked = e.key">
                     <b>{{ e.name }}</b>
-                    <span class="muted">{{ draft.emails.emails[e.key].on ? 'On' : 'Off' }}</span>
+                    <span class="muted">{{ e.key === 'accountSignIn' ? 'Always on' : draft.emails.emails[e.key].on ? 'On' : 'Off' }}</span>
                 </button>
                 <span class="grp">To you</span>
                 <button type="button" :class="{ on: picked === 'formReply' }" :aria-pressed="picked === 'formReply'" @click="picked = 'formReply'">
                     <b>New form reply</b><span class="muted">Every time someone sends a form</span>
+                </button>
+                <button v-if="accountsOn" type="button" :class="{ on: picked === 'customerCancelled' }" :aria-pressed="picked === 'customerCancelled'" @click="picked = 'customerCancelled'">
+                    <b>A customer cancelled</b><span class="muted">When someone cancels from their account</span>
                 </button>
             </nav>
 
@@ -194,13 +200,15 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                 <template v-else-if="current && currentInfo">
                     <div class="row-between">
                         <h2 id="ed-h">{{ currentInfo.name }}</h2>
-                        <label class="switch">
+                        <span v-if="picked === 'accountSignIn'" class="muted">Always on</span>
+                        <label v-else class="switch">
                             <input v-model="current.on" type="checkbox" role="switch" :disabled="!isAdmin" :aria-label="`Send ${currentInfo.name}`">
                             <span class="track" aria-hidden="true" />{{ current.on ? 'On' : 'Off' }}
                         </label>
                     </div>
                     <p class="muted">{{ currentInfo.when }} It comes from {{ site?.name }}, and replies go to {{ draft.replyEmail || 'the site owner’s email' }}.</p>
-                    <p v-if="eventsHidden" class="note">Events is turned off in Settings, so this won’t be sent until it’s back on.</p>
+                    <p v-if="picked === 'accountSignIn'" class="note">It always goes, as it’s how customers sign in. Its button takes them straight in.</p>
+                    <p v-if="eventsHidden && picked !== 'accountSignIn'" class="note">Events is turned off in Settings, so this won’t be sent until it’s back on.</p>
                     <fieldset class="group" :disabled="!isAdmin">
                         <legend>Words</legend>
                         <div class="field"><label for="em-subject">Subject</label><input id="em-subject" v-model="current.subject" class="inp" :maxlength="EMAIL_SUBJECT_MAX"></div>
@@ -215,14 +223,23 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                             <div class="field"><label for="em-btn">Button text</label><input id="em-btn" v-model="current.buttonLabel" class="inp" maxlength="60"><span class="help">Leave empty for no button.</span></div>
                             <div class="field">
                                 <label for="em-to">Button goes to</label>
-                                <select id="em-to" v-model="current.buttonTo" class="inp">
+                                <select id="em-to" v-model="current.buttonTo" class="inp" :disabled="current.buttonTo === 'signin'">
+                                    <option v-if="current.buttonTo === 'signin'" value="signin">Signing them in</option>
                                     <option value="event">The event’s page</option>
                                     <option value="events">All your events</option>
+                                    <option v-if="accountsOn" value="account">Their account</option>
                                 </select>
                             </div>
                         </div>
                         <button v-if="isAdmin" class="btn btn-plain btn-sm self-start" type="button" @click="resetWords">Go back to Slate’s words</button>
                     </fieldset>
+                </template>
+
+                <!-- To you: a customer cancelled (fixed words, so just what it is) -->
+                <template v-else-if="picked === 'customerCancelled'">
+                    <h2 id="ed-h">A customer cancelled</h2>
+                    <p class="muted">Sent to {{ draft.replyEmail || 'the site owner’s email' }} when a customer cancels a booking from their account, with who, the event, the date and the places given back. Its button opens the customer in Customers.</p>
+                    <p class="note">The words are set by Slate. The places go back on sale straight away.</p>
                 </template>
 
                 <!-- To you: the form reply email (was in Settings) -->
@@ -262,7 +279,7 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                 </template>
             </section>
 
-            <section class="panel box preview" aria-label="Preview">
+            <section v-if="picked !== 'customerCancelled'" class="panel box preview" aria-label="Preview">
                 <div class="row-between">
                     <h2>Preview</h2>
                     <div class="seg small">

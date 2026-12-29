@@ -111,6 +111,24 @@ async function toggleSection(key: string) {
     }
 }
 
+// ── Customer accounts: shown once Slate has switched them on in the client's agreement ──
+const customersIncluded = computed(() => !!(site.value as { billing?: { limits?: { customerAccounts?: boolean } } } | null)?.billing?.limits?.customerAccounts)
+const customers = reactive(cleanCustomerSettings((site.value as { customers?: unknown } | null)?.customers))
+const customersState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+const customersError = ref('')
+async function saveCustomers() {
+    customersState.value = 'saving'
+    customersError.value = ''
+    try {
+        Object.assign(customers, await $fetch<CustomerSettings>(`/api/sites/${siteId}/customers-settings`, { method: 'PUT', body: customers }))
+        await refreshMe()
+        customersState.value = 'saved'
+    } catch (e) {
+        customersError.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t save. Please try again.'
+        customersState.value = 'error'
+    }
+}
+
 // ── Social links ──
 const SOCIAL_LABELS: Record<SocialNetwork, { name: string, placeholder: string }> = {
     facebook: { name: 'Facebook', placeholder: 'facebook.com/yourpage' },
@@ -265,6 +283,45 @@ async function deleteSite() {
             </div>
         </section>
 
+        <section v-if="customersIncluded" id="customers" class="set" aria-labelledby="ca-h">
+            <div class="set-info">
+                <h2 id="ca-h">Customer accounts</h2>
+                <p>Customers sign in with an email link, with no password, to see and cancel their bookings.</p>
+                <p><b>Good for</b> classes, workshops and venues.</p>
+            </div>
+            <form class="set-body panel cust" @submit.prevent="saveCustomers">
+                <p v-if="!isAdmin" class="muted">Only owners and admins can change these.</p>
+                <label class="switch">
+                    <input v-model="customers.on" type="checkbox" role="switch" aria-labelledby="ca-on" :disabled="!isAdmin">
+                    <span class="track" aria-hidden="true"><i /></span>
+                    <b id="ca-on">Customer accounts</b>
+                    <span class="sw-text" aria-hidden="true">{{ customers.on ? 'On' : 'Off' }}</span>
+                </label>
+                <template v-if="customers.on">
+                    <div class="field">
+                        <label for="ca-signin">Sign in, in your header</label>
+                        <select id="ca-signin" v-model="customers.signIn" class="inp" :disabled="!isAdmin">
+                            <option value="link">A link</option>
+                            <option value="button">A button</option>
+                            <option value="none">Don’t show</option>
+                        </select>
+                        <span class="muted small">Signed in, it shows their initials and goes to their account. Without it, they can still go to /account.</span>
+                    </div>
+                    <div class="field">
+                        <label class="check"><input v-model="customers.cancel" type="checkbox" :disabled="!isAdmin"> Customers can cancel their own bookings</label>
+                        <span v-if="customers.cancel" class="row small">Up to <input v-model.number="customers.cancelHours" class="inp hours" type="number" min="0" max="720" aria-label="Hours before it starts" :disabled="!isAdmin"> hours before it starts</span>
+                        <span class="muted small">{{ customers.cancel ? 'After that, they’re asked to get in touch instead.' : 'They’re asked to get in touch to change a booking.' }}</span>
+                    </div>
+                    <label class="check"><input v-model="customers.prefill" type="checkbox" :disabled="!isAdmin"> Fill in name and email on booking forms for signed-in customers</label>
+                </template>
+                <p v-if="customersError" class="error-box" role="alert">{{ customersError }}</p>
+                <span v-if="isAdmin" class="row">
+                    <button class="btn btn-dark" type="submit" :disabled="customersState === 'saving'">{{ customersState === 'saving' ? 'Saving…' : 'Save' }}</button>
+                    <span v-if="customersState === 'saved'" class="muted" role="status">Saved. It’s live now.</span>
+                </span>
+            </form>
+        </section>
+
         <section class="set" aria-labelledby="so-h">
             <div class="set-info">
                 <h2 id="so-h">Social media</h2>
@@ -378,6 +435,14 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: verti
 .sec-meta b { color: var(--text-body, inherit); font-weight: 600; }
 .small { font-size: 13px; }
 .sec-note { background: var(--white); border-radius: 6px; font-size: 12px; line-height: 1.4; margin-top: auto !important; padding: 6px 8px; }
+.cust { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.cust p { margin: 0; }
+.cust .field { display: flex; flex-direction: column; gap: 6px; }
+.cust .check { align-items: center; display: flex; font-size: 15px; gap: 10px; }
+.cust .check input { accent-color: var(--quarry); height: 18px; width: 18px; }
+.cust .row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.cust .hours { height: 36px; width: 80px; }
+.cust select.inp { max-width: 260px; }
 .switch { align-items: center; cursor: pointer; display: inline-flex; flex: none; gap: 8px; min-height: 44px; position: relative; }
 .switch input { height: 100%; inset: 0; margin: 0; opacity: 0; position: absolute; width: 100%; cursor: pointer; }
 .switch .track { background: #c9d1cc; border-radius: 999px; display: inline-block; height: 24px; position: relative; transition: background .15s; width: 42px; }

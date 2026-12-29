@@ -257,13 +257,13 @@ if (selectedId.value) select(selectedId.value)
                             <ul class="people">
                                 <li v-for="p in d.list" :key="p.replyId" :class="{ gone: p.status === 'released' }">
                                     <span class="who">
-                                        <NuxtLink :to="replyLink(p)" class="name">{{ p.name || p.email || 'No name given' }}</NuxtLink>
+                                        <NuxtLink :to="p.customerId ? `/sites/${siteId}/customers/${p.customerId}` : replyLink(p)" class="name">{{ p.name || p.email || 'No name given' }}</NuxtLink>
                                         <span class="muted small">
                                             <a v-if="p.email" :href="`mailto:${p.email}`">{{ p.email }}</a><template v-if="p.email && p.phone"> · </template><a v-if="p.phone" :href="`tel:${p.phone.replace(/\s/g, '')}`">{{ p.phone }}</a>
                                         </span>
                                     </span>
                                     <span class="muted small">{{ p.places === 1 ? '1 place' : `${p.places} places` }}</span>
-                                    <span class="pill" :class="p.status">{{ statusLabel[p.status] }}</span>
+                                    <span class="pill" :class="p.status">{{ p.cancelled ? 'Cancelled' : statusLabel[p.status] }}</span>
                                     <span v-if="canEdit" class="acts">
                                         <button v-if="p.status !== 'confirmed'" class="btn btn-ghost btn-sm" type="button" @click="setPlace(p, { confirmed: true })">Confirm</button>
                                         <button v-if="p.status !== 'released'" class="btn btn-plain btn-sm" type="button" @click="setPlace(p, { released: true })">Give back</button>
