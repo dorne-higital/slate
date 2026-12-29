@@ -10,6 +10,7 @@ import type { FoodSection } from '../shared/utils/foodMenus'
 import type { BusinessDetails } from '../shared/utils/businessDetails'
 import type { FormEmailSettings } from '../shared/utils/formEmail'
 import type { SiteEmails } from '../shared/utils/siteEmails'
+import type { CustomerSettings } from '../shared/utils/customers'
 import type { Included } from '../shared/utils/included'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
@@ -85,6 +86,8 @@ export const sites = pgTable('sites', {
     formEmail: jsonb('form_email').$type<FormEmailSettings>(),
     // The Emails section: the look and words of the emails sent to the site's customers (shared/utils/siteEmails)
     emails: jsonb('emails').$type<SiteEmails>(),
+    // Settings › Customer accounts: whether customers can sign in, and how (cleanCustomerSettings). Needs Slate's switch too
+    customers: jsonb('customers').$type<CustomerSettings>(),
     // Visitors see a holding page; everything stays saved
     offline: boolean('offline').notNull().default(false),
     // Optional CMS sections tucked away for this site (SectionKey: blog, projects, forms, food). The owner can show them again
@@ -228,13 +231,62 @@ export const formReplies = pgTable('form_replies', {
     eventReleased: boolean('event_released').notNull().default(false),
     // When the site told them their place is confirmed (still counts against places, like a held one)
     eventConfirmedAt: timestamp('event_confirmed_at', { withTimezone: true }),
+    // When the customer cancelled it from their account (event_released is set too, so the places go back)
+    eventCancelledAt: timestamp('event_cancelled_at', { withTimezone: true }),
+    // The sender's email (the form's first email field), lowercased: how a customer account finds its bookings
+    email: text('email'),
     // Salted hash of the sender's IP, only for rate limiting. Never shown.
     senderHash: text('sender_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [
     index('form_replies_form_idx').on(t.formId, t.createdAt),
     index('form_replies_site_idx').on(t.siteId, t.createdAt),
-    index('form_replies_event_idx').on(t.eventPageId, t.eventKey)
+    index('form_replies_event_idx').on(t.eventPageId, t.eventKey),
+    index('form_replies_email_idx').on(t.siteId, t.email)
+])
+
+// Customer accounts (shared/utils/customers.ts): people who've signed in on a client's site. Nothing to do with Slate's
+// own users: a customer can only ever see their own bookings on that one site
+export const customers = pgTable('customers', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    name: text('name').notNull().default(''),
+    phone: text('phone').notNull().default(''),
+    // The site's private notes about them
+    notes: text('notes'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+    uniqueIndex('customers_site_email_idx').on(t.siteId, t.email)
+])
+
+// A signed-in customer: the cookie holds the token, only its SHA-256 is kept
+export const customerSessions = pgTable('customer_sessions', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    customerId: uuid('customer_id').notNull().references(() => customers.id, { onDelete: 'cascade' }),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+    uniqueIndex('customer_sessions_token_idx').on(t.tokenHash),
+    index('customer_sessions_customer_idx').on(t.customerId)
+])
+
+// Emailed sign-in links: work once, for 30 minutes. Also counted to stop anyone sending lots of them
+export const customerSignIns = pgTable('customer_sign_ins', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    senderHash: text('sender_hash'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+    uniqueIndex('customer_sign_ins_token_idx').on(t.tokenHash),
+    index('customer_sign_ins_site_idx').on(t.siteId, t.createdAt)
 ])
 
 // Photos and files visitors attach to a form. Uploaded as they're chosen (reply_id empty), then claimed by the reply
