@@ -11,13 +11,14 @@ describe('form emails (Settings › General › Form emails)', () => {
 
     it('saves who the email shows as from and its subject, and uses them', async () => {
         const owner = await newAccount('formemail')
-        const saved = await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: { from: 'person', subject: 'New contact form submission from {name}' } })
+        const mine = { from: 'person', subject: 'New contact form submission from {name}', message: 'Hi Paul,\n\n{name} filled in {form} on {page}.', button: false }
+        const saved = await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: mine })
         expect(saved.status).toBe(200)
-        expect(saved.json.formEmail).toEqual({ from: 'person', subject: 'New contact form submission from {name}' })
+        expect(saved.json.formEmail).toEqual(mine)
         expect((await owner.client.get(`/api/sites/${owner.siteId}`)).json.formEmail.subject).toBe('New contact form submission from {name}')
         // Junk is cleaned, not stored
-        expect((await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: { from: 'robot', subject: '' } })).json.formEmail).toEqual({ from: 'person', subject: 'New message from {name}' })
-        await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: { from: 'person', subject: 'New contact form submission from {name}' } })
+        expect((await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: { from: 'robot', subject: '' } })).json.formEmail).toEqual({ from: 'person', subject: 'New message from {name}', message: '', button: true })
+        await owner.client.req('PATCH', `/api/sites/${owner.siteId}`, { formEmail: mine })
 
         const form = await owner.client.post(`/api/sites/${owner.siteId}/forms`, { name: 'Contact', fields: [{ label: 'Your name', kind: 'text', required: true }, { label: 'Email', kind: 'email', required: true }] })
         const [name, email] = form.json.fields
@@ -31,6 +32,8 @@ describe('form emails (Settings › General › Form emails)', () => {
             expect(line).toContain('"from":"Jane Testperson <')
             expect(line).toContain('"subject":"New contact form submission from Jane Testperson"')
             expect(line).toContain('"replyTo":"jane@example.com"')
+            expect(line).toContain('Jane Testperson filled in Contact on')
+            expect(line).not.toContain('Open in Slate')
         }
     })
 })
