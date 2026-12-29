@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cleanSiteEmails, DEFAULT_CUSTOMER_EMAILS, fillEmail, renderCustomerEmail, sampleEmailContext } from '../../shared/utils/siteEmails'
 
 const brand = { name: 'Little Movers', logo: 'https://example.com/logo.png', theme: { primary: '#7a3ff2', accent: '#ffd23f', dark: '#1b1530' }, phone: '01234 567890', address: '1 High St\nTown' }
-const c = { ...sampleEmailContext('Little Movers', 'littlemovers.co.uk'), places: 1 }
+const c = { ...sampleEmailContext('Little Movers', 'littlemovers.co.uk'), name: 'Jane Smith', event: 'Toddler play', date: 'Sat 10 Jan · 9:30–11:00am', eventUrl: 'https://littlemovers.co.uk/events/toddler-play', places: 1 }
 
 describe('customer emails (the Emails section)', () => {
     it('fills in Slate’s words and look for a site that has never changed them', () => {
@@ -25,6 +25,8 @@ describe('customer emails (the Emails section)', () => {
     it('fills the placeholders', () => {
         expect(fillEmail('Hi {first}, {places} at {event} on {date} · {site}', c)).toBe('Hi Jane, 1 place at Toddler play on Sat 10 Jan · 9:30–11:00am · Little Movers')
         expect(fillEmail('{places}', { ...c, places: 3 })).toBe('3 places')
+        // The preview's made-up details don't belong to any kind of business
+        expect(sampleEmailContext('Connelly Upholstery').event).toBe('Your event name')
         expect(fillEmail('Hi {first}', { ...c, name: '' })).toBe('Hi there')
     })
 

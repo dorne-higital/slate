@@ -39,32 +39,32 @@ export function blockShown(type: string, hidden: string[]): boolean {
 export const OPTIONAL_SECTIONS: { key: SectionKey, label: string, desc: string, about: string, goodFor: string, blocks: string[] }[] = [
     {
         key: 'blog', label: 'Blog', desc: 'News and posts',
-        about: 'Write news, updates and articles. Each post gets its own page under /blog, and the Latest posts block shows the newest ones on any page.',
-        goodFor: 'sharing news, tips and recent jobs, which also helps you show up in Google',
+        about: 'News, updates and articles, each with its own page under /blog.',
+        goodFor: 'news, tips and recent jobs',
         blocks: ['latestPosts']
     },
     {
         key: 'projects', label: 'Projects', desc: 'Case studies of your work',
-        about: 'Show off finished work. Each project gets its own page with photos and details, and the Projects block shows them as cards.',
-        goodFor: 'trades, builders, designers and anyone whose work sells itself',
+        about: 'Finished work, each with its own page of photos and details.',
+        goodFor: 'trades, builders and designers',
         blocks: ['projects']
     },
     {
         key: 'events', label: 'Events', desc: 'Classes, sessions and one-off events, with places and enquiries',
-        about: 'Add classes, sessions and one-off events. Each gets its own page where people pick a date and register their interest, with places counted for you. Five event blocks show them as a list, cards, a calendar or a timetable.',
-        goodFor: 'clubs, classes, play sessions, venues, pubs and community groups',
+        about: 'Classes and events people can pick a date for, with places counted for you.',
+        goodFor: 'clubs, classes, venues and groups',
         blocks: EVENT_BLOCKS
     },
     {
         key: 'forms', label: 'Forms', desc: 'Contact and quote forms, and their replies',
-        about: 'Build contact, quote and booking forms, and read what people send. Replies are emailed to you and kept here.',
-        goodFor: 'almost every site. Only hide it if you take enquiries somewhere else',
+        about: 'Contact and quote forms. Replies are emailed to you and kept here.',
+        goodFor: 'almost every site',
         blocks: ['form']
     },
     {
         key: 'food', label: 'Food & drink', desc: 'Menus with prices and allergens',
-        about: 'Keep food and drink menus with prices, dietary labels and allergens in one place. The Menu block shows them on your pages, and changes show everywhere at once.',
-        goodFor: 'cafés, restaurants, pubs, bakeries and delis',
+        about: 'Food and drink menus with prices, dietary labels and allergens.',
+        goodFor: 'cafés, restaurants and pubs',
         blocks: ['foodMenu']
     }
 ]

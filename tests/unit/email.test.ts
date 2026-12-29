@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderEmail } from '../../server/utils/email'
+import { renderEmail } from '../../shared/utils/slateEmail'
 
 const BASE = 'https://slatecms.co.uk'
 

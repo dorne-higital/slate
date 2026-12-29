@@ -11,8 +11,8 @@ const preview = inject<boolean>('blockPreview', false)
 const sample = computed<EventPageInfo>(() => {
     const day = addDays(ukNow().slice(0, 10), 3)
     return {
-        meta: { ...blankEventMeta('repeat', day), category: 'Classes', summary: 'A relaxed weekly session with music, toys and a cuppa for grown-ups.', place: 'Main hall', price: '£6', who: 'Under 5s', places: 12, repeat: { days: [weekdayOf(day)], times: [{ start: '09:30', end: '11:00' }], from: day, until: '', skip: [] } },
-        upcoming: [{ key: `${day}T09:30`, date: day, start: '09:30', end: '11:00', left: 5 }]
+        meta: { ...blankEventMeta('repeat', day), category: 'Category', summary: 'A short description of your event goes here.', place: 'Venue name', price: '£10', who: 'Everyone', places: 12, repeat: { days: [weekdayOf(day)], times: [{ start: '10:00', end: '11:00' }], from: day, until: '', skip: [] } },
+        upcoming: [{ key: `${day}T10:00`, date: day, start: '10:00', end: '11:00', left: 5 }]
     }
 })
 const info = computed(() => event.value ?? (preview ? sample.value : null))
@@ -20,7 +20,7 @@ const info = computed(() => event.value ?? (preview ? sample.value : null))
 
 <template>
     <EventHeader
-        v-if="info" :title="event ? title : 'Toddler play'" :info="info" :variant="style" :facts-layout="factsLayout"
+        v-if="info" :title="event ? title : 'Your event name'" :info="info" :variant="style" :facts-layout="factsLayout"
         :show-category="showCategory" :show-summary="showSummary" :show-when="showWhen" :show-next="showNext" :show-where="showWhere"
         :show-price="showPrice" :show-who="showWho" :show-places="showPlaces" :show-back="showBack" :button-label="buttonLabel"
     />
