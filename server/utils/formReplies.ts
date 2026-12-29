@@ -44,6 +44,12 @@ export async function acceptFormReply(event: H3Event, site: typeof schema.sites.
     // Photos and files they chose while filling it in
     const files = await claimFormUploads(form.id, hash, result.files, reply!.id)
     notifyFormReply(event, site, form, data, page, reply!.id, files)
+    // Event enquiries: the "request received" email to the person (Emails › Event: request received)
+    if (booking) {
+        const emailField = form.fields.find(f => f.kind === 'email')
+        const to = emailField ? String(data[emailField.label] ?? '').trim() : ''
+        void sendCustomerEmail(event, site, 'eventReceived', to, { name: senderName(form.fields, data), event: booking.data.Event ?? 'the event', date: booking.data.Date ?? '', places: booking.places, eventPath: page! })
+    }
     return thanks
 }
 

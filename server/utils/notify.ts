@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 type Site = typeof schema.sites.$inferSelect
 
 /** Who hears about a site's form replies: its reply email, or else whoever pays for it / its first owner. */
-async function siteContact(site: Site) {
+export async function siteContact(site: Site) {
     if (site.replyEmail) return site.replyEmail
     const db = useDb()
     const userId = site.billingUserId ?? (await db.query.siteMembers.findFirst({ where: and(eq(schema.siteMembers.siteId, site.id), eq(schema.siteMembers.role, 'owner')) }))?.userId
@@ -38,7 +38,7 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
             : []
         const missingFiles = files.length > 0 && attachments.length !== files.length
         const fileNote = files.length ? (missingFiles ? ' Their files were too big to attach, so open the reply in Slate to see them.' : ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.`) : ''
-        // Settings › General › Form emails: from the person (or "{site} via Slate"), with the owner's subject and message
+        // Emails › New form reply: from the person (or "{site} via Slate"), with the owner's subject and message
         const parts = formEmailParts(site.formEmail, site.name, form, data, page)
         await sendEmail({
             to,

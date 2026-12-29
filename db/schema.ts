@@ -9,6 +9,7 @@ import type { FormField } from '../shared/utils/forms'
 import type { FoodSection } from '../shared/utils/foodMenus'
 import type { BusinessDetails } from '../shared/utils/businessDetails'
 import type { FormEmailSettings } from '../shared/utils/formEmail'
+import type { SiteEmails } from '../shared/utils/siteEmails'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
 
@@ -81,6 +82,8 @@ export const sites = pgTable('sites', {
     replyEmail: text('reply_email'),
     // Settings › General › Form emails: who the email shows as from, and its subject (shared/utils/formEmail)
     formEmail: jsonb('form_email').$type<FormEmailSettings>(),
+    // The Emails section: the look and words of the emails sent to the site's customers (shared/utils/siteEmails)
+    emails: jsonb('emails').$type<SiteEmails>(),
     // Visitors see a holding page; everything stays saved
     offline: boolean('offline').notNull().default(false),
     // Optional CMS sections tucked away for this site (SectionKey: blog, projects, forms, food). The owner can show them again

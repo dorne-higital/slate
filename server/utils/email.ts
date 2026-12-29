@@ -16,6 +16,8 @@ interface Email {
     fromName?: string
     /** Files sent with the email (form reply photos), content as base64 */
     attachments?: { filename: string, content: string }[]
+    /** Already made in the site's own look (customer emails); used instead of Slate's */
+    rendered?: { html: string, text: string }
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
@@ -49,7 +51,7 @@ export function renderEmail(e: Email, base: string) {
 
 export async function sendEmail(e: Email): Promise<boolean> {
     const { resendApiKey, emailFrom } = useRuntimeConfig()
-    const { html, text } = renderEmail(e, appUrl(''))
+    const { html, text } = e.rendered ?? renderEmail(e, appUrl(''))
     const from = `${(e.fromName ?? 'Slate').replace(/[<>"]/g, '')} <${emailFrom || 'hello@slatecms.co.uk'}>`
     if (!resendApiKey) {
         console.log('[email:not-sent]', JSON.stringify({ from, to: e.to, subject: e.subject, replyTo: e.replyTo, text, attachments: e.attachments?.map(a => a.filename) }))
