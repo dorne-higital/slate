@@ -1,7 +1,7 @@
-/** A new food or drink menu, empty or copied from another of the site's menus. Business and Studio. */
+/** A new food or drink menu, empty or copied from another of the site's menus. Only where the plan includes them. */
 export default defineEventHandler(async (event) => {
     const { site } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!, 'editor')
-    await requireWithinPlan(site, l => l.foodMenus, 'Food and drink menus come with the Business and Studio plans.')
+    await requireWithinPlan(site, l => l.foodMenus, 'Food and drink menus aren’t included in your plan.')
     const b = await readBody<{ name?: unknown, copyFrom?: unknown }>(event)
     const existing = await siteFoodMenus(site.id)
     if (existing.length >= 30) throw createError({ statusCode: 400, statusMessage: 'A site can have up to 30 menus. Delete one you no longer use first.' })

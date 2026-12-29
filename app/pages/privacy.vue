@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 useMarketingSeo('/privacy')
 </script>
 

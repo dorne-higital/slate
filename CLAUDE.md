@@ -49,7 +49,7 @@ Local `.env` points at Neon's **dev** branch (a copy of production), so local te
 - **Every API route touching a site calls `requireSiteAccess(event, siteId, minRole)` first.** It answers 404 for sites you can't see. There's no RLS in this version, so this check is the boundary — never query site data without it.
 - `useMe()` / `middleware/auth.ts` are UX only.
 - `server/middleware/same-origin.ts` rejects state-changing `/api/` requests from any origin but Slate's own (client subdomains are same-site with slatecms.co.uk). `/api/public/*` is exempt.
-- Plan limits: `requireWithinPlan(site, limits => ..., message)` (server/utils/billing.ts). Plans and prices: `shared/utils/plans.ts`.
+- Plan limits: `requireWithinPlan(site, included => ..., message)` (server/utils/billing.ts). There are no plan tiers: what a client's agreement includes (`Included`, `shared/utils/included.ts`) and their price are set per client in Admin › Clients; new clients and trials get the defaults set there. No prices on slatecms.co.uk.
 - Platform plan and status of every feature: `docs/plan.md`.
 
 ## Tenant routing

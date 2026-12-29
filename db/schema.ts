@@ -10,6 +10,7 @@ import type { FoodSection } from '../shared/utils/foodMenus'
 import type { BusinessDetails } from '../shared/utils/businessDetails'
 import type { FormEmailSettings } from '../shared/utils/formEmail'
 import type { SiteEmails } from '../shared/utils/siteEmails'
+import type { Included } from '../shared/utils/included'
 
 // ── Better Auth tables (shape required by better-auth's drizzle adapter) ──
 
@@ -366,6 +367,11 @@ export const billingAccounts = pgTable('billing_accounts', {
     daysUntilDue: integer('days_until_due'),
     firstPaymentAt: timestamp('first_payment_at', { withTimezone: true }),
     freePlan: boolean('free_plan').notNull().default(false),
+    // What the agreement includes (pages, forms, people, storage, features), set in Admin › Clients.
+    // Null: the defaults. Replaces the Starter/Business/Studio tiers (plan and custom_plan are kept as a record).
+    included: jsonb('included').$type<Included>(),
+    // Slate's own notes on the agreement, never shown to the client
+    adminNotes: text('admin_notes'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 

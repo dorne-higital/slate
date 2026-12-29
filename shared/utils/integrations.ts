@@ -50,7 +50,7 @@ export interface CatalogueItem {
     linkLabel?: string
     /** Longer explanation shown when the card is opened */
     about?: string
-    /** Comes with every plan (otherwise Business and Studio) */
+    /** Included even when a plan has only the basic integrations */
     everyPlan?: boolean
 }
 

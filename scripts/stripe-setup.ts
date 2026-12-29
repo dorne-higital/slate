@@ -1,14 +1,13 @@
 /**
- * Makes Stripe match shared/utils/plans.ts. Safe to run again any time:
- *   yarn stripe:setup               — products, prices and the customer portal
+ * Makes Stripe ready for Slate. Safe to run again any time:
+ *   yarn stripe:setup               — the "Slate website" product and the customer portal
  *   yarn stripe:setup --webhook URL — also creates the webhook endpoint (secret goes to stdout as JSON only)
  *
- * Prices in Stripe can't be edited, so a changed price is created new and takes over the lookup key;
- * the old one is archived. People already paying stay on their old price until moved in Stripe.
+ * There are no plan tiers: each client's price is agreed in Admin › Clients and made then, on the one
+ * slate_website product. The old Starter, Business and Studio products, page packs and coupons are left as
+ * they are, because subscriptions made before may still use them; a client moves off them when their price changes.
  * Output is one JSON line: { portalConfig, webhookSecret? }. Progress goes to stderr.
  */
-import { EXTRA_SITE_LOOKUP, extraSitePrice, PAGE_PACK, PAGE_PACK_LOOKUP, pagePackPrice, PLANS, priceLookupKey } from '../shared/utils/plans.ts'
-import { FOUNDING, FOUNDING_COUPON } from '../shared/utils/offers.ts'
 
 const KEY = process.env.STRIPE_SECRET_KEY ?? process.env.NUXT_STRIPE_SECRET_KEY
 if (!KEY) throw new Error('STRIPE_SECRET_KEY is not set')
@@ -39,88 +38,20 @@ async function api(method: string, path: string, params: Record<string, unknown>
 
 const mode = /^(sk|rk)_live_/.test(KEY) ? 'LIVE' : 'test'
 log(`Stripe ${mode} mode`)
-const portalProducts: { product: string, prices: string[] }[] = []
-
-for (const plan of PLANS) {
-    const productId = `slate_${plan.key}`
-    let product = await api('GET', `products/${productId}`, {}, true)
+{
+    const productId = 'slate_website'
+    const want = { name: 'Slate website', description: 'Your website on Slate, as agreed with you' }
+    const product = await api('GET', `products/${productId}`, {}, true)
     if (!product) {
-        product = await api('POST', 'products', { id: productId, name: `Slate ${plan.name}`, description: plan.tagline })
+        await api('POST', 'products', { id: productId, ...want })
         log(`  made product ${productId}`)
-    } else if (product.name !== `Slate ${plan.name}` || product.description !== plan.tagline || !product.active) {
-        await api('POST', `products/${productId}`, { name: `Slate ${plan.name}`, description: plan.tagline, active: true })
+    } else if (product.name !== want.name || product.description !== want.description || !product.active) {
+        await api('POST', `products/${productId}`, { ...want, active: true })
         log(`  updated product ${productId}`)
     }
-
-    const priceIds: string[] = []
-    for (const [interval, amount] of [['month', plan.monthly], ['year', plan.yearly]] as const) {
-        const lookup = priceLookupKey(plan.key, interval)
-        const existing = (await api('GET', 'prices', { lookup_keys: [lookup], active: true })).data[0]
-        if (existing && existing.unit_amount === amount && existing.currency === 'gbp' && existing.recurring?.interval === interval && existing.product === productId) {
-            priceIds.push(existing.id)
-            continue
-        }
-        const price = await api('POST', 'prices', {
-            product: productId, currency: 'gbp', unit_amount: amount, recurring: { interval },
-            lookup_key: lookup, transfer_lookup_key: true, nickname: `${plan.name} ${interval === 'month' ? 'monthly' : 'yearly'}`
-        })
-        if (existing) await api('POST', `prices/${existing.id}`, { active: false })
-        log(`  ${existing ? 'changed' : 'made'} price ${lookup}: £${amount / 100}`)
-        priceIds.push(price.id)
-    }
-    portalProducts.push({ product: productId, prices: priceIds })
 }
 
-// Studio's extra sites: added to the subscription by the app, never chosen in the portal
-{
-    const productId = 'slate_extra_site'
-    if (!await api('GET', `products/${productId}`, {}, true)) {
-        await api('POST', 'products', { id: productId, name: 'Slate extra site', description: 'One more website on the Studio plan' })
-        log(`  made product ${productId}`)
-    }
-    for (const interval of ['month', 'year'] as const) {
-        const lookup = EXTRA_SITE_LOOKUP(interval)
-        const amount = extraSitePrice(interval)
-        const existing = (await api('GET', 'prices', { lookup_keys: [lookup], active: true })).data[0]
-        if (existing && existing.unit_amount === amount && existing.recurring?.interval === interval) continue
-        await api('POST', 'prices', { product: productId, currency: 'gbp', unit_amount: amount, recurring: { interval }, lookup_key: lookup, transfer_lookup_key: true, nickname: `Extra site ${interval === 'month' ? 'monthly' : 'yearly'}` })
-        if (existing) await api('POST', `prices/${existing.id}`, { active: false })
-        log(`  ${existing ? 'changed' : 'made'} price ${lookup}: £${amount / 100}`)
-    }
-}
-
-// Business's extra page packs: added to the subscription by the app (Billing page), never chosen in the portal
-{
-    const productId = 'slate_extra_pages'
-    if (!await api('GET', `products/${productId}`, {}, true)) {
-        await api('POST', 'products', { id: productId, name: 'Slate extra pages', description: `${PAGE_PACK.pages} more pages for one site on the Business plan` })
-        log(`  made product ${productId}`)
-    }
-    for (const interval of ['month', 'year'] as const) {
-        const lookup = PAGE_PACK_LOOKUP(interval)
-        const amount = pagePackPrice(interval)
-        const existing = (await api('GET', 'prices', { lookup_keys: [lookup], active: true })).data[0]
-        if (existing && existing.unit_amount === amount && existing.recurring?.interval === interval) continue
-        await api('POST', 'prices', { product: productId, currency: 'gbp', unit_amount: amount, recurring: { interval }, lookup_key: lookup, transfer_lookup_key: true, nickname: `Extra pages ${interval === 'month' ? 'monthly' : 'yearly'}` })
-        if (existing) await api('POST', `prices/${existing.id}`, { active: false })
-        log(`  ${existing ? 'changed' : 'made'} price ${lookup}: £${amount / 100}`)
-    }
-}
-
-// Founding customers: Business at £19 a month (£190 a year) for life, first FOUNDING.places to subscribe.
-// The app applies these at checkout while places last. Coupons can't be edited, so they're only made once.
-for (const interval of ['month', 'year'] as const) {
-    const id = FOUNDING_COUPON(interval)
-    if (await api('GET', `coupons/${id}`, {}, true)) continue
-    await api('POST', 'coupons', {
-        id, name: 'Founding customer', currency: 'gbp', duration: 'forever', max_redemptions: FOUNDING.places,
-        amount_off: interval === 'month' ? FOUNDING.monthlyOff : FOUNDING.yearlyOff,
-        applies_to: { products: [`slate_${FOUNDING.plan}`] }
-    })
-    log(`  made coupon ${id}: £${(interval === 'month' ? FOUNDING.monthlyOff : FOUNDING.yearlyOff) / 100} off forever`)
-}
-
-// Customer portal: card, billing details and invoices. Plans are set by Slate (Admin → Billing) and cancelled in Slate's Billing page, which asks why
+// Customer portal: card, billing details and invoices. Prices are set by Slate (Admin › Clients) and cancelled in Slate's Billing page, which asks why
 const portal = {
     business_profile: { headline: 'Manage your Slate plan' },
     features: {

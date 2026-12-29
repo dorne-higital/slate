@@ -28,7 +28,7 @@ Designs: https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG
   banner for GA/Meta, cross-site request protection on the CMS API. Mailchimp, Kit, Stripe: coming soon
 - [x] Media library (R2): upload by button or drag and drop (done: blocks in editor incl. from library, pages list; browser check of the drag still to do), file type checked from the bytes (no SVG/HTML),
   10 MB limit, alt text, search, delete; Choose image in block fields and post covers. Drag-and-drop upload checked in the browser (25 Nov)
-- [x] Billing (Stripe, test mode): Starter £15 / Business £29 / Studio £49 a month (were £9/£19/£39 until 25 Nov 2026), yearly = 2 months free.
+- [x] (Replaced by client agreements, 29 Dec 2026.) Billing (Stripe, test mode): Starter £15 / Business £29 / Studio £49 a month (were £9/£19/£39 until 25 Nov 2026), yearly = 2 months free.
   Since 26 Nov 2026 every plan has a blog and no Slate branding; Starter 20 pages, 3 forms, 2 people, 5 GB, Calendly; Business 100 pages, 20 forms, 5 people, 25 GB; Studio the same with 5 sites, 10 people, 50 GB.
   14-day trial with Business features, no card. Billed per person (Studio covers up to 10 sites).
   Checkout, customer portal, signed webhook, invoices; plan limits on pages, forms, blog, people,
@@ -92,7 +92,7 @@ Dan chose: refresh the design, projects as their own content type.
 9. [x] Theme: any Google Font for headings and paragraphs
 10. [x] Delete a page from the editor
 
-## Billing extras (asked 24 Nov)
+## Billing extras (asked 24 Nov; page packs and extra sites replaced by client agreements, 29 Dec 2026)
 
 1. [x] Special price per client (fixed price instead of list price), from Admin → Billing
 2. [x] Custom invoices from Admin → Billing (Stripe invoice, emailed pay link, shown in client Billing)
@@ -232,3 +232,15 @@ the site owner's own review (on their Review Slate page to edit; they aren't ask
 - [ ] Later: taking payment for places (Stripe Connect), waiting lists, a page at /events made automatically
 - Done 29 Dec: places are held, confirmed or given back; a People list per event (Confirm, Give back, Email everyone in Bcc, Copy emails); the Event header block (four styles, section background, which details show).
 - Done 29 Dec: **Emails** in the CMS (Design › Emails, `shared/utils/siteEmails.ts`, `sites.emails`). Customer emails for events (request received, place confirmed, place given back, the last off to start with), each switchable with its own subject, heading, message, details table and button; one look for all of them (Card, Banner, Centred or Plain layout, the theme's colours or any other, page behind, button style, logo, footer), a live preview from the same renderer as the sent email, and Send me a test. The new form reply email and where it's sent moved here from Settings.
+
+## Client agreements (29 Dec 2026)
+
+Spec: docs/superpowers/specs/2026-12-29-client-agreements-design.md. Plan: docs/superpowers/plans/2026-12-29-client-agreements.md.
+
+1. [x] No tiers: what a client gets (pages, forms, people, storage, websites, blog, food menus, integrations) is stored per payer (`billing_accounts.included`), with defaults for new clients and trials (Admin › Clients › Defaults)
+2. [x] Admin › Clients: every site with price, status, page use and what's included; a page per client for the price, what's included (with use and Copy from another client), notes, invoices, end or keep. Admin › Billing redirects there
+3. [x] Agreed prices on one Stripe product (`slate_website`); old page-pack and extra-site lines go when a price is saved. Invoices read "Website, monthly"
+4. [x] Client Billing page: price, what's included with use, "Need more? Ask us". A platform admin sees a client's page exactly as they do, with the buttons doing nothing
+5. [x] slatecms.co.uk: the enquiry page, guides, help, privacy and terms only; old marketing addresses go home (301). Terms section 4 rewritten
+6. [ ] Rollout: `db:migrate:prod` (0045), live backfill (`yarn backfill:included --prod`, dry run first), push, fold any listed subscriptions into one price, live `yarn stripe:setup`
+

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { MARKETING_PAGES, faqJsonLd, marketingPage } from '../../shared/utils/marketing'
+import { readdirSync, readFileSync } from 'node:fs'
+import { MARKETING_PAGES, marketingPage } from '../../shared/utils/marketing'
 
-const SPEC_PATHS = [
-    '/', '/features', '/features/editor', '/features/design', '/features/domains-and-email', '/features/forms', '/features/seo', '/features/integrations',
-    '/websites-for', '/websites-for/trades', '/websites-for/salons-and-clinics', '/websites-for/shops-and-cafes', '/websites-for/restaurants-and-pubs', '/websites-for/clubs-and-charities', '/websites-for/freelancers-and-studios',
-    '/pricing', '/bespoke', '/compare/wix', '/compare/squarespace', '/compare/wordpress', '/guides', '/get-started', '/help', '/about', '/contact', '/privacy', '/terms'
-]
+// slatecms.co.uk is the enquiry landing page, guides, help, privacy and terms. Nothing else.
+const SPEC_PATHS = ['/', '/guides', '/help', '/privacy', '/terms']
 
 describe('marketing page registry', () => {
     it('paths are unique and start with /', () => {
@@ -24,7 +22,8 @@ describe('marketing page registry', () => {
 
     it('every spec path is present', () => {
         expect(MARKETING_PAGES.map(p => p.path).sort()).toEqual([...SPEC_PATHS].sort())
-        expect(marketingPage('/pricing').path).toBe('/pricing')
+        expect(marketingPage('/terms').path).toBe('/terms')
+        expect(() => marketingPage('/pricing')).toThrow()
     })
 
     it('every page names a share image under /og/', () => {
@@ -32,69 +31,19 @@ describe('marketing page registry', () => {
     })
 })
 
-describe('structured data', () => {
-    it('faqJsonLd builds FAQPage', () => {
-        expect(faqJsonLd([{ q: 'A?', a: 'B.' }])).toEqual({
-            '@context': 'https://schema.org',
-            '@type': 'FAQPage',
-            mainEntity: [{ '@type': 'Question', name: 'A?', acceptedAnswer: { '@type': 'Answer', text: 'B.' } }]
-        })
-    })
-})
 
-describe('sector pages', () => {
-    it('every sector has a matching starter layout and a registry page', async () => {
-        const { SECTORS } = await import('../../shared/utils/marketingSectors')
-        const { STARTER_LAYOUTS } = await import('../../shared/utils/starterLayouts')
-        expect(SECTORS.map(s => `/websites-for/${s.slug}`).sort()).toEqual(MARKETING_PAGES.filter(p => p.section === 'for' && p.path !== '/websites-for').map(p => p.path).sort())
-        for (const s of SECTORS) expect(STARTER_LAYOUTS.some(l => l.id === s.layoutId), s.slug).toBe(true)
-    })
-
-    it('sector pages are genuinely different', async () => {
-        const { SECTORS } = await import('../../shared/utils/marketingSectors')
-        const problems = SECTORS.flatMap(s => s.problems.map(p => p.title))
-        const questions = SECTORS.flatMap(s => s.faq.map(f => f.q))
-        expect(new Set(problems).size).toBe(problems.length)
-        expect(new Set(questions).size).toBe(questions.length)
-        for (const s of SECTORS) {
-            expect(s.problems.length, s.slug).toBeGreaterThanOrEqual(3)
-            expect(s.features.length, s.slug).toBeGreaterThanOrEqual(4)
-            expect(s.faq.length, s.slug).toBeGreaterThanOrEqual(4)
-        }
-    })
-})
-
-describe('pricing structured data', () => {
-    it('pricing structured data matches the plans', async () => {
-        const { pricingJsonLd } = await import('../../shared/utils/marketing')
-        const { PLANS } = await import('../../shared/utils/plans')
-        const monthly = PLANS.map(p => p.monthly / 100)
-        const d = pricingJsonLd() as { '@type': string, 'offers': Record<string, unknown> }
-        expect(d['@type']).toBe('SoftwareApplication')
-        expect(d.offers).toMatchObject({
-            '@type': 'AggregateOffer',
-            'priceCurrency': 'GBP',
-            'lowPrice': Math.min(...monthly).toFixed(2),
-            'highPrice': Math.max(...monthly).toFixed(2),
-            'offerCount': PLANS.length
-        })
-    })
-})
-
-describe('comparison pages', () => {
-    it('every comparison is dated and sourced', async () => {
-        const { RIVALS } = await import('../../shared/utils/marketingCompare')
-        expect(RIVALS.map(r => `/compare/${r.slug}`).sort()).toEqual(MARKETING_PAGES.filter(p => p.section === 'compare').map(p => p.path).sort())
-        for (const r of RIVALS) {
-            expect(r.checked, r.slug).toBe('26 Nov 2026')
-            expect(r.sources.length, r.slug).toBeGreaterThanOrEqual(1)
-            for (const s of r.sources) expect(r.domains.some(d => new URL(s.url).hostname.endsWith(d)), `${r.slug} source ${s.url}`).toBe(true)
-            for (const row of r.rows) {
-                expect(row.slate.trim(), `${r.slug}: ${row.topic}`).not.toBe('')
-                expect(row.rival.trim(), `${r.slug}: ${row.topic}`).not.toBe('')
-            }
-            expect(r.fit.slate.length && r.fit.rival.length, r.slug).toBeTruthy()
-        }
+describe('no tiers or prices', () => {
+    // Prices are agreed with each client, so nothing public or in the CMS names a tier or a monthly price
+    const files = [
+        'app/pages/index.vue', 'app/pages/terms.vue', 'app/pages/privacy.vue', 'app/pages/guides/index.vue', 'app/pages/guides/[slug].vue',
+        'app/pages/help/index.vue', 'app/pages/help/[slug].vue', 'app/components/LegalPage.vue', 'app/components/ClosedForMaintenance.vue',
+        'app/pages/sites/[siteId]/billing.vue', 'app/pages/sites/[siteId]/integrations.vue', 'app/pages/sites/[siteId]/food.vue', 'app/pages/sites/index.vue',
+        ...readdirSync('content/help').map(f => `content/help/${f}`)
+    ]
+    it.each(files)('%s', (file) => {
+        const text = readFileSync(file, 'utf8')
+        expect(text).not.toMatch(/\b(Starter|Business|Studio) plans?\b|Business and Studio|on Business\b/)
+        expect(text).not.toMatch(/£\d+(\.\d\d)? (a|per) month/)
     })
 })
 

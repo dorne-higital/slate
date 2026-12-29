@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     // On the enquiry-led front page, the only way to make an account here is an invitation to join a site
     if (!joining && useRuntimeConfig().public.maintenance) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk and we’ll be in touch.' })
     // Only invited team members and holders of a private link can make accounts; businesses apply instead
-    if (!joining && !await signupOpen(body.key)) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk/get-started and we’ll be in touch.' })
+    if (!joining && !await signupOpen(body.key)) throw createError({ statusCode: 403, statusMessage: 'We build every Slate site with you. Tell us about your business at slatecms.co.uk and we’ll be in touch.' })
     if (!name || !email || (!siteName && !joining)) throw createError({ statusCode: 400, statusMessage: 'Fill in every field' })
     if (!joining && !sellsTo(body.country)) throw createError({ statusCode: 400, statusMessage: NOT_SELLING_MESSAGE })
     if (password.length < 10) throw createError({ statusCode: 400, statusMessage: 'Your password needs at least 10 characters' })

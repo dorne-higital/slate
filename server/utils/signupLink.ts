@@ -1,5 +1,5 @@
 /**
- * Private sign-up links (sign-up is otherwise closed; businesses apply at /get-started): `{expiry}.{signature}`, signed with
+ * Private sign-up links (sign-up is otherwise closed; businesses tell us about themselves on the home page): `{expiry}.{signature}`, signed with
  * the auth secret, so nothing is stored. Anyone with an unexpired link can make an account.
  */
 const DAYS = 7
@@ -27,7 +27,7 @@ export async function signupKeyValid(key: unknown) {
 }
 
 /**
- * Sign-up is by private link only. Businesses apply at /get-started and Dan creates their account
+ * Sign-up is by private link only. Businesses tell us about themselves on the home page and Dan creates their account
  * (server/utils/applications.ts); team members still join through invitations.
  */
 export async function signupOpen(key: unknown) {

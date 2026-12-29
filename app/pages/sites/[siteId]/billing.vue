@@ -6,51 +6,16 @@ const siteId = String(route.params.siteId)
 interface BillingPage {
     billing: BillingSummary
     sitesUsed: number
-    pages?: { used: number, packs: number, limit: number }
+    usage?: { sites: number, pages: number, forms: number, people: number, storageBytes: number }
+    pages?: { used: number, limit: number }
     card: { brand: string, last4: string, expMonth: number, expYear: number } | null
     details: { name: string, address: string, taxId: string } | null
     nextPayment?: { amount: number | null, date: string | null } | null
     invoices: { id: string, date: string, description: string, amount: number, status: string, pdf: string | null, url: string | null }[]
 }
 
-const { data: fetched, refresh } = await useAsyncData(`billing-${siteId}`, () => useRequestFetch()<BillingPage>(`/api/sites/${siteId}/billing`))
-const { me } = useMe()
-
-// Platform admins never pay, so they can preview what a client sees with sample data
-type Preview = 'off' | 'waiting' | 'paying' | 'expired'
-const preview = ref<Preview>('off')
+const { data, refresh } = await useAsyncData(`billing-${siteId}`, () => useRequestFetch()<BillingPage>(`/api/sites/${siteId}/billing`))
 const day = 86400000
-const sample = computed<BillingPage | null>(() => {
-    if (preview.value === 'off') return null
-    const business = findPlan('business')!
-    const paying = preview.value === 'paying'
-    const agreed: AgreedPlan = { plan: 'business', interval: 'month', amount: 2500, collection: 'card', daysUntilDue: null, firstPaymentAt: null, free: false }
-    const billing: BillingSummary = {
-        status: paying ? 'active' : preview.value === 'waiting' ? 'trial' : 'expired',
-        plan: paying ? 'business' : null,
-        interval: paying ? 'month' : null,
-        trialEndsAt: new Date(Date.now() + (preview.value === 'waiting' ? 6 : -2) * day).toISOString(),
-        currentPeriodEnd: paying ? new Date(Date.now() + 12 * day).toISOString() : null,
-        cancelAtPeriodEnd: false,
-        limits: business.limits,
-        payerName: 'Sample client',
-        youPay: true,
-        specialPrice: null,
-        freeDomain: false,
-        agreed: preview.value === 'expired' ? null : agreed,
-        waitingForCard: preview.value === 'waiting'
-    }
-    return {
-        billing,
-        sitesUsed: 1,
-        pages: { used: 14, packs: 0, limit: business.limits.pagesPerSite },
-        card: paying ? { brand: 'visa', last4: '4417', expMonth: 8, expYear: 2028 } : null,
-        details: paying ? { name: 'Bramble & Oak Upholstery Ltd', address: 'Unit 4, Mead Street, Bristol, BS3 4RP', taxId: '' } : null,
-        nextPayment: paying ? { amount: 2500, date: new Date(Date.now() + 12 * day).toISOString() } : null,
-        invoices: paying ? [0, 1, 2].map(i => ({ id: `in_${i}`, date: new Date(Date.now() - (18 + i * 30) * day).toISOString(), description: 'Business plan, monthly', amount: 2500, status: 'paid', pdf: null, url: null })) : []
-    }
-})
-const data = computed(() => sample.value ?? fetched.value)
 const invTable = useDataTable(() => data.value?.invoices ?? [], {
     sorters: { date: i => i.date, description: i => i.description, amount: i => i.amount, status: i => i.status },
     initialSort: { key: 'date', dir: 'desc' },
@@ -72,19 +37,21 @@ const b = computed(() => data.value?.billing)
 const agreed = computed(() => b.value?.agreed ?? null)
 const busy = ref<string | null>(null)
 const error = ref('')
-const current = computed(() => findPlan(b.value?.plan ?? agreed.value?.plan))
+// A platform admin looking at a client's page: everything shows, but the buttons do nothing for them
+const viewingAs = computed(() => b.value?.viewingAs ?? null)
+const included = computed(() => b.value ? includedRows(b.value.limits, data.value?.usage ?? {}) : [])
 const date = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 const per = (interval: BillingInterval | null | undefined) => interval === 'year' ? 'a year' : 'a month'
 // A plan is running: paid by card or invoice, or free
-const running = computed(() => (b.value?.status === 'active' || b.value?.status === 'past_due') && !!current.value)
+const running = computed(() => (b.value?.status === 'active' || b.value?.status === 'past_due') && (!!agreed.value || !!b.value?.interval))
 const free = computed(() => !!agreed.value?.free)
-const priceText = computed(() => free.value ? 'Free' : agreed.value ? `${formatPence(agreed.value.amount)} ${per(agreed.value.interval)}` : current.value && b.value?.interval ? `${formatPence(b.value.interval === 'year' ? current.value.yearly : current.value.monthly)} ${per(b.value.interval)}` : '')
+const priceText = computed(() => free.value ? 'Free' : agreed.value ? `${formatPence(agreed.value.amount)} ${per(agreed.value.interval)}` : data.value?.nextPayment?.amount ? `${formatPence(data.value.nextPayment.amount)} ${per(b.value?.interval)}` : '')
 const howText = computed(() => free.value ? 'Nothing to pay' : agreed.value?.collection === 'invoice' ? `By invoice, to pay within ${agreed.value.daysUntilDue ?? 14} days by card or bank transfer` : 'By card, taken automatically')
 const byCard = computed(() => !free.value && agreed.value?.collection !== 'invoice')
 
 const isPreview = () => {
-    if (preview.value === 'off') return false
-    error.value = 'This is a preview. In the real page this does it for real.'
+    if (!viewingAs.value) return false
+    error.value = 'This is their page, so this does nothing for you.'
     return true
 }
 async function post<T>(path: string, body?: Record<string, unknown>) {
@@ -141,27 +108,6 @@ async function keepPlan() {
     }
 }
 
-// Business: packs of extra pages, confirmed before anything is charged
-const packAsk = ref<1 | -1 | null>(null)
-const packPrice = computed(() => `${formatPence(pagePackPrice(b.value?.interval ?? 'month'))} a ${b.value?.interval === 'year' ? 'year' : 'month'}`)
-async function changePacks() {
-    if (!packAsk.value) return
-    if (isPreview()) {
-        packAsk.value = null
-        return
-    }
-    busy.value = 'packs'
-    error.value = ''
-    try {
-        await $fetch(`/api/sites/${siteId}/page-packs`, { method: 'POST', body: { change: packAsk.value } })
-        packAsk.value = null
-        await refresh()
-    } catch (err) {
-        fail(err)
-    } finally {
-        busy.value = null
-    }
-}
 const hasSubscription = computed(() => running.value && !free.value)
 </script>
 
@@ -169,12 +115,11 @@ const hasSubscription = computed(() => running.value && !free.value)
     <div class="page">
         <div class="head">
             <h1>Billing</h1>
-            <div v-if="me?.isPlatformAdmin" class="seg" role="group" aria-label="Preview the client view">
-                <span class="seg-label">Preview</span>
-                <button v-for="p in (['off', 'waiting', 'paying', 'expired'] as const)" :key="p" type="button" :class="{ on: preview === p }" :aria-pressed="preview === p" @click="preview = p; error = ''">{{ { off: 'This site', waiting: 'Waiting for card', paying: 'Paying', expired: 'Paused' }[p] }}</button>
-            </div>
         </div>
-        <p v-if="preview !== 'off'" class="note">Preview with sample data. This is what a client sees; nothing here is real.</p>
+        <div v-if="viewingAs" class="viewing" role="note">
+            <span>You’re seeing <b>{{ viewingAs.name }}</b>’s Billing page, exactly as they see it. The buttons do nothing for you.</span>
+            <NuxtLink :to="`/admin/clients/${siteId}`" class="btn btn-ghost btn-sm">Change their plan</NuxtLink>
+        </div>
         <p v-if="justPaid" class="ok-box" role="status">Thanks. Your plan is being set up; this page updates in a moment.</p>
         <p v-if="error" class="error-box" role="alert">{{ error }}</p>
 
@@ -188,7 +133,7 @@ const hasSubscription = computed(() => running.value && !free.value)
             <!-- Someone else pays -->
             <section v-else-if="!b.youPay" class="panel box">
                 <h2>Your plan</h2>
-                <p class="muted">This site is on {{ b.payerName ?? 'the owner' }}’s {{ current?.name ? `${current.name} plan` : 'account' }}. Only they can change it.</p>
+                <p class="muted">This site is on {{ b.payerName ?? 'the owner' }}’s plan. Only they can see its billing.</p>
             </section>
 
             <!-- Slate hasn't set a plan yet -->
@@ -203,14 +148,15 @@ const hasSubscription = computed(() => running.value && !free.value)
             <!-- A card plan is waiting for their card -->
             <section v-else-if="b.waitingForCard && agreed" class="panel box" aria-labelledby="wait-h">
                 <h2 id="wait-h" class="eyebrow">Your plan</h2>
-                <b class="plan-name">{{ current?.name }}</b>
-                <span class="muted">{{ priceText }}, by card, taken automatically</span>
+                <b class="plan-name">{{ priceText }}</b>
+                <span class="muted">By card, taken automatically</span>
                 <p>Your plan is ready. Add your card to start it. {{ agreed.firstPaymentAt ? `Your first payment is on ${date(agreed.firstPaymentAt)}.` : 'Your first payment is taken today.' }}</p>
                 <p v-if="b.status === 'trial'" class="note">Set up your payments before {{ date(b.trialEndsAt) }} to keep your site online.</p>
                 <p v-else-if="b.status === 'expired'" class="note warn">Your site is paused, so visitors can’t see it. It comes back as soon as you set up your payments.</p>
                 <button class="btn btn-dark self-start" type="button" :disabled="!!busy" @click="setUp">{{ busy === 'checkout' ? 'Opening Stripe…' : 'Set up your payments' }}</button>
-                <ul v-if="current" class="feats">
-                    <li v-for="f in planFeatures(current)" :key="f">{{ f }}</li>
+                <h3 class="eyebrow">What’s included</h3>
+                <ul class="feats">
+                    <li v-for="f in included" :key="f">{{ f }}</li>
                 </ul>
                 <p class="muted small">Payments are handled securely by Stripe.</p>
             </section>
@@ -218,12 +164,9 @@ const hasSubscription = computed(() => running.value && !free.value)
             <template v-else>
                 <div class="two">
                     <section class="panel box" aria-labelledby="plan-h">
-                        <div>
+                        <div class="price">
                             <h2 id="plan-h" class="eyebrow">Your plan</h2>
-                            <b class="plan-name">{{ current?.name ?? 'No plan' }}</b>
-                        </div>
-                        <div class="how">
-                            <b>{{ priceText }}</b>
+                            <b class="plan-name">{{ priceText || 'Your plan' }}</b>
                             <span class="muted">{{ howText }}</span>
                         </div>
 
@@ -235,29 +178,13 @@ const hasSubscription = computed(() => running.value && !free.value)
                         </div>
                         <p v-else-if="data?.nextPayment?.date" class="muted">Next payment<template v-if="data.nextPayment.amount"> of {{ formatPence(data.nextPayment.amount) }}</template> on {{ date(data.nextPayment.date) }}.</p>
 
-                        <ul v-if="current" class="feats">
-                            <li v-for="f in planFeatures(current)" :key="f">{{ f }}</li>
+                        <h3 class="eyebrow">What’s included</h3>
+                        <ul class="feats">
+                            <li v-for="f in included" :key="f">{{ f }}</li>
                         </ul>
-                        <div v-if="b.limits.sites > 1 || b.limits.extraSiteMonthly" class="sites-used">
-                            <span class="muted small">{{ data?.sitesUsed }} of {{ b.limits.sites }} included sites used<template v-if="(data?.sitesUsed ?? 0) > b.limits.sites">, plus {{ (data?.sitesUsed ?? 0) - b.limits.sites }} extra at {{ formatPence(extraSitePrice(b.interval ?? 'month')) }} a {{ b.interval === 'year' ? 'year' : 'month' }} each</template>.</span>
-                            <NuxtLink to="/sites" class="btn btn-ghost btn-sm">Add a site</NuxtLink>
-                        </div>
-                        <div v-if="data?.pages" class="sites-used pages-used">
-                            <span class="muted small">
-                                {{ data.pages.used }} of {{ data.pages.limit }} pages used on this site<template v-if="data.pages.packs">, including {{ data.pages.packs * PAGE_PACK.pages }} extra at {{ packPrice }} per {{ PAGE_PACK.pages }}</template>.
-                            </span>
-                            <span v-if="b.limits.pagePacks && hasSubscription && !packAsk" class="row">
-                                <button v-if="data.pages.packs" class="btn btn-plain btn-sm" type="button" :disabled="!!busy" @click="packAsk = -1">Remove {{ PAGE_PACK.pages }}</button>
-                                <button class="btn btn-ghost btn-sm" type="button" :disabled="!!busy" @click="packAsk = 1">Add {{ PAGE_PACK.pages }} pages</button>
-                            </span>
-                        </div>
-                        <div v-if="packAsk" class="pack-ask">
-                            <p v-if="packAsk === 1">Add {{ PAGE_PACK.pages }} more pages to this site for <b>{{ packPrice }}</b>? It’s added to your plan now, and today’s bill covers just the rest of this period.</p>
-                            <p v-else>Remove {{ PAGE_PACK.pages }} extra pages from this site? You’ll pay {{ packPrice }} less, with credit for the rest of this period.</p>
-                            <span class="row">
-                                <button class="btn btn-dark btn-sm" type="button" :disabled="busy === 'packs'" @click="changePacks">{{ busy === 'packs' ? 'Saving…' : packAsk === 1 ? `Add for ${packPrice}` : 'Remove them' }}</button>
-                                <button class="btn btn-plain btn-sm" type="button" @click="packAsk = null">Back</button>
-                            </span>
+                        <div class="more">
+                            <span class="muted small">Need more? We’ll agree it with you.</span>
+                            <NuxtLink :to="`/sites/${siteId}/support`" class="btn btn-ghost btn-sm">Ask us</NuxtLink>
                         </div>
                     </section>
 
@@ -356,6 +283,9 @@ h2 { font-size: 18px; margin: 0; }
 .details { display: flex; flex-direction: column; gap: 2px; }
 .small { font-size: 13px; margin: 0; }
 .head { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.viewing { align-items: center; background: #fdf3dc; border-radius: var(--radius); display: flex; flex-wrap: wrap; font-size: 14px; gap: 12px; justify-content: space-between; padding: 12px 14px; }
+.more { align-items: center; border-top: 1px solid var(--line, #e6e8ee); display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-top: 12px; }
+h3.eyebrow { margin: 4px 0 0; }
 .seg-label { align-self: center; color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 0 6px; }
 .seg { background: var(--mist); border-radius: var(--radius-lg); display: inline-flex; gap: 2px; padding: 3px; }
 .seg button { background: transparent; border: 0; border-radius: var(--radius); color: var(--text-body); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; height: 34px; padding: 0 12px; }
@@ -371,6 +301,7 @@ h2 { font-size: 18px; margin: 0; }
 .pack-ask { background: var(--paper, #f7f8fa); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .pack-ask p { margin: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.price { display: flex; flex-direction: column; gap: 2px; }
 .how { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .cancel { display: flex; flex-direction: column; gap: 14px; }
 .cancel fieldset { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }

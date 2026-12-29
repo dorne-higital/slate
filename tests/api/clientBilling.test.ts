@@ -41,7 +41,7 @@ describe('setting up payments', () => {
 
     it('opens Stripe Checkout at the price Slate set', async () => {
         const c = await newAccount('cbill-checkout')
-        await setPlan(c, { plan: 'business', interval: 'month', amount: 2500, firstPaymentAt: dayAhead(10) })
+        await setPlan(c, { interval: 'month', amount: 2500, firstPaymentAt: dayAhead(10) })
         const r = await c.client.req('POST', `/api/sites/${c.siteId}/billing/checkout`, {})
         expect(r.status, r.text).toBe(200)
         expect(r.json.url).toMatch(/^https:\/\/checkout\.stripe\.com\//)
@@ -57,7 +57,7 @@ describe('setting up payments', () => {
 
     it('takes nothing before the first payment date, even when it is under 2 days away', async () => {
         const c = await newAccount('cbill-soon')
-        await setPlan(c, { plan: 'starter', interval: 'month', amount: 1200, firstPaymentAt: dayAhead(1) })
+        await setPlan(c, { interval: 'month', amount: 1200, firstPaymentAt: dayAhead(1) })
         const r = await c.client.req('POST', `/api/sites/${c.siteId}/billing/checkout`, {})
         expect(r.status, r.text).toBe(200)
         const session = await stripeGet(`checkout/sessions/${/cs_test_[A-Za-z0-9]+/.exec(r.json.url)![0]}`)
@@ -68,7 +68,7 @@ describe('setting up payments', () => {
 describe('cancelling', () => {
     it('asks for a reason', async () => {
         const c = await newAccount('cbill-reason')
-        await setPlan(c, { plan: 'starter', interval: 'month', amount: 0 })
+        await setPlan(c, { interval: 'month', amount: 0 })
         const r = await cancel(c, { reason: 'nope' })
         expect(r.status).toBe(400)
         expect(r.json.statusMessage).toBe('Pick a reason')
@@ -76,7 +76,7 @@ describe('cancelling', () => {
 
     it('a free plan ends 14 days later, pauses after that, and can be kept before then', async () => {
         const c = await newAccount('cbill-free')
-        await setPlan(c, { plan: 'business', interval: 'month', amount: 0 })
+        await setPlan(c, { interval: 'month', amount: 0 })
         const r = await cancel(c, { reason: 'price', comment: 'Too dear', keptBy: 'A lower price' })
         expect(r.status, r.text).toBe(200)
         expect(Math.abs(Date.parse(r.json.endsAt) - (Date.now() + 14 * 86400000))).toBeLessThan(60_000)
@@ -106,7 +106,7 @@ describe('cancelling', () => {
 
     it('a paid plan ends at the end of its period', async () => {
         const c = await newAccount('cbill-paid')
-        await setPlan(c, { plan: 'starter', interval: 'month', amount: 1000, collection: 'invoice', firstPaymentAt: dayAhead(5) })
+        await setPlan(c, { interval: 'month', amount: 1000, collection: 'invoice', firstPaymentAt: dayAhead(5) })
         const r = await cancel(c, { reason: 'switching' })
         expect(r.status, r.text).toBe(200)
         const [a] = await sql`select stripe_subscription_id from billing_accounts where user_id = ${c.userId}`
@@ -118,7 +118,7 @@ describe('cancelling', () => {
 
     it('is only for the person who pays', async () => {
         const c = await newAccount('cbill-owner')
-        await setPlan(c, { plan: 'starter', interval: 'month', amount: 0 })
+        await setPlan(c, { interval: 'month', amount: 0 })
         const editor = await newAccount('cbill-editor')
         const coOwner = await newAccount('cbill-coowner')
         await sql`insert into site_members (site_id, user_id, role) values (${c.siteId}, ${editor.userId}, 'editor'), (${c.siteId}, ${coOwner.userId}, 'owner')`
@@ -126,5 +126,29 @@ describe('cancelling', () => {
         const r = await coOwner.client.req('POST', `/api/sites/${c.siteId}/billing/cancel`, { reason: 'price' })
         expect(r.status).toBe(403)
         expect(r.json.statusMessage).toBe('Only the person who pays for this site can do this')
+    })
+})
+
+describe('an admin looking at a client’s Billing page', () => {
+    it('sees exactly what the client sees, and says whose page it is', async () => {
+        const c = await newAccount('cbill-seen')
+        await setPlan(c, { interval: 'month', amount: 2500, collection: 'invoice', daysUntilDue: 14 })
+        await admin.client.req('PUT', `/api/admin/clients/${c.siteId}/included`, { included: { pagesPerSite: 33 } })
+        const theirs = (await c.client.req('GET', `/api/sites/${c.siteId}/billing`)).json
+        const seen = (await admin.client.req('GET', `/api/sites/${c.siteId}/billing`)).json
+        expect(theirs.billing.viewingAs).toBeUndefined()
+        expect(seen.billing.viewingAs.name).toBe(`Test cbill-seen`)
+        expect(seen.billing.youPay).toBe(true)
+        expect(seen.billing.limits.pagesPerSite).toBe(33)
+        expect(seen.billing.agreed).toEqual(theirs.billing.agreed)
+        expect(seen.invoices.length).toBe(theirs.invoices.length)
+        expect(seen.invoices[0]?.description).toBe('Website, monthly')
+    })
+
+    it('can’t press their buttons', async () => {
+        const c = await newAccount('cbill-buttons')
+        await setPlan(c, { interval: 'month', amount: 2500 })
+        expect((await admin.client.req('POST', `/api/sites/${c.siteId}/billing/checkout`, {})).status).toBe(403)
+        expect((await admin.client.req('POST', `/api/sites/${c.siteId}/billing/cancel`, { reason: 'price' })).status).toBe(403)
     })
 })

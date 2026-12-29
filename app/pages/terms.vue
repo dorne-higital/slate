@@ -1,7 +1,6 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'marketing', middleware: 'marketing' })
+definePageMeta({ layout: 'slim' })
 useMarketingSeo('/terms')
-const plans = PLANS
 </script>
 
 <template>
@@ -19,18 +18,16 @@ const plans = PLANS
         </ul>
 
         <h2>3. Free trial</h2>
-        <p>New accounts get a {{ TRIAL_DAYS }}-day free trial with no card needed. When it ends, your website is paused (visitors can’t see it, nothing is deleted) until you choose a plan.</p>
+        <p>New accounts get a {{ TRIAL_DAYS }}-day free trial with no card needed. When it ends, your website is paused (visitors can’t see it, nothing is deleted) until we’ve agreed your plan with you.</p>
 
-        <h2>4. Plans and payment</h2>
+        <h2>4. Your plan and payment</h2>
         <ul>
-            <li>Plans are paid monthly or yearly in advance, by card, through Stripe: <span v-for="(p, i) in plans" :key="p.key">{{ p.name }} {{ formatPence(p.monthly) }} a month or {{ formatPence(p.yearly) }} a year{{ i < plans.length - 1 ? ', ' : '' }}</span>. Studio includes {{ findPlan('studio')!.limits.sites }} websites; each extra one is {{ formatPence(findPlan('studio')!.limits.extraSiteMonthly!) }} a month. On Business, each pack of {{ PAGE_PACK.pages }} extra pages for a site is {{ formatPence(PAGE_PACK.monthly) }} a month or {{ formatPence(PAGE_PACK.yearly) }} a year, added and removed from the Billing page and charged pro rata.</li>
+            <li>We agree your plan with you: the price, whether it’s paid monthly or yearly, and what it includes (such as pages, forms, people who can edit, storage and features). It’s shown on your Billing page.</li>
+            <li>Plans are paid in advance, by card through Stripe or by invoice, as agreed with you.</li>
             <li>We’re not registered for VAT, so no VAT is added.</li>
-            <li>Plans renew automatically until you cancel. We may change prices with at least 30 days’ notice by email; the new price applies from your next renewal after that.</li>
+            <li>Plans renew automatically until you cancel. We may change your price with at least 30 days’ notice by email; the new price applies from your next renewal after that.</li>
             <li>If a payment fails, we’ll email you and try again. If it still isn’t paid, your website may be paused until it is.</li>
-            <li>Each plan has limits (pages, forms, people, storage) shown on our pricing table. If you reach one, you’ll be asked to change plan (or, for pages on Business, add extra pages) to go further.</li>
-            <li>Special prices or discounts we agree with you apply as described when they’re given.</li>
-            <li>Founding customer offer: the first {{ FOUNDING.places }} customers to subscribe to Business pay {{ formatPence(foundingPrice('month')) }} a month or {{ formatPence(foundingPrice('year')) }} a year for as long as their Business subscription continues. It ends if you cancel or move to another plan.</li>
-            <li>Free domain: on a yearly Business or Studio plan, the first year of one .co.uk, .uk or .org.uk domain we register for you is free. It renews at the normal price after that, which we confirm with you first.</li>
+            <li>If you reach something your plan includes (for example, all your pages), ask us and we’ll agree more with you. Reaching a limit never deletes anything.</li>
         </ul>
 
         <h2>5. Cancelling and refunds</h2>

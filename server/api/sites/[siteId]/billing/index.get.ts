@@ -1,12 +1,17 @@
-/** The site's plan, and for the person who pays: card, billing details and invoices from Stripe. */
+/**
+ * The site's plan and what it includes, and for the person who pays: card, billing details and invoices from Stripe.
+ * A platform admin sees exactly what the payer sees (billing.viewingAs says whose page it is).
+ */
 export default defineEventHandler(async (event) => {
     const { site, user } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!)
-    const billing = await siteBilling(site, user.id)
-    const { used, packs, limit } = await sitePages(site)
-    const base = { billing, sitesUsed: site.billingUserId ? await billedSiteCount(site.billingUserId) : 1, pages: { used, packs, limit }, card: null, details: null, invoices: [] as unknown[] }
-    if (!billing.youPay || !stripeConfigured()) return base
+    const billing = await siteBilling(site, user.id, user.isPlatformAdmin)
+    const { used, limit } = await sitePages(site)
+    const [forms, people, storage] = await Promise.all([siteFormCount(site.id), sitePeopleCount(site.id), storageUsed(site)])
+    const usage = { sites: site.billingUserId ? await billedSiteCount(site.billingUserId) : 1, pages: used, forms, people, storageBytes: storage }
+    const base = { billing, sitesUsed: usage.sites, usage, pages: { used, limit }, card: null, details: null, invoices: [] as unknown[] }
+    if (!billing.youPay || !stripeConfigured() || !site.billingUserId) return base
 
-    const { account } = await loadPayer(user.id)
+    const { account } = await loadPayer(site.billingUserId)
     if (!account?.stripeCustomerId) return base
     const [customer, invoices, sub] = await Promise.all([
         stripe('GET', `customers/${account.stripeCustomerId}`, { expand: ['tax_ids', 'invoice_settings.default_payment_method'] }),
@@ -36,14 +41,11 @@ export default defineEventHandler(async (event) => {
     }
 })
 
-/** "Studio plan, yearly" from the price's lookup key, falling back to Stripe's own wording. */
+/** "Website, monthly" for the agreed price, a domain's own line, or Stripe's wording for anything else. */
 function invoiceLine(line: Record<string, any> | undefined) {
-    const m = /^slate_(starter|business|studio)_(monthly|yearly)$/.exec(line?.price?.lookup_key ?? '')
-    if (m) return `${findPlan(m[1])!.name} plan, ${m[2]}`
-    const special = findPlan(line?.price?.metadata?.slate_plan)
-    if (special) return `${special.name} plan, ${line?.price?.recurring?.interval === 'year' ? 'yearly' : 'monthly'}`
-    if (/^slate_extra_site_/.test(line?.price?.lookup_key ?? '')) return `Extra sites × ${line?.quantity ?? 1}`
-    if (/^slate_extra_pages_/.test(line?.price?.lookup_key ?? '')) return `Extra pages: ${line?.quantity ?? 1} × ${PAGE_PACK.pages}`
     const domain = /Domain: (\S+)/.exec(line?.description ?? '')
-    return domain ? `Domain ${domain[1]}, yearly` : line?.description ?? 'Slate subscription'
+    if (domain) return `Domain ${domain[1]}, yearly`
+    const interval = line?.price?.recurring?.interval
+    if (interval) return `Website, ${interval === 'year' ? 'yearly' : 'monthly'}`
+    return line?.description ?? 'Slate website'
 }

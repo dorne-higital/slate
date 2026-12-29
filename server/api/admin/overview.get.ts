@@ -28,8 +28,8 @@ export default defineEventHandler(async (event) => {
     const lastBackup = backups[0] ? new Date(backups[0].createdAt) : null
     const backupStale = !lastBackup || Date.now() - lastBackup.getTime() > 4 * 24 * 3600 * 1000
     const [accounts, sitesLive, sitesOffline, sitesDeleted, sites7, users, users7, users30, domainsActive, domainsPending, domainsError, ordersActive, ordersFailed, orderRevenue, replies7, published7, signupDays, recentUsers, failedOrders, pastDue, errorDomains] = await Promise.all([
-        db.execute<{ user_id: string, plan: string | null, interval: string | null, status: string | null, trial_ends_at: string | null, stripe_subscription_id: string | null, cancel_at_period_end: boolean, is_platform_admin: boolean, sites: number }>(sql`
-            select b.user_id, b.plan, b.interval, b.status, b.trial_ends_at, b.stripe_subscription_id, b.cancel_at_period_end, u.is_platform_admin,
+        db.execute<{ user_id: string, interval: string | null, status: string | null, trial_ends_at: string | null, stripe_subscription_id: string | null, cancel_at_period_end: boolean, free_plan: boolean, current_period_end: string | null, custom_amount: number | null, custom_interval: string | null, is_platform_admin: boolean, sites: number }>(sql`
+            select b.user_id, b.interval, b.status, b.trial_ends_at, b.stripe_subscription_id, b.cancel_at_period_end, b.free_plan, b.current_period_end, b.custom_amount, b.custom_interval, u.is_platform_admin,
                 (select count(*)::int from sites s where s.billing_user_id = b.user_id and s.deleted_at is null) as sites
             from billing_accounts b join "user" u on u.id = b.user_id`).then(r => r.rows),
         one(sql`select count(*)::int n from sites where deleted_at is null and offline = false`),
@@ -60,34 +60,35 @@ export default defineEventHandler(async (event) => {
         db.execute<{ hostname: string, status_detail: string | null }>(sql`select hostname, status_detail from domains where status = 'error' limit 5`).then(r => r.rows)
     ])
 
-    // Plans and revenue, using the same rules as the rest of billing
-    const plans = { trial: 0, expired: 0, pastDue: 0, cancelling: 0, starter: 0, business: 0, studio: 0 }
+    // Clients and money coming in, using the same rules as the rest of billing; prices are each client's agreed one
+    const plans = { trial: 0, expired: 0, pastDue: 0, cancelling: 0, paying: 0, free: 0 }
     let mrr = 0
     for (const a of accounts) {
         if (a.is_platform_admin || !a.sites) continue
         const status = accountStatus({
-            userId: a.user_id, plan: a.plan, interval: a.interval, status: a.status, trialEndsAt: a.trial_ends_at ? new Date(a.trial_ends_at) : null,
-            stripeSubscriptionId: a.stripe_subscription_id, cancelAtPeriodEnd: a.cancel_at_period_end
+            userId: a.user_id, interval: a.interval, status: a.status, trialEndsAt: a.trial_ends_at ? new Date(a.trial_ends_at) : null,
+            stripeSubscriptionId: a.stripe_subscription_id, cancelAtPeriodEnd: a.cancel_at_period_end, freePlan: a.free_plan,
+            currentPeriodEnd: a.current_period_end ? new Date(a.current_period_end) : null
         } as typeof schema.billingAccounts.$inferSelect, false)
         if (status === 'trial') plans.trial++
         else if (status === 'expired') plans.expired++
-        else {
+        else if (status !== 'comped') {
             if (status === 'past_due') plans.pastDue++
             if (a.cancel_at_period_end) plans.cancelling++
-            const p = findPlan(a.plan)
-            if (p) {
-                plans[p.key]++
-                mrr += a.interval === 'year' ? Math.round(p.yearly / 12) : p.monthly
+            if (a.free_plan) plans.free++
+            else if (a.stripe_subscription_id) {
+                plans.paying++
+                const amount = a.custom_amount ?? 0
+                mrr += (a.custom_interval ?? a.interval) === 'year' ? Math.round(amount / 12) : amount
             }
         }
     }
-    const paying = plans.starter + plans.business + plans.studio
 
     return {
         live: stripeIsLive(),
         sites: { live: sitesLive, offline: sitesOffline, deleted: sitesDeleted, new7: sites7 },
         people: { total: users, new7: users7, new30: users30 },
-        billing: { ...plans, paying, mrr, domainRevenueYear: orderRevenue },
+        billing: { ...plans, mrr, domainRevenueYear: orderRevenue },
         domains: { active: domainsActive, pending: domainsPending, error: domainsError, bought: ordersActive, failedOrders: ordersFailed },
         activity: { replies7, published7 },
         support: { open: supportOpen },
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
             ...(supportOpen ? [{ kind: 'support', text: `${supportOpen} support ${supportOpen === 1 ? 'ticket needs' : 'tickets need'} a reply`, detail: 'Open Support to answer', link: '/admin/support' }] : []),
             ...(errorKinds ? [{ kind: 'errors', text: `${errorKinds} kind${errorKinds === 1 ? '' : 's'} of error in the last 24 hours`, detail: 'See what went wrong and clear the ones you’ve fixed', link: '/admin/errors' }] : []),
             ...(backupStale ? [{ kind: 'backup', text: lastBackup ? 'The last backup is more than 4 days old' : 'There are no backups yet', detail: lastBackup ? `Last one ${lastBackup.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}. Check Errors for why, then back up now.` : 'Press Back up now to make the first one', link: '/admin/backups' }] : []),
-            ...overdue.map(i => ({ kind: 'invoice', text: `Invoice ${i.number ?? ''} for ${formatPence(i.total)} is overdue`.replace('  ', ' '), detail: `${i.site ?? 'A site'} · was due ${new Date(i.due_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, link: '/admin/billing' })),
+            ...overdue.map(i => ({ kind: 'invoice', text: `Invoice ${i.number ?? ''} for ${formatPence(i.total)} is overdue`.replace('  ', ' '), detail: `${i.site ?? 'A site'} · was due ${new Date(i.due_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, link: '/admin/clients' })),
             ...failedOrders.map(o => ({ kind: 'domain-order', text: `Paid domain ${o.domain_name} didn’t finish setting up`, detail: o.error ?? '', link: '/admin/domains' })),
             ...pastDue.map(p => ({ kind: 'past-due', text: `${p.name}’s last payment failed`, detail: p.email })),
             ...trialsEnding.map(t => ({ kind: 'trial', text: `${t.name}’s trial ends ${new Date(t.trial_ends_at).toLocaleDateString('en-GB', { weekday: 'long' })}`, detail: `${t.email}${t.site ? ` · ${t.site}` : ''}. A good time to check in.`, link: t.site_id ? `/sites/${t.site_id}` : undefined })),

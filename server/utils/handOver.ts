@@ -37,7 +37,6 @@ export async function handOverSite(site: typeof schema.sites.$inferSelect, actor
         }).where(eq(schema.sites.id, site.id))
     ])
     if (input.goLive) await db.update(schema.pages).set({ noIndex: false }).where(eq(schema.pages.siteId, site.id))
-    await syncExtraSites(user.id).catch(err => console.error('[billing] extra sites sync failed', err))
 
     if (!isNew) return { existing: true, link: null, emailed: false }
     // Recorded as an approved application so the welcome page and its login link work as they do for applicants

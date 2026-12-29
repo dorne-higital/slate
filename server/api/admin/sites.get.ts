@@ -40,7 +40,10 @@ export default defineEventHandler(async (event) => {
         if (!userId) return { status: 'comped' as BillingStatus, plan: null }
         const a = accounts.find(x => x.userId === userId)
         const status = accountStatus(a, admins.has(userId))
-        return { status, plan: status === 'active' || status === 'past_due' ? findPlan(a?.plan)?.name ?? null : null }
+        const agreed = status === 'comped' ? null : agreedPlanOf(a)
+        // The agreed price, in words, where there is one
+        const plan = agreed ? (agreed.free ? 'Free' : `${formatPence(agreed.amount)}/${agreed.interval === 'year' ? 'yr' : 'mo'}`) : null
+        return { status, plan }
     }
 
     return {

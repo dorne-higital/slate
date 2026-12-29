@@ -143,11 +143,11 @@ export async function sendInvoiceEmail(to: { name: string, email: string }, site
     })
 }
 
-/** Tells a client about the plan Slate has set up for them in Admin → Billing. */
-export async function sendPlanEmail(to: { name: string, email: string }, site: { id: string, name: string }, outcome: 'waiting' | 'started' | 'free' | 'changed', p: PlanInput) {
-    const plan = findPlan(p.plan)!.name
+/** Tells a client about the plan Slate has set up for them in Admin › Clients: the price, and what it includes. */
+export async function sendPlanEmail(to: { name: string, email: string }, site: { id: string, name: string }, outcome: 'waiting' | 'started' | 'free' | 'changed', p: PlanInput, included: Included) {
     const per = p.interval === 'year' ? 'a year' : 'a month'
-    const price = `the ${plan} plan at ${formatPence(p.amount)} ${per}`
+    const price = `${formatPence(p.amount)} ${per}`
+    const includes = `\n\nIt includes:\n${includedRows(included).map(r => `• ${r}`).join('\n')}`
     const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' })
     const first = p.firstPaymentAt ? ` Your first payment is on ${day(p.firstPaymentAt)}.` : ''
     const hi = `Hi ${to.name.split(' ')[0]},\n\n`
@@ -155,8 +155,8 @@ export async function sendPlanEmail(to: { name: string, email: string }, site: {
     const text = {
         waiting: `${hi}Your Slate plan for ${site.name} is ready: ${price}.${first}\n\nPress the button below to add your card. Stripe keeps it safe and takes each payment for you, and you can see your plan, invoices and card in Billing at any time.`,
         started: `${hi}Your Slate plan for ${site.name} is set up: ${price}. We’ll email you an invoice ${p.firstPaymentAt ? `on ${day(p.firstPaymentAt)}` : 'shortly'}, then one ${p.interval === 'year' ? 'each year' : 'each month'}, to pay within ${p.daysUntilDue} days by card or bank transfer.`,
-        free: `${hi}Your Slate plan for ${site.name} is set up: the ${plan} plan, with nothing to pay.`,
+        free: `${hi}Your Slate plan for ${site.name} is set up, with nothing to pay.`,
         changed: `${hi}Your Slate plan for ${site.name} has changed to ${price}, ${p.when === 'now' ? 'from today. The difference for the rest of this period is charged now' : 'from your next payment'}.`
     }[outcome]
-    return sendEmail({ to: to.email, subject: outcome === 'waiting' ? `Set up your payments for ${site.name}` : `Your Slate plan for ${site.name}`, text: `${text}\n\nAny questions, just reply to this email.\n\nDan, Slate`, button })
+    return sendEmail({ to: to.email, subject: outcome === 'waiting' ? `Set up your payments for ${site.name}` : `Your Slate plan for ${site.name}`, text: `${text}${includes}\n\nAny questions, just reply to this email.\n\nDan, Slate`, button })
 }

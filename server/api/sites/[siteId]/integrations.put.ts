@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!value || !String(value).trim()) {
         delete next[info.key]
     } else {
-        await requireWithinPlan(site, l => integrationAllowed(l, info.key), `${info.name} comes with the Business and Studio plans.`)
+        await requireWithinPlan(site, l => integrationAllowed(l, info.key), `${info.name} isn’t included in your plan.`)
         const clean = cleanIntegrationValue(info.key, value)
         if (!clean) {
             const f = info.fields ?? []
