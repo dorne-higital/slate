@@ -30,16 +30,57 @@ const uid = useId()
 const siteEvent = inject<Ref<EventPageInfo | null>>('siteEvent', ref(null))
 const ev = computed(() => siteEvent.value)
 const evYear = ukNow().slice(0, 4)
-const evOptions = computed(() => (ev.value?.upcoming ?? []).slice(0, 80).map(o => ({
-    key: o.key, left: o.left,
-    label: occurrenceLabel(o, evYear) + (o.left === 0 ? ' (full)' : o.left !== null ? ` (${o.left} ${o.left === 1 ? 'place' : 'places'} left)` : '')
-})))
+const evOptions = computed(() => (ev.value?.upcoming ?? []).slice(0, 200).map((o) => {
+    const p = dateParts(o.date)
+    return {
+        key: o.key, date: o.date, left: o.left, month: o.date.slice(0, 7), monthName: `${p.monthLong}${p.year !== evYear ? ` ${p.year}` : ''}`,
+        weekday: p.weekday, day: p.day, mon: p.month, time: formatTimes(o.start, o.end),
+        placesNote: o.left === null ? '' : o.left === 0 ? 'Full' : `${o.left} left`,
+        label: occurrenceLabel(o, evYear)
+    }
+}))
+// The next few dates as boxes; the rest a month at a time under "Choose a later date"
+const EV_FIRST = 6
+const evFirst = computed(() => evOptions.value.slice(0, EV_FIRST))
+const evLater = computed(() => evOptions.value.slice(EV_FIRST))
+const evLaterMonths = computed(() => [...new Map(evLater.value.map(o => [o.month, o.monthName])).entries()].map(([key, name]) => ({ key, name })))
+const evLaterOpen = ref(false)
+const evLaterMonth = ref('')
+const evLaterShown = computed(() => evLater.value.filter(o => o.month === (evLaterMonth.value || evLaterMonths.value[0]?.key)))
+// Later dates go one box per day; a day with several sessions shows its times once picked
+const evLaterDays = computed(() => {
+    const days = new Map<string, typeof evLater.value>()
+    for (const o of evLaterShown.value) days.set(o.date, [...(days.get(o.date) ?? []), o])
+    return [...days.entries()].map(([date, opts]) => ({
+        date, weekday: opts[0]!.weekday, day: opts[0]!.day, mon: opts[0]!.mon, opts,
+        full: opts.every(o => o.left === 0),
+        note: opts.length > 1 ? `${opts.length} times` : (opts[0]!.time || opts[0]!.placesNote)
+    }))
+})
+const evLaterDay = ref('')
+const evDayOpts = computed(() => evLaterDays.value.find(d => d.date === evLaterDay.value)?.opts ?? [])
+function pickLaterDay(d: { date: string, opts: { key: string, left: number | null }[] }) {
+    evLaterDay.value = d.date
+    const open = d.opts.filter(o => o.left !== 0)
+    if (open.length === 1) evKey.value = open[0]!.key
+    else if (!d.opts.some(o => o.key === evKey.value)) evKey.value = ''
+}
+function openLater() {
+    evLaterOpen.value = !evLaterOpen.value
+    if (!evLaterMonth.value) evLaterMonth.value = evLaterMonths.value[0]?.key ?? ''
+}
 const evFinished = computed(() => !!ev.value && !ev.value.upcoming.length)
 const evFull = computed(() => !!ev.value && !evFinished.value && evOptions.value.every(o => o.left === 0))
 const asked = typeof route.query.date === 'string' ? route.query.date : ''
 const evKey = ref(evOptions.value.find(o => o.key === asked && o.left !== 0)?.key ?? (evOptions.value.length === 1 ? evOptions.value[0]!.key : ''))
 const evPlaces = ref(1)
 const evChosen = computed(() => evOptions.value.find(o => o.key === evKey.value))
+// A date picked from a link (?date=) that's further off opens the later dates on its month
+if (evKey.value && !evFirst.value.some(o => o.key === evKey.value)) {
+    evLaterOpen.value = true
+    evLaterMonth.value = evChosen.value?.month ?? ''
+    evLaterDay.value = evChosen.value?.date ?? ''
+}
 const evMax = computed(() => Math.min(EVENT_MAX_PLACES_EACH, evChosen.value?.left ?? EVENT_MAX_PLACES_EACH) || 1)
 watch(evMax, (m) => { if (evPlaces.value > m) evPlaces.value = m })
 
@@ -208,13 +249,44 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
                     <span class="bar" aria-hidden="true"><i :style="{ width: `${((step + 1) / steps.length) * 100}%` }" /></span>
                 </div>
                 <div v-if="ev && step === 0 && (evOptions.length > 1 || ev.meta.places)" class="ev-pick">
-                    <div v-if="evOptions.length > 1" class="fld">
-                        <label :for="`${uid}-event-date`">Which date?</label>
-                        <select :id="`${uid}-event-date`" v-model="evKey" required :aria-invalid="errorField === 'event-date'">
-                            <option value="">Choose…</option>
-                            <option v-for="o in evOptions" :key="o.key" :value="o.key" :disabled="o.left === 0">{{ o.label }}</option>
-                        </select>
-                    </div>
+                    <fieldset v-if="evOptions.length > 1" class="fld ev-dates" :aria-invalid="errorField === 'event-date'">
+                        <legend>Which date?</legend>
+                        <div class="ev-boxes">
+                            <label v-for="(o, i) in evFirst" :key="o.key" class="ev-box" :class="{ on: evKey === o.key, full: o.left === 0 }">
+                                <input :id="i === 0 ? `${uid}-event-date` : undefined" v-model="evKey" type="radio" :name="`${uid}-event-date`" :value="o.key" :disabled="o.left === 0" :aria-label="`${o.label}${o.placesNote ? `, ${o.placesNote}` : ''}`">
+                                <small>{{ o.weekday }}</small>
+                                <b>{{ o.day }} {{ o.mon }}</b>
+                                <span v-if="o.time" class="ev-time">{{ o.time }}</span>
+                                <span v-if="o.placesNote" class="ev-left">{{ o.placesNote }}</span>
+                            </label>
+                        </div>
+                        <template v-if="evLater.length">
+                            <button type="button" class="linkbtn ev-more" :aria-expanded="evLaterOpen" @click="openLater">{{ evLaterOpen ? 'Hide later dates' : 'Choose a later date' }}</button>
+                            <div v-if="evLaterOpen" class="ev-later">
+                                <div class="ev-months" role="group" aria-label="Month">
+                                    <button v-for="m in evLaterMonths" :key="m.key" type="button" :class="{ on: (evLaterMonth || evLaterMonths[0]?.key) === m.key }" :aria-pressed="(evLaterMonth || evLaterMonths[0]?.key) === m.key" @click="evLaterMonth = m.key; evLaterDay = ''">{{ m.name }}</button>
+                                </div>
+                                <div class="ev-boxes days">
+                                    <button
+                                        v-for="d in evLaterDays" :key="d.date" type="button" class="ev-box"
+                                        :class="{ on: evLaterDay === d.date, full: d.full }" :disabled="d.full" :aria-pressed="evLaterDay === d.date"
+                                        :aria-label="`${formatDate(d.date, evYear, true)}${d.full ? ', full' : `, ${d.note}`}`" @click="pickLaterDay(d)"
+                                    >
+                                        <small>{{ d.weekday }}</small>
+                                        <b>{{ d.day }} {{ d.mon }}</b>
+                                        <span class="ev-left">{{ d.full ? 'Full' : d.note }}</span>
+                                    </button>
+                                </div>
+                                <div v-if="evDayOpts.length > 1" class="ev-times" role="radiogroup" :aria-label="`Times on ${formatDate(evLaterDay, evYear, true)}`">
+                                    <label v-for="o in evDayOpts" :key="o.key" class="ev-time-opt" :class="{ on: evKey === o.key, full: o.left === 0 }">
+                                        <input v-model="evKey" type="radio" :name="`${uid}-event-date`" :value="o.key" :disabled="o.left === 0">
+                                        {{ o.time || 'All day' }}<small v-if="o.placesNote"> · {{ o.placesNote }}</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </template>
+                        <p v-if="evChosen" class="ev-chosen" role="status">You’ve picked <b>{{ evChosen.label }}</b></p>
+                    </fieldset>
                     <p v-else-if="evOptions[0]" class="ev-one"><b>Date:</b> {{ evOptions[0].label }}</p>
                     <div v-if="ev.meta.places" class="fld">
                         <label :for="`${uid}-event-places`">How many places?</label>
@@ -332,10 +404,43 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .bar i { background: var(--site-primary); border-radius: 999px; display: block; height: 100%; transition: width .3s; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .cols { display: contents; }
-.ev-pick { display: grid; gap: 18px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.ev-pick > :only-child { grid-column: 1 / -1; }
-.ev-one { align-self: end; color: var(--site-heading); margin: 0; }
-@container site (max-width: 600px) { .ev-pick { grid-template-columns: minmax(0, 1fr); } }
+.ev-pick { display: flex; flex-direction: column; gap: 18px; }
+.ev-one { color: var(--site-heading); margin: 0; }
+.ev-pick .fld select { max-width: 160px; }
+.ev-dates { border: 0; margin: 0; min-width: 0; padding: 0; }
+.ev-dates legend { color: var(--site-heading); font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.ev-boxes { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ev-time { white-space: nowrap; }
+.ev-box { align-items: flex-start; background: var(--site-bg); border: 1.5px solid color-mix(in srgb, currentcolor 18%, transparent); border-radius: var(--site-card-radius, 12px); color: var(--site-heading); cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; position: relative; }
+.ev-box input { height: 1px; opacity: 0; position: absolute; width: 1px; }
+.ev-box small { color: var(--site-muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.ev-box b { font-family: var(--site-heading-font); font-size: 19px; line-height: 1.15; }
+.ev-time { font-size: 14px; }
+.ev-left { color: var(--site-muted); font-size: 13px; font-weight: 600; }
+.ev-box:hover:not(.full) { border-color: var(--site-primary); }
+.ev-box:has(input:focus-visible) { outline: 2px solid var(--site-primary); outline-offset: 2px; }
+.ev-box.on { background: var(--site-primary); border-color: var(--site-primary); color: var(--site-primary-text); }
+.ev-box.on b, .ev-box.on .ev-time { color: inherit; }
+.ev-box.on small, .ev-box.on .ev-left { color: inherit; opacity: .85; }
+button.ev-box { font: inherit; text-align: left; }
+.ev-boxes.days { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.ev-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-time-opt { align-items: center; border: 1.5px solid color-mix(in srgb, currentcolor 18%, transparent); border-radius: 999px; color: var(--site-heading); cursor: pointer; display: inline-flex; font-size: 15px; font-weight: 600; gap: 4px; min-height: 44px; padding: 6px 16px; position: relative; }
+.ev-time-opt input { height: 1px; opacity: 0; position: absolute; width: 1px; }
+.ev-time-opt small { color: var(--site-muted); font-weight: 500; }
+.ev-time-opt.on { background: var(--site-primary); border-color: var(--site-primary); color: var(--site-primary-text); }
+.ev-time-opt.on small { color: inherit; opacity: .85; }
+.ev-time-opt.full { cursor: default; opacity: .5; }
+.ev-time-opt:has(input:focus-visible) { outline: 2px solid var(--site-primary); outline-offset: 2px; }
+.ev-box.full { cursor: default; opacity: .5; }
+.ev-dates[aria-invalid="true"] .ev-box:not(.full) { border-color: #a3261b; }
+.ev-more { align-self: flex-start; margin-top: 12px; }
+.ev-later { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.ev-months { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-months button { background: var(--site-bg); border: 1.5px solid color-mix(in srgb, currentcolor 15%, transparent); border-radius: 999px; color: var(--site-heading); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 6px 14px; }
+.ev-months button.on { background: var(--site-heading); border-color: var(--site-heading); color: var(--site-bg); }
+.ev-chosen { color: var(--site-heading); font-size: 15px; margin: 12px 0 0; }
+@container site (max-width: 600px) { .ev-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ev-boxes.days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .col { display: flex; flex-direction: column; gap: 18px; }
 .two .cols { display: grid; gap: 18px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .two .fld textarea { min-height: 150px; }
