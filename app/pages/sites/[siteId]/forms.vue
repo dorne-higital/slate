@@ -8,7 +8,7 @@ const { me } = useMe()
 
 type FormSummary = FormDefinition & { total: number, unread: number, todo: number }
 interface ReplyFile { id: string, name: string, type: string, size: number, url: string }
-interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string, files?: ReplyFile[], event?: { key: string, places: number, released: boolean } | null }
+interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string, files?: ReplyFile[], event?: { key: string, places: number, released: boolean, confirmed: boolean } | null }
 
 const { data: forms, refresh: refreshForms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormSummary[]>(`/api/sites/${siteId}/forms`))
 useHead({ title: 'Forms · Slate' })
@@ -75,11 +75,18 @@ async function toggleDone(reply: Reply) {
 }
 
 // Event enquiries hold places on their date until given back (if they can't come) or deleted
-async function togglePlaces(reply: Reply) {
+const placesError = ref('')
+async function setPlaces(reply: Reply, body: { released?: boolean, confirmed?: boolean }) {
     if (!reply.event) return
-    const updated = await $fetch<Reply>(`/api/sites/${siteId}/replies/${reply.id}`, { method: 'PATCH', body: { released: !reply.event.released } })
-    Object.assign(reply, updated)
+    placesError.value = ''
+    try {
+        const updated = await $fetch<Reply>(`/api/sites/${siteId}/replies/${reply.id}`, { method: 'PATCH', body })
+        Object.assign(reply, updated)
+    } catch (err) {
+        placesError.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t change the place. Please try again.'
+    }
 }
+const placesWord = (n: number) => (n === 1 ? 'place' : `${n} places`)
 
 async function removeReply(reply: Reply) {
     await $fetch(`/api/sites/${siteId}/replies/${reply.id}`, { method: 'DELETE' })
@@ -243,11 +250,18 @@ const sentAt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nu
                             </li>
                         </ul>
                     </div>
-                    <div v-if="selected.event" class="places">
+                    <div v-if="selected.event" class="places" :class="{ ok: selected.event.confirmed }">
                         <span>{{ selected.event.released
-                            ? `Their ${selected.event.places === 1 ? 'place was' : `${selected.event.places} places were`} given back, so someone else can have ${selected.event.places === 1 ? 'it' : 'them'}.`
-                            : `This enquiry holds ${selected.event.places === 1 ? 'a place' : `${selected.event.places} places`} on its date.` }}</span>
-                        <button v-if="canEdit" class="btn btn-ghost btn-sm" type="button" @click="togglePlaces(selected)">{{ selected.event.released ? 'Hold the place again' : 'Give the place back' }}</button>
+                            ? `Their ${placesWord(selected.event.places)} ${selected.event.places === 1 ? 'was' : 'were'} given back, so someone else can have ${selected.event.places === 1 ? 'it' : 'them'}.`
+                            : selected.event.confirmed
+                                ? `Confirmed. Their ${placesWord(selected.event.places)} on this date ${selected.event.places === 1 ? 'is' : 'are'} theirs.`
+                                : `Holding ${selected.event.places === 1 ? 'a place' : `${selected.event.places} places`} on this date. Confirm it once you’ve told them, or give it back if they can’t come.` }}</span>
+                        <span v-if="canEdit" class="row">
+                            <button v-if="!selected.event.confirmed" class="btn btn-dark btn-sm" type="button" @click="setPlaces(selected, { confirmed: true })">Confirm place</button>
+                            <button v-else class="btn btn-ghost btn-sm" type="button" @click="setPlaces(selected, { confirmed: false })">Undo confirm</button>
+                            <button class="btn btn-ghost btn-sm" type="button" @click="setPlaces(selected, { released: !selected.event.released })">{{ selected.event.released ? 'Hold the place again' : 'Give the place back' }}</button>
+                        </span>
+                        <p v-if="placesError" class="err small" role="alert">{{ placesError }}</p>
                     </div>
                     <div v-if="canEdit" class="note">
                         <label for="note">Private note</label>
@@ -315,6 +329,8 @@ h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 .answers { column-gap: 20px; display: grid; font-size: 15px; grid-template-columns: 160px minmax(0, 1fr); margin: 0; row-gap: 14px; }
 .answers dt { color: var(--text-muted); font-size: 14px; }
 .answers dd { line-height: 1.6; margin: 0; max-width: 36em; white-space: pre-wrap; word-break: break-word; }
+.places.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.places .err { color: var(--danger); flex-basis: 100%; margin: 0; }
 .places { align-items: center; background: var(--mist); border-radius: var(--radius); display: flex; flex-wrap: wrap; font-size: 14px; gap: 10px; justify-content: space-between; padding: 10px 14px; }
 .note { border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; padding-top: 20px; }
 .note label { font-size: 14px; font-weight: 600; }

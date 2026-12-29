@@ -126,6 +126,59 @@ async function remove() {
     if (first) select(first.id)
     else { selectedId.value = null; form.value = null }
 }
+// ── People: everyone who's asked for a place, date by date ──
+const { data: people, refresh: refreshPeople } = await useAsyncData(
+    () => `event-people-${selectedId.value}`,
+    () => selectedId.value ? fetcher<EventPerson[]>(`/api/sites/${siteId}/events/${selectedId.value}/people`) : Promise.resolve([]),
+    { watch: [selectedId] }
+)
+const showPast = ref(false)
+const openKey = ref('')
+const peopleDates = computed(() => {
+    const byKey = new Map<string, EventPerson[]>()
+    for (const p of people.value ?? []) byKey.set(p.key, [...(byKey.get(p.key) ?? []), p])
+    return [...byKey.entries()].map(([key, list]) => {
+        const active = list.filter(p => p.status !== 'released')
+        return {
+            key, list, past: key < now,
+            label: list[0]!.dateLabel || occurrenceLabel({ date: key.slice(0, 10), start: key.slice(11, 16) === '00:00' ? '' : key.slice(11, 16), end: '' }, thisYear),
+            people: active.length,
+            places: active.reduce((n, p) => n + p.places, 0),
+            held: active.filter(p => p.status === 'held').length,
+            emails: [...new Set(active.map(p => p.email).filter(e => /@/.test(e)))]
+        }
+    })
+})
+const comingDates = computed(() => peopleDates.value.filter(d => !d.past))
+const pastDates = computed(() => peopleDates.value.filter(d => d.past).reverse())
+const shownDates = computed(() => (showPast.value ? pastDates.value : comingDates.value))
+watch(selectedId, () => { openKey.value = ''; showPast.value = false; copied.value = '' })
+const statusLabel = { held: 'Held', confirmed: 'Confirmed', released: 'Given back' } as const
+const peopleError = ref('')
+async function setPlace(p: EventPerson, body: { confirmed?: boolean, released?: boolean }) {
+    peopleError.value = ''
+    try {
+        await $fetch(`/api/sites/${siteId}/replies/${p.replyId}`, { method: 'PATCH', body })
+    } catch (err) {
+        peopleError.value = (err as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'Couldn’t change the place. Please try again.'
+    }
+    await Promise.all([refreshPeople(), refresh()])
+}
+async function confirmAll(d: { list: EventPerson[] }) {
+    peopleError.value = ''
+    for (const p of d.list.filter(x => x.status === 'held')) await $fetch(`/api/sites/${siteId}/replies/${p.replyId}`, { method: 'PATCH', body: { confirmed: true } })
+    await Promise.all([refreshPeople(), refresh()])
+}
+// Opens their own email app with everyone in Bcc, so replies come back to them and nobody sees the others' addresses
+const mailto = (d: { emails: string[], label: string }) =>
+    `mailto:?bcc=${d.emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(`${selected.value?.title ?? ''} · ${d.label}`)}`
+const copied = ref('')
+async function copyEmails(d: { key: string, emails: string[] }) {
+    await navigator.clipboard.writeText(d.emails.join(', '))
+    copied.value = d.key
+}
+const replyLink = (p: EventPerson) => `/sites/${siteId}/forms?form=${p.formId}&reply=${p.replyId}`
+
 if (selectedId.value) select(selectedId.value)
 </script>
 
@@ -176,7 +229,54 @@ if (selectedId.value) select(selectedId.value)
                 </ul>
             </section>
 
-            <section v-if="form && selected" class="panel box" aria-labelledby="ed-h">
+            <div v-if="form && selected" class="col">
+            <section class="panel box" aria-labelledby="pp-h">
+                <div class="row-between">
+                    <h2 id="pp-h">People</h2>
+                    <div v-if="pastDates.length" class="seg-sm" role="group" aria-label="Which dates">
+                        <button type="button" :class="{ on: !showPast }" :aria-pressed="!showPast" @click="showPast = false; openKey = ''">Coming up</button>
+                        <button type="button" :class="{ on: showPast }" :aria-pressed="showPast" @click="showPast = true; openKey = ''">Been</button>
+                    </div>
+                </div>
+                <p v-if="!shownDates.length" class="muted small">{{ showPast ? 'Nobody on a past date.' : 'Nobody has asked for a place yet. When people send the form on the event’s page, they show here by date.' }}</p>
+                <ul v-else class="dates">
+                    <li v-for="d in shownDates" :key="d.key" :class="{ open: openKey === d.key }">
+                        <button type="button" class="date-row" :aria-expanded="openKey === d.key" @click="openKey = openKey === d.key ? '' : d.key">
+                            <b>{{ d.label }}</b>
+                            <span class="muted small">
+                                {{ d.people }} {{ d.people === 1 ? 'person' : 'people' }}<template v-if="selected.event.places"> · {{ d.places }} of {{ selected.event.places }} places</template><template v-if="d.held"> · {{ d.held }} to confirm</template>
+                            </span>
+                        </button>
+                        <div v-if="openKey === d.key" class="date-body">
+                            <div class="row">
+                                <a v-if="d.emails.length" class="btn btn-dark btn-sm" :href="mailto(d)">Email everyone</a>
+                                <button v-if="d.emails.length" class="btn btn-ghost btn-sm" type="button" @click="copyEmails(d)">{{ copied === d.key ? 'Copied' : 'Copy emails' }}</button>
+                                <button v-if="canEdit && d.held && !d.past" class="btn btn-ghost btn-sm" type="button" @click="confirmAll(d)">Confirm all</button>
+                            </div>
+                            <p v-if="d.emails.length" class="muted small">Email everyone opens your email app with them all in Bcc, so nobody sees the others’ addresses.</p>
+                            <ul class="people">
+                                <li v-for="p in d.list" :key="p.replyId" :class="{ gone: p.status === 'released' }">
+                                    <span class="who">
+                                        <NuxtLink :to="replyLink(p)" class="name">{{ p.name || p.email || 'No name given' }}</NuxtLink>
+                                        <span class="muted small">
+                                            <a v-if="p.email" :href="`mailto:${p.email}`">{{ p.email }}</a><template v-if="p.email && p.phone"> · </template><a v-if="p.phone" :href="`tel:${p.phone.replace(/\s/g, '')}`">{{ p.phone }}</a>
+                                        </span>
+                                    </span>
+                                    <span class="muted small">{{ p.places === 1 ? '1 place' : `${p.places} places` }}</span>
+                                    <span class="pill" :class="p.status">{{ statusLabel[p.status] }}</span>
+                                    <span v-if="canEdit" class="acts">
+                                        <button v-if="p.status !== 'confirmed'" class="btn btn-ghost btn-sm" type="button" @click="setPlace(p, { confirmed: true })">Confirm</button>
+                                        <button v-if="p.status !== 'released'" class="btn btn-plain btn-sm" type="button" @click="setPlace(p, { released: true })">Give back</button>
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                </ul>
+                <p v-if="peopleError" class="err small" role="alert">{{ peopleError }}</p>
+            </section>
+
+            <section class="panel box" aria-labelledby="ed-h">
                 <div class="row-between">
                     <h2 id="ed-h">Event details</h2>
                     <NuxtLink class="btn btn-dark btn-sm" :to="`/sites/${siteId}/pages/${selected.id}`">Edit the page</NuxtLink>
@@ -255,7 +355,7 @@ if (selectedId.value) select(selectedId.value)
                         <div class="field">
                             <label for="e-places">Places on each date</label>
                             <input id="e-places" v-model="form.places" class="inp short" type="number" min="1" max="10000" inputmode="numeric" placeholder="No limit" :disabled="!canEdit">
-                            <span class="help">Each enquiry takes the places it asks for, and a date shows “Full” when they’re gone. Give a place back from the reply in Forms if someone can’t come. Leave empty for no limit.</span>
+                            <span class="help">Each enquiry takes the places it asks for, and a date shows “Full” when they’re gone. Confirm places or give them back under People. Leave empty for no limit.</span>
                         </div>
                     </fieldset>
 
@@ -303,6 +403,7 @@ if (selectedId.value) select(selectedId.value)
                     </div>
                 </form>
             </section>
+            </div>
         </div>
     </div>
 </template>
@@ -371,6 +472,30 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; }
 .del-link { color: var(--danger); }
 .confirm { align-items: center; background: #fbeceb; border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 12px 14px; }
 .del { background: var(--danger); color: var(--white); }
+.col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.seg-sm { display: inline-flex; gap: 4px; }
+.seg-sm button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--quarry); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; }
+.seg-sm button.on { background: var(--quarry); border-color: var(--quarry); color: var(--white); }
+.dates { border: 1px solid var(--line-soft); border-radius: var(--radius); list-style: none; margin: 0; padding: 0; }
+.dates > li + li { border-top: 1px solid var(--line-soft); }
+.dates > li.open { background: var(--mist); }
+.date-row { align-items: center; background: none; border: 0; color: var(--quarry); cursor: pointer; display: flex; flex-wrap: wrap; font: inherit; gap: 4px 12px; justify-content: space-between; padding: 12px 14px; text-align: left; width: 100%; }
+.date-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+.date-body > p { margin: 0; }
+.people { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.people li { align-items: center; background: var(--white); border-radius: var(--radius); display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto auto auto; padding: 10px 12px; }
+.people li + li { margin-top: 6px; }
+.people li.gone { opacity: .6; }
+.who { display: flex; flex-direction: column; min-width: 0; }
+.who .name { color: var(--quarry); font-weight: 600; }
+.who .small { overflow-wrap: anywhere; }
+.pill { border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 9px; }
+.pill.held { background: #f6ecd2; color: #6b4e0f; }
+.pill.confirmed { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-text); }
+.pill.released { background: var(--mist); color: var(--muted); }
+.acts { display: flex; gap: 4px; }
+.err { color: var(--danger); margin: 0; }
+@media (max-width: 700px) { .people li { grid-template-columns: minmax(0, 1fr) auto; } .acts { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .pair, .when-row { grid-template-columns: minmax(0, 1fr); } .when-row .muted { display: none; } }
 </style>

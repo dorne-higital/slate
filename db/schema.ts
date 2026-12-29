@@ -222,6 +222,8 @@ export const formReplies = pgTable('form_replies', {
     eventKey: text('event_key'),
     eventPlaces: integer('event_places'),
     eventReleased: boolean('event_released').notNull().default(false),
+    // When the site told them their place is confirmed (still counts against places, like a held one)
+    eventConfirmedAt: timestamp('event_confirmed_at', { withTimezone: true }),
     // Salted hash of the sender's IP, only for rate limiting. Never shown.
     senderHash: text('sender_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
