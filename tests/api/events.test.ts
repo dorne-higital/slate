@@ -23,9 +23,11 @@ describe('events', () => {
         expect(saved.json.next.date).toBe(d(2))
         expect(saved.json.upcomingCount).toBe(26)
 
-        // Its page starts with an About block and a Form block using the site's new "Event enquiry" form
+        // Its page starts with an Event header block, an About block and a Form block using the site's new "Event enquiry" form
         const page = await owner.client.get(`/api/sites/${owner.siteId}/pages/${made.json.id}`)
         expect(page.json.kind).toBe('event')
+        expect(page.json.blocks.map((b: { type: string }) => b.type)).toEqual(['eventHeader', 'text', 'form'])
+        expect(page.json.blocks[0].props).toMatchObject({ style: 'split', showPlaces: 'show', buttonLabel: 'Register your interest' })
         const formBlock = page.json.blocks.find((b: { type: string }) => b.type === 'form')
         expect(formBlock.props.sectionAnchor).toBe('enquire')
         const [form] = await sql`select id, fields from forms where id = ${formBlock.props.formId}` as { id: string, fields: { id: string, label: string }[] }[]

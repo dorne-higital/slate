@@ -54,6 +54,7 @@ const thisEvent = computed<EventPageInfo | null>(() => {
     return e ? { meta: e.event, upcoming: withLeft(e) } : null
 })
 provide('siteEvent', thisEvent)
+provide('sitePageTitle', computed(() => page.title))
 // Menu and Portfolio blocks preview the site's real menus (without hidden items, as visitors see them) and its starred or categorised pictures
 const { data: foodMenus } = await useAsyncData(`food-menus-${siteId}`, () => fetcher<FoodMenu[]>(`/api/sites/${siteId}/food-menus`).catch(() => []))
 provide('siteFoodMenus', computed(() => (foodMenus.value ?? []).map(m => ({ ...m, sections: m.sections.map(s => ({ ...s, items: s.items.filter(i => !i.hidden) })) }))))
@@ -167,6 +168,15 @@ function addBlock(type: string) {
     queueSave()
 }
 
+// Event pages start with the standard header; clicking it turns it into an Event header block at the top
+function customiseEventHeader() {
+    snapshot()
+    const block = newBlock('eventHeader')
+    blocks.value.unshift(block)
+    selectedId.value = block.id
+    queueSave()
+}
+
 function move(i: number, dir: -1 | 1) {
     snapshot()
     const [b] = blocks.value.splice(i, 1)
@@ -181,7 +191,7 @@ const blockSearch = ref('')
 const blockGroups = computed(() => {
     const q = blockSearch.value.trim().toLowerCase()
     return BLOCK_GROUPS
-        .map(name => ({ name, blocks: BLOCK_TYPES.filter(b => b.group === name && blockShown(b.type, hiddenSections.value) && (!q || b.name.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q))) }))
+        .map(name => ({ name, blocks: BLOCK_TYPES.filter(b => b.group === name && blockShown(b.type, hiddenSections.value) && (!b.onlyOn || b.onlyOn === loaded.value?.kind) && !(b.type === 'eventHeader' && blocks.value.some(x => x.type === 'eventHeader')) && (!q || b.name.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q))) }))
         .filter(g => g.blocks.length)
 })
 
@@ -443,9 +453,10 @@ async function deletePage() {
                         <ProjectHeader :title="page.title" :project="loaded.project" :path="loaded.path" :theme="(site?.theme ?? {}) as SiteTheme" />
                         <NuxtLink class="tag" :to="`/sites/${siteId}/projects`">Project details. Edit in Projects</NuxtLink>
                     </div>
-                    <div v-if="loaded?.kind === 'event' && thisEvent" class="shared">
+                    <div v-if="loaded?.kind === 'event' && thisEvent && !blocks.some(b => b.type === 'eventHeader')" class="shared ev-head">
                         <EventHeader :title="page.title" :info="thisEvent" />
-                        <NuxtLink class="tag" :to="`/sites/${siteId}/events`">Event details. Edit in Events</NuxtLink>
+                        <button class="blk-hit" type="button" aria-label="Customise the event header: its style, background and what it shows" @click="customiseEventHeader" />
+                        <span class="tag show">Click to change its style and what it shows</span>
                     </div>
 
                     <div
@@ -643,10 +654,12 @@ async function deletePage() {
 .shared { position: relative; }
 .shared .tag { background: var(--mist); border-radius: 999px; bottom: 6px; color: var(--text-muted); font-size: 12px; font-weight: 600; opacity: 0; padding: 3px 9px; position: absolute; right: 8px; text-decoration: none; transition: opacity .15s; }
 .shared:hover .tag, .shared .tag:focus-visible { opacity: 1; }
+.ev-head .tag.show { pointer-events: none; z-index: 2; }
+.ev-head:hover { outline: 2px dashed var(--line); outline-offset: -2px; }
 .canvas { color: var(--site-text); font-family: var(--site-body-font); }
 
 .blk-frame { position: relative; }
-.blk-frame .blk-hit { background: transparent; border: 0; cursor: pointer; inset: 0; position: absolute; z-index: 2; }
+.ev-head .blk-hit, .blk-frame .blk-hit { background: transparent; border: 0; cursor: pointer; inset: 0; position: absolute; z-index: 2; }
 .blk-frame:hover::after, .blk-frame.sel::after { content: ''; inset: 0; pointer-events: none; position: absolute; z-index: 3; }
 .blk-frame:hover::after { box-shadow: inset 0 0 0 2px var(--split); }
 .blk-frame.sel::after { box-shadow: inset 0 0 0 3px var(--lichen); }
