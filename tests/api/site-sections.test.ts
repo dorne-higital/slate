@@ -18,6 +18,22 @@ describe('sections in the CMS menu', () => {
         expect((await ana.client.patch(`/api/sites/${ana.siteId}`, { hiddenSections: [] })).json.hiddenSections).toEqual([])
     })
 
+    it('say what each one holds and which pages use its blocks', async () => {
+        const ana = await newAccount('sections-stats')
+        await ana.client.post(`/api/sites/${ana.siteId}/events`, { title: 'Toddler disco' })
+        const home = (await ana.client.get(`/api/sites/${ana.siteId}/pages`)).json.find((p: { path: string }) => p.path === '/')
+        await ana.client.patch(`/api/sites/${ana.siteId}/pages/${home.id}`, { blocks: [{ type: 'eventList', props: {} }, { type: 'eventCalendar', props: {} }] })
+        const r = await ana.client.get(`/api/sites/${ana.siteId}/sections`)
+        expect(r.status).toBe(200)
+        expect(r.json.counts.events).toBe(1)
+        // The event page's own form block and the home page both count; the event page's form is the site's new Event enquiry form
+        expect(r.json.counts.forms).toBeGreaterThanOrEqual(1)
+        expect(r.json.pagesUsing.events).toBe(1)
+        expect(r.json.pagesUsing.forms).toBeGreaterThanOrEqual(1)
+        const other = await newAccount('sections-stats-other')
+        expect((await other.client.get(`/api/sites/${ana.siteId}/sections`)).status).toBe(404)
+    })
+
     it('can’t be changed by an editor', async () => {
         const owner = await newAccount('sections-owner')
         const ed = await newAccount('sections-editor')
