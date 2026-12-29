@@ -146,4 +146,53 @@ describe('customer accounts on a client site', () => {
         expect((await fresh.c.get('/api/public/account/me')).status).toBe(404)
         expect((await sql`select 1 from customers where site_id = ${s.owner.siteId}`).length).toBe(1)
     })
+
+    it('show in the CMS: list, one customer, notes, sign out everywhere and remove, with viewers only looking', async () => {
+        const s = await siteWithAccounts('cust-cms')
+        await s.book('sam@example.com', `${d(40)}T10:00`, 2)
+        await s.book('sam@example.com', `${d(3)}T10:00`)
+        await s.book('nobody@example.com', `${d(3)}T10:00`)
+        const { c } = await s.signIn('sam@example.com')
+        await s.signIn('jo@example.com')
+
+        const list = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers`)
+        expect(list.status).toBe(200)
+        expect(list.json.totals).toEqual({ customers: 2, newThisMonth: 2, withUpcoming: 1 })
+        const sam = list.json.rows.find((r: { email: string }) => r.email === 'sam@example.com')
+        expect(sam).toMatchObject({ name: 'Sam Taylor', bookings: 2, upcoming: 2, next: `${d(3)}T10:00` })
+        const csv = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers?format=csv`)
+        expect(csv.text.split('\r\n')[0]).toContain('"Name","Email"')
+        expect(csv.text).toContain('sam@example.com')
+
+        const one = await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers/${sam.id}`)
+        expect(one.json).toMatchObject({ email: 'sam@example.com', signedIn: true })
+        expect(one.json.bookings).toHaveLength(2)
+        expect((await s.owner.client.patch(`/api/sites/${s.owner.siteId}/customers/${sam.id}`, { notes: 'Prefers Saturdays' })).json.notes).toBe('Prefers Saturdays')
+
+        // Events › People links them
+        const people = await s.owner.client.get(`/api/sites/${s.owner.siteId}/events/${s.eventId}/people`)
+        expect(people.json.filter((p: { customerId: string | null }) => p.customerId === sam.id)).toHaveLength(2)
+        expect(people.json.find((p: { email: string }) => p.email === 'nobody@example.com').customerId).toBeNull()
+
+        // A viewer can look but not change anything
+        const viewer = await newAccount('cust-viewer')
+        const invite = await s.owner.client.post(`/api/sites/${s.owner.siteId}/invites`, { role: 'viewer' })
+        expect((await viewer.client.post(`/api/invites/${String(invite.json.url).split("/").pop()}/accept`)).status).toBe(200)
+        expect((await viewer.client.get(`/api/sites/${s.owner.siteId}/customers`)).status).toBe(200)
+        expect((await viewer.client.patch(`/api/sites/${s.owner.siteId}/customers/${sam.id}`, { notes: 'x' })).status).toBe(403)
+        // Another site's owner can't see them at all
+        const stranger = await newAccount('cust-stranger')
+        expect((await stranger.client.get(`/api/sites/${s.owner.siteId}/customers/${sam.id}`)).status).toBe(404)
+
+        expect((await s.owner.client.post(`/api/sites/${s.owner.siteId}/customers/${sam.id}/sign-out`)).status).toBe(200)
+        expect((await c.get('/api/public/account/me')).status).toBe(401)
+        expect((await s.owner.client.del(`/api/sites/${s.owner.siteId}/customers/${sam.id}`)).status).toBe(200)
+        expect((await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers/${sam.id}`)).status).toBe(404)
+        expect((await sql`select 1 from form_replies where site_id = ${s.owner.siteId} and email = 'sam@example.com'`).length).toBe(2)
+
+        // Site settings: saved cleaned; the list stays visible with the site's own switch off
+        const saved = await s.owner.client.put(`/api/sites/${s.owner.siteId}/customers-settings`, { on: false, signIn: 'button', cancelHours: 48 })
+        expect(saved.json).toEqual({ on: false, signIn: 'button', cancel: true, cancelHours: 48, prefill: true })
+        expect((await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers`)).json.on).toBe(false)
+    })
 })

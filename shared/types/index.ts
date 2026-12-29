@@ -407,6 +407,10 @@ export interface EventPerson {
     /** held: counts against places until confirmed or given back. confirmed: still counts. released: given back */
     status: 'held' | 'confirmed' | 'released'
     createdAt: string
+    /** Customer accounts: their account on the site, when they have one */
+    customerId?: string | null
+    /** They cancelled it themselves from their account */
+    cancelled?: boolean
 }
 
 export interface EventPageInfo {

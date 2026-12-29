@@ -202,3 +202,16 @@ export function notifyCustomerCancelled(event: H3Event, site: Site, b: CustomerB
     event.waitUntil?.(work)
     return work
 }
+
+/** CMS › Customers: the site, when Slate's switch is on for whoever pays. The site's own switch can be off: they still see who's signed up */
+export async function requireCustomersIncluded(site: Site) {
+    if (!(await payerLimits(site)).limits.customerAccounts) throw createError({ statusCode: 404, statusMessage: 'Customer accounts aren’t part of this site’s plan.' })
+}
+
+/** One of the site's customers, or "not found" */
+export async function requireSiteCustomer(siteId: string, customerId: string) {
+    const ok = /^[0-9a-f-]{36}$/i.test(customerId)
+    const customer = ok ? await useDb().query.customers.findFirst({ where: and(eq(schema.customers.id, customerId), eq(schema.customers.siteId, siteId)) }) : undefined
+    if (!customer) throw createError({ statusCode: 404, statusMessage: 'That customer isn’t here. They may have deleted their account.' })
+    return customer
+}

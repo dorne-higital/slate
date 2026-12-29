@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 
 const EVENT_KEYS = new Set(['Event', 'Date', 'Places'])
 
@@ -16,6 +16,12 @@ export default defineEventHandler(async (event): Promise<EventPerson[]> => {
         .where(and(eq(schema.formReplies.siteId, site.id), eq(schema.formReplies.eventPageId, page.id), isNotNull(schema.formReplies.eventKey)))
         .orderBy(asc(schema.formReplies.eventKey), asc(schema.formReplies.createdAt))
         .limit(5000)
+    // Customer accounts: link each person to their account, when they have one
+    const emails = [...new Set(rows.map(r => r.email).filter((e): e is string => !!e))]
+    const accounts = emails.length
+        ? await useDb().select({ id: schema.customers.id, email: schema.customers.email }).from(schema.customers).where(and(eq(schema.customers.siteId, site.id), inArray(schema.customers.email, emails)))
+        : []
+    const accountOf = new Map(accounts.map(a => [a.email, a.id]))
     return rows.map(r => ({
         replyId: r.id,
         formId: r.formId,
@@ -26,6 +32,8 @@ export default defineEventHandler(async (event): Promise<EventPerson[]> => {
         phone: answer(r.data, /phone|mobile|tel/i),
         places: r.eventPlaces ?? 1,
         status: r.eventReleased ? 'released' : r.eventConfirmedAt ? 'confirmed' : 'held',
-        createdAt: r.createdAt.toISOString()
+        createdAt: r.createdAt.toISOString(),
+        customerId: r.email ? accountOf.get(r.email) ?? null : null,
+        cancelled: !!r.eventCancelledAt
     }))
 })
