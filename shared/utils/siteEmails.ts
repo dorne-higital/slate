@@ -1,3 +1,5 @@
+import { addDays, occurrenceLabel, ukNow } from './events'
+
 /**
  * The CMS's Emails section: emails a site sends to its customers, each editable, all in the site's own look.
  * Stored on sites.emails. The same renderer makes the preview in the CMS and the email that's sent, so they match.
@@ -153,9 +155,10 @@ export function fillEmail(text: string, c: EmailContext) {
         .replace(/\{site\}/gi, c.site)
 }
 
-/** Made-up details for the preview and test emails */
+/** Made-up details for the preview and test emails: nothing about any kind of business, on a date a week from now */
 export function sampleEmailContext(siteName: string, address = 'yoursite.co.uk'): EmailContext {
-    return { name: 'Jane Smith', event: 'Toddler play', date: 'Sat 10 Jan · 9:30–11:00am', places: 2, site: siteName || 'Your site', eventUrl: `https://${address}/events/toddler-play`, eventsUrl: `https://${address}/events` }
+    const day = addDays(ukNow().slice(0, 10), 7)
+    return { name: 'Alex Taylor', event: 'Your event name', date: occurrenceLabel({ date: day, start: '10:00', end: '11:00' }), places: 2, site: siteName || 'Your site', eventUrl: `https://${address}/events`, eventsUrl: `https://${address}/events` }
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[ch]!)
@@ -183,14 +186,21 @@ function wash(hex: string, amount = 0.9) {
 
 /** A customer email as HTML and plain text, in the site's look */
 export function renderCustomerEmail(email: CustomerEmail, look: EmailLook, brand: EmailBrand, c: EmailContext) {
+    return renderSiteEmail({
+        subject: fillEmail(email.subject, c),
+        heading: fillEmail(email.heading, c),
+        message: fillEmail(email.message, c),
+        rows: email.details ? [['Event', c.event], ['Date', c.date], ['Places', String(c.places)]] : [],
+        button: email.buttonLabel ? { label: fillEmail(email.buttonLabel, c), url: email.buttonTo === 'event' ? c.eventUrl : email.buttonTo === 'events' ? c.eventsUrl : email.buttonTo } : null
+    }, look, brand)
+}
+
+/** Any email in the site's look: a heading, paragraphs, a label/value table and a button (customer emails, and the form reply email when it uses the site's look) */
+export function renderSiteEmail(parts: { subject: string, heading: string, message: string, rows: [string, string][], button: { label: string, url: string } | null }, look: EmailLook, brand: EmailBrand) {
     const colour = emailColour(look, brand.theme)
     const centred = look.layout === 'centred'
     const align = centred ? 'center' : 'left'
-    const subject = fillEmail(email.subject, c)
-    const heading = fillEmail(email.heading, c)
-    const message = fillEmail(email.message, c)
-    const button = email.buttonLabel ? { label: fillEmail(email.buttonLabel, c), url: email.buttonTo === 'event' ? c.eventUrl : email.buttonTo === 'events' ? c.eventsUrl : email.buttonTo } : null
-    const rows: [string, string][] = email.details ? [['Event', c.event], ['Date', c.date], ['Places', String(c.places)]] : []
+    const { subject, heading, message, rows, button } = parts
     const footer = look.footer || [brand.name, brand.phone, brand.address.replace(/\n+/g, ', ')].filter(Boolean).join('\n')
     const page = look.layout === 'plain' || look.page === 'white' ? '#ffffff' : look.page === 'tint' ? wash(colour) : '#f4f5f7'
     const onBanner = onColour(colour)
@@ -201,7 +211,7 @@ export function renderCustomerEmail(email: CustomerEmail, look: EmailLook, brand
     const h1 = (on: string) => heading ? `<h1 style="margin:0 0 16px;font-family:${FONT};font-size:24px;line-height:1.25;color:${on}">${esc(heading)}</h1>` : ''
     const paras = message.split(/\n{2,}/).map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#3d4352">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
     const table = rows.length
-        ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin:4px 0 20px;text-align:left">${rows.map(([k, v]) => `<tr><td style="padding:10px 12px 10px 0;border-top:1px solid #e6e9ee;color:#6b7182;font-size:14px;width:34%">${esc(k)}</td><td style="padding:10px 0;border-top:1px solid #e6e9ee;color:${INK};font-size:15px;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`
+        ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin:4px 0 20px;text-align:left">${rows.map(([k, v]) => `<tr><td style="padding:10px 12px 10px 0;border-top:1px solid #e6e9ee;color:#6b7182;font-size:14px;width:34%">${esc(k)}</td><td style="padding:10px 0;border-top:1px solid #e6e9ee;color:${INK};font-size:15px;font-weight:600;white-space:pre-wrap">${esc(v)}</td></tr>`).join('')}</table>`
         : ''
     const btn = button
         ? `<table role="presentation" align="${align}" style="margin:8px ${centred ? 'auto' : '0'};border-collapse:separate"><tr><td style="${look.buttonStyle === 'filled' ? `background:${colour};` : ''}border:2px solid ${colour};border-radius:8px"><a href="${esc(button.url)}" style="display:inline-block;color:${look.buttonStyle === 'filled' ? onBanner : colour};text-decoration:none;font-weight:700;font-size:16px;padding:12px 22px;font-family:${FONT}">${esc(button.label)}</a></td></tr></table>`

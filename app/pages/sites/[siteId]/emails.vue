@@ -35,7 +35,18 @@ const brand = computed<EmailBrand>(() => {
 })
 const sample = computed(() => sampleEmailContext(site.value?.name ?? '', site.value?.liveAddress))
 const preview = computed(() => renderCustomerEmail(draft.emails.emails[previewKey.value], draft.emails.look, brand.value, sample.value))
-const formPreview = computed(() => formEmailParts(draft.formEmail, site.value?.name || 'Your site', { name: 'Get in touch', fields: [{ label: 'Your name', kind: 'text' }] }, { 'Your name': 'Jane Smith' }, 'Contact'))
+// The form reply email to you, drawn as it'll arrive, with made-up answers
+const sampleAnswers: Record<string, string> = { 'Your name': 'Alex Taylor', 'Email': 'alex@example.com', 'Message': 'Hello, this is an example message to show how replies look.' }
+const formPreview = computed(() => formEmailParts(draft.formEmail, site.value?.name || 'Your site', { name: 'Contact', fields: [{ label: 'Your name', kind: 'text' }, { label: 'Email', kind: 'email' }] }, sampleAnswers, '/contact'))
+const appOrigin = useRequestURL().origin
+const formPreviewHtml = computed(() => {
+    const p = formPreview.value
+    const text = `${p.message}${p.message.includes('\n') ? '\n\n' : ' '}Reply to this email to answer them.`
+    const button = p.button ? { label: 'Open in Slate', url: `${appOrigin}/sites/${siteId}/forms` } : null
+    return draft.formEmail.look === 'site'
+        ? renderSiteEmail({ subject: p.subject, heading: '', message: text, rows: Object.entries(sampleAnswers), button }, draft.emails.look, brand.value).html
+        : renderEmail({ subject: p.subject, text, rows: Object.entries(sampleAnswers), button: button ?? undefined }, appOrigin).html
+})
 const previewWidth = ref<'desktop' | 'phone'>('desktop')
 
 // ── Colours: the theme's own, or any other ──
@@ -217,7 +228,7 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                 <!-- To you: the form reply email (was in Settings) -->
                 <template v-else>
                     <h2 id="ed-h">New form reply</h2>
-                    <p class="muted">Sent to you each time someone sends one of your forms. It’s in Slate’s own look, and Reply goes to the person who filled it in.</p>
+                    <p class="muted">Sent to you each time someone sends one of your forms, with their answers. Reply goes to the person who filled it in.</p>
                     <fieldset class="group" :disabled="!isAdmin">
                         <legend>Who gets it</legend>
                         <div class="field">
@@ -240,38 +251,40 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                         <label class="check"><input v-model="draft.formEmail.button" type="checkbox"> Include an “Open in Slate” button</label>
                         <span class="help">Turn this off if you only use email for replies. The button still shows when someone’s files are too big to attach.</span>
                     </fieldset>
+                    <fieldset class="group" :disabled="!isAdmin">
+                        <legend>Look</legend>
+                        <div class="seg">
+                            <label :class="{ on: draft.formEmail.look === 'slate' }"><input v-model="draft.formEmail.look" type="radio" value="slate"> Slate’s look</label>
+                            <label :class="{ on: draft.formEmail.look === 'site' }"><input v-model="draft.formEmail.look" type="radio" value="site"> Your colours and layout</label>
+                        </div>
+                        <span class="help">Your colours and layout are the ones your customers’ emails use. <button class="btn-link" type="button" @click="picked = 'look'">Change them</button></span>
+                    </fieldset>
                 </template>
             </section>
 
             <section class="panel box preview" aria-label="Preview">
                 <div class="row-between">
                     <h2>Preview</h2>
-                    <div v-if="picked !== 'formReply'" class="seg small">
+                    <div class="seg small">
                         <label :class="{ on: previewWidth === 'desktop' }"><input v-model="previewWidth" type="radio" value="desktop"> Computer</label>
                         <label :class="{ on: previewWidth === 'phone' }"><input v-model="previewWidth" type="radio" value="phone"> Phone</label>
                     </div>
                 </div>
+                <div class="inbox">
+                    <b>{{ picked === 'formReply' ? formPreview.fromName : site?.name }}</b>
+                    <span>{{ picked === 'formReply' ? formPreview.subject : preview.subject }}</span>
+                </div>
+                <div class="frame-wrap" :class="previewWidth">
+                    <iframe :srcdoc="picked === 'formReply' ? formPreviewHtml : preview.html" title="Email preview" sandbox="" />
+                </div>
                 <template v-if="picked !== 'formReply'">
-                    <div class="inbox">
-                        <b>{{ site?.name }}</b>
-                        <span>{{ preview.subject }}</span>
-                    </div>
-                    <div class="frame-wrap" :class="previewWidth">
-                        <iframe :srcdoc="preview.html" title="Email preview" sandbox="" />
-                    </div>
-                    <p class="muted">With made-up details: Jane Smith asking for 2 places.</p>
+                    <p class="muted">With made-up details: someone asking for 2 places at an event.</p>
                     <div v-if="isAdmin" class="row">
                         <button class="btn btn-ghost btn-sm" type="button" :disabled="testState === 'sending'" @click="sendTest">{{ testState === 'sending' ? 'Sending…' : 'Send me a test' }}</button>
                         <span v-if="testState === 'sent' || testState === 'error'" class="muted" :class="{ err: testState === 'error' }" role="status">{{ testMessage }}</span>
                     </div>
                 </template>
-                <div v-else class="inbox big">
-                    <span class="muted">In your inbox:</span>
-                    <b>{{ formPreview.fromName }}</b>
-                    <span>{{ formPreview.subject }}</span>
-                    <span class="msg">{{ formPreview.message }}</span>
-                    <span class="muted">Then their answers{{ formPreview.button ? ', and an Open in Slate button' : '' }}.</span>
-                </div>
+                <p v-else class="muted">With made-up answers from a contact form. The real one shows each question and answer.</p>
             </section>
         </div>
     </div>
@@ -338,12 +351,11 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; }
 .switch input:focus-visible + .track { outline: 3px solid var(--lichen); outline-offset: 2px; }
 .preview { position: sticky; top: 16px; }
 .inbox { background: var(--mist); border-radius: var(--radius); display: flex; flex-direction: column; font-size: 14px; gap: 2px; padding: 10px 12px; }
-.inbox.big { gap: 6px; }
-.inbox .msg { white-space: pre-wrap; }
 .frame-wrap { background: #e9ebef; border-radius: var(--radius); display: flex; justify-content: center; overflow: hidden; }
 .frame-wrap iframe { background: #fff; border: 0; height: 620px; width: 100%; }
 .frame-wrap.phone iframe { width: 375px; max-width: 100%; }
 .err { color: var(--danger); }
+.btn-link { background: none; border: 0; color: var(--quarry); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1280px) { .three { grid-template-columns: 220px minmax(0, 1fr); } .preview { grid-column: 1 / -1; position: static; } }
 @media (max-width: 800px) { .three { grid-template-columns: minmax(0, 1fr); } .pair, .layouts { grid-template-columns: minmax(0, 1fr); } }
 </style>

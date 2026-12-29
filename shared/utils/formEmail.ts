@@ -14,8 +14,10 @@ export interface FormEmailSettings {
     message: string
     /** Show the "Open in Slate" button */
     button: boolean
+    /** Slate's own look, or the site's colours and layout from Emails */
+    look: 'slate' | 'site'
 }
-export const DEFAULT_FORM_EMAIL: FormEmailSettings = { from: 'person', subject: 'New message from {name}', message: '', button: true }
+export const DEFAULT_FORM_EMAIL: FormEmailSettings = { from: 'person', subject: 'New message from {name}', message: '', button: true, look: 'slate' }
 /** Longest subject, in characters */
 export const FORM_EMAIL_SUBJECT_MAX = 150
 /** Longest message, in characters */
@@ -27,7 +29,7 @@ export function cleanFormEmail(input: unknown): FormEmailSettings {
     const message = typeof r.message === 'string'
         ? r.message.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, FORM_EMAIL_MESSAGE_MAX)
         : ''
-    return { from: r.from === 'site' ? 'site' : 'person', subject: subject || DEFAULT_FORM_EMAIL.subject, message, button: r.button !== false }
+    return { from: r.from === 'site' ? 'site' : 'person', subject: subject || DEFAULT_FORM_EMAIL.subject, message, button: r.button !== false, look: r.look === 'site' ? 'site' : 'slate' }
 }
 
 /** The person's name from their answers: a "Name" question, or "First name" and "Last name" put together */
@@ -51,5 +53,5 @@ export function formEmailParts(settings: Partial<FormEmailSettings> | null | und
         .replace(/\{page\}/gi, page?.trim() || 'your website')
     const subject = fill(s.subject).slice(0, 200)
     const message = s.message ? fill(s.message) : `Someone sent your ${formName} form${page ? ` on ${page}` : ''}.`
-    return { fromName: s.from === 'person' && name ? name : `${siteName} via Slate`, subject, message, button: s.button }
+    return { fromName: s.from === 'person' && name ? name : `${siteName} via Slate`, subject, message, button: s.button, look: s.look }
 }

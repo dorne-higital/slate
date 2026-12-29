@@ -40,16 +40,23 @@ export function notifyFormReply(event: H3Event, site: Site, form: { id: string, 
         const fileNote = files.length ? (missingFiles ? ' Their files were too big to attach, so open the reply in Slate to see them.' : ` ${files.length === 1 ? 'Their file is' : 'Their files are'} attached.`) : ''
         // Emails › New form reply: from the person (or "{site} via Slate"), with the owner's subject and message
         const parts = formEmailParts(site.formEmail, site.name, form, data, page)
+        const text = `${parts.message}${fileNote}${visitorEmail ? `${parts.message.includes('\n') ? '\n\n' : ' '}Reply to this email to answer them.` : ''}`
+        // Owners who only use email can turn the button off, but it stays when their files are only in Slate
+        const button = parts.button || missingFiles ? { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?form=${form.id}&reply=${replyId}`) } : undefined
+        // Emails › New form reply › Look: in the site's own colours and layout instead of Slate's
+        const rendered = parts.look === 'site'
+            ? renderSiteEmail({ subject: parts.subject, heading: '', message: text, rows: Object.entries(data), button: button ?? null }, cleanSiteEmails(site.emails).look, (await emailBrand(site)).brand)
+            : undefined
         await sendEmail({
             to,
             fromName: parts.fromName,
             replyTo: visitorEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitorEmail) ? visitorEmail : undefined,
             subject: parts.subject,
-            text: `${parts.message}${fileNote}${visitorEmail ? `${parts.message.includes('\n') ? '\n\n' : ' '}Reply to this email to answer them.` : ''}`,
+            text,
             rows: Object.entries(data),
             attachments,
-            // Owners who only use email can turn the button off, but it stays when their files are only in Slate
-            button: parts.button || missingFiles ? { label: 'Open in Slate', url: appUrl(`/sites/${site.id}/forms?form=${form.id}&reply=${replyId}`) } : undefined
+            button,
+            rendered: rendered ? { html: rendered.html, text: rendered.text } : undefined
         })
     })()
     event.waitUntil?.(work)

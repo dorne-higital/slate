@@ -242,7 +242,7 @@ async function deleteSite() {
                 <p v-if="!isAdmin" class="muted">Only owners and admins can change these.</p>
                 <article v-for="s in OPTIONAL_SECTIONS" :key="s.key" class="panel sec-card" :class="{ off: hiddenSections.includes(s.key) }">
                     <div class="sec-top">
-                        <span class="sec-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 18 18"><path :d="SECTION_ICONS[s.key]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                        <span class="sec-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18"><path :d="SECTION_ICONS[s.key]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                         <span class="sec-name">
                             <b :id="`sec-${s.key}`">{{ s.label }}</b>
                             <span class="muted small">{{ sectionHolds(s.key) }}</span>
@@ -257,8 +257,8 @@ async function deleteSite() {
                         </label>
                     </div>
                     <p class="sec-about">{{ s.about }}</p>
-                    <p class="muted small"><b>Good for</b> {{ s.goodFor }}.</p>
-                    <p class="muted small"><b>Blocks</b> {{ blockNames(s.blocks) }}</p>
+                    <p class="sec-meta"><b>Good for</b> {{ s.goodFor }}.</p>
+                    <p class="sec-meta"><b>Blocks</b> {{ blockNames(s.blocks) }}</p>
                     <p v-if="hiddenSections.includes(s.key)" class="sec-note" role="status">{{ hiddenNote(s.key) }}</p>
                 </article>
                 <span v-if="sectionsState === 'saved'" class="muted" role="status">Saved. Your menu has been updated.</span>
@@ -361,19 +361,23 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: verti
 .day-name { font-size: 14px; font-weight: 500; width: 96px; }
 .day-state { height: 38px; width: 130px; }
 .day-time { height: 38px; width: 120px; }
-.secs { display: flex; flex-direction: column; gap: 12px; }
-.sec-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
+.set-body.secs { align-content: start; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); padding: 0; }
+.set-body.secs > :not(.sec-card) { grid-column: 1 / -1; margin: 0; }
+.sec-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
 .sec-card p { margin: 0; }
 .sec-card.off { background: var(--mist); }
 .sec-card.off .sec-about, .sec-card.off .sec-name b { color: var(--muted); }
-.sec-top { align-items: center; display: flex; gap: 12px; }
-.sec-icon { align-items: center; background: var(--mist); border-radius: var(--radius); color: var(--quarry); display: inline-flex; flex: none; height: 38px; justify-content: center; width: 38px; }
+.sec-top { align-items: center; display: flex; gap: 8px; }
+.sec-icon { align-items: center; background: var(--mist); border-radius: 6px; color: var(--quarry); display: inline-flex; flex: none; height: 28px; justify-content: center; width: 28px; }
 .sec-card.off .sec-icon { background: var(--white); }
-.sec-name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.sec-name b { font-size: 16px; }
-.sec-about { font-size: 15px; line-height: 1.55; }
+.sec-name { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.sec-name b { font-size: 14px; }
+.sec-name .small { font-size: 12px; line-height: 1.35; }
+.sec-about { font-size: 13px; line-height: 1.45; }
+.sec-meta { color: var(--text-muted); font-size: 12px; line-height: 1.4; }
+.sec-meta b { color: var(--text-body, inherit); font-weight: 600; }
 .small { font-size: 13px; }
-.sec-note { background: var(--white); border-radius: var(--radius); font-size: 14px; padding: 8px 12px; }
+.sec-note { background: var(--white); border-radius: 6px; font-size: 12px; line-height: 1.4; margin-top: auto !important; padding: 6px 8px; }
 .switch { align-items: center; cursor: pointer; display: inline-flex; flex: none; gap: 8px; min-height: 44px; position: relative; }
 .switch input { height: 100%; inset: 0; margin: 0; opacity: 0; position: absolute; width: 100%; cursor: pointer; }
 .switch .track { background: #c9d1cc; border-radius: 999px; display: inline-block; height: 24px; position: relative; transition: background .15s; width: 42px; }
@@ -384,6 +388,11 @@ textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: verti
 .switch input:disabled { cursor: default; }
 .switch input:disabled + .track { opacity: .5; }
 .sw-text { font-size: 14px; font-weight: 600; min-width: 24px; }
+.sec-card .switch { gap: 5px; min-height: 32px; }
+.sec-card .switch .track { height: 18px; width: 32px; }
+.sec-card .switch .track i { height: 14px; left: 2px; top: 2px; width: 14px; }
+.sec-card .switch input:checked + .track i { transform: translateX(14px); }
+.sec-card .sw-text { font-size: 12px; min-width: 20px; }
 @media (prefers-reduced-motion: reduce) { .switch .track, .switch .track i { transition: none; } }
 .page { display: flex; flex-direction: column; gap: 0; max-width: 1080px; }
 .head { padding-bottom: 28px; }
