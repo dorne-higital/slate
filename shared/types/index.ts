@@ -287,6 +287,8 @@ export interface SiteSummary {
     customDomain: string | null
     /** Optional CMS sections this site keeps out of its sidebar (SectionKey) */
     hiddenSections: string[]
+    /** Customer accounts are on for the site (it can only be turned on when Slate's switch is on) */
+    customers: boolean
     role: SiteRole
 }
 
@@ -407,6 +409,10 @@ export interface EventPerson {
     /** held: counts against places until confirmed or given back. confirmed: still counts. released: given back */
     status: 'held' | 'confirmed' | 'released'
     createdAt: string
+    /** Customer accounts: their account on the site, when they have one */
+    customerId?: string | null
+    /** They cancelled it themselves from their account */
+    cancelled?: boolean
 }
 
 export interface EventPageInfo {

@@ -37,8 +37,11 @@ export async function acceptFormReply(event: H3Event, site: typeof schema.sites.
     const page = typeof body.page === 'string' && body.page.startsWith('/') ? body.page.slice(0, 300) : null
     const booking = page ? await eventBooking(site.id, page, body.event) : null
     const data = booking ? { ...booking.data, ...result.data } : result.data
+    // The sender's email, so a customer account finds its bookings (shared/utils/customers.ts)
+    const firstEmail = form.fields.find(f => f.kind === 'email')
+    const email = firstEmail ? normaliseEmail(data[firstEmail.label]) || null : null
     const [reply] = await db.insert(schema.formReplies).values({
-        siteId: site.id, formId: form.id, data, pagePath: page, senderHash: hash,
+        siteId: site.id, formId: form.id, data, pagePath: page, senderHash: hash, email,
         ...(booking ? { eventPageId: booking.pageId, eventKey: booking.key, eventPlaces: booking.places } : {})
     }).returning({ id: schema.formReplies.id })
     // Photos and files they chose while filling it in

@@ -59,7 +59,8 @@ export type PublicPostSummary = Awaited<ReturnType<typeof livePosts>>[number]
 
 /** The header, footer and look every public page needs. */
 export async function publicShell(site: typeof schema.sites.$inferSelect) {
-    const [menus, address, demo] = await Promise.all([loadMenus(site.id), liveAddress(site), showcaseFor(site.id)])
+    const [menus, address, demo, accounts] = await Promise.all([loadMenus(site.id), liveAddress(site), showcaseFor(site.id), customerAccountsOn(site)])
+    const customers = accounts ? cleanCustomerSettings(site.customers) : null
     return {
         site: {
             // A demo on slatecms.co.uk's front page: its pages show the demo strip and Make it yours, and stay out of search
@@ -70,7 +71,9 @@ export async function publicShell(site: typeof schema.sites.$inferSelect) {
             integrations: site.integrations ?? {},
             socials: site.socials ?? {},
             address,
-            business: cleanBusinessDetails(site.business ?? {})
+            business: cleanBusinessDetails(site.business ?? {}),
+            // Customer accounts, when on: how the header shows Sign in, and whether forms fill in their details
+            customers: customers ? { signIn: customers.signIn, prefill: customers.prefill } : null
         },
         menus: { header: menus.header, footer: menus.footer, legal: withPrivacyLink(site, menus.legal) }
     }

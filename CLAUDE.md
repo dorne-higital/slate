@@ -50,6 +50,7 @@ Local `.env` points at Neon's **dev** branch (a copy of production), so local te
 - `useMe()` / `middleware/auth.ts` are UX only.
 - `server/middleware/same-origin.ts` rejects state-changing `/api/` requests from any origin but Slate's own (client subdomains are same-site with slatecms.co.uk). `/api/public/*` is exempt.
 - Plan limits: `requireWithinPlan(site, included => ..., message)` (server/utils/billing.ts). There are no plan tiers: what a client's agreement includes (`Included`, `shared/utils/included.ts`) and their price are set per client in Admin › Clients; new clients and trials get the defaults set there. No prices on slatecms.co.uk.
+- Customer accounts (a client site's own visitors signing in) are separate from Better Auth: `server/utils/customers.ts`, `slate_customer` cookie, only on when both `Included.customerAccounts` (Slate's switch) and `sites.customers.on` are. Their public routes are under `/api/public/account/*` and call `requireSameOriginHost` for anything that changes state.
 - Platform plan and status of every feature: `docs/plan.md`.
 
 ## Tenant routing

@@ -22,7 +22,7 @@ export async function sendCustomerEmail(event: H3Event | undefined, site: Site, 
     if (!email.on || !looksLikeEmail(to)) return false
     const work = (async () => {
         const { brand, address } = await emailBrand(site)
-        const c: EmailContext = { ...context, site: site.name, eventUrl: `${address}${context.eventPath}`, eventsUrl: `${address}${EVENTS_PATH}` }
+        const c: EmailContext = { ...context, site: site.name, eventUrl: `${address}${context.eventPath}`, eventsUrl: `${address}${EVENTS_PATH}`, accountUrl: `${address}/account` }
         const { subject, html, text } = renderCustomerEmail(email, settings.look, brand, c)
         const replyTo = await siteContact(site)
         return sendEmail({ to, subject, text, fromName: site.name, replyTo: replyTo ?? undefined, rendered: { html, text } })

@@ -15,6 +15,7 @@ const groups: { title: string, items: NavItem[] }[] = [
         { key: 'blog', label: 'Blog', icon: 'M3 4h12M3 9h12M3 14h7', to: '/blog' },
         { key: 'projects', label: 'Projects', icon: 'M2 4h6v5H2zM10 4h6v5h-6zM2 11h6v4H2zM10 11h6v4h-6z', to: '/projects' },
         { key: 'events', label: 'Events', icon: 'M2 4h14v11H2zM2 8h14M6 2v4M12 2v4', to: '/events' },
+        { key: 'customers', label: 'Customers', icon: 'M9 8.5a3 3 0 1 0 0-6a3 3 0 1 0 0 6M3 16c0-3 2.7-5 6-5s6 2 6 5', to: '/customers' },
         { key: 'forms', label: 'Forms', icon: 'M2 4h14v10H2zM2 4l7 6 7-6', to: '/forms' },
         { key: 'media', label: 'Media', icon: 'M2 3h14v12H2zM2 12l4-4 4 4 2-2 4 4', to: '/media' },
         { key: 'food', label: 'Food & drink', icon: 'M5 2v5a2 2 0 0 0 4 0V2M7 2v14M13 2c-1.5 1-2 3-2 5s1 3 2 3v6', to: '/food' },
@@ -63,7 +64,8 @@ const badge = (key: string) => {
 }
 const site = computed(() => me.value?.sites.find(s => s.id === props.siteId))
 // Optional sections this site has tucked away (shown again from Settings)
-const hidden = computed(() => site.value?.hiddenSections ?? [])
+// Customers only shows once the site has customer accounts on
+const hidden = computed(() => [...(site.value?.hiddenSections ?? []), ...(site.value?.customers ? [] : ['customers'])])
 const initials = computed(() => (me.value?.name ?? '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())
 
 // Phones: the menu is a full-screen sheet behind a burger button, like the marketing site

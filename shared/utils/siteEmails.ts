@@ -8,7 +8,7 @@ import { addDays, occurrenceLabel, ukNow } from './events'
  * event's name, {date} the date and time they picked, {places} "1 place" or "3 places" and {site} the site's name.
  */
 
-export type CustomerEmailKey = 'eventReceived' | 'eventConfirmed' | 'eventReleased'
+export type CustomerEmailKey = 'eventReceived' | 'eventConfirmed' | 'eventReleased' | 'accountSignIn' | 'eventCancelled'
 
 export interface CustomerEmail {
     on: boolean
@@ -18,7 +18,7 @@ export interface CustomerEmail {
     /** Show the event, date and places as a small table under the message */
     details: boolean
     buttonLabel: string
-    /** 'event' (the event's page), 'events' (all events) or an address */
+    /** 'event' (the event's page), 'events' (all events), 'account' (their bookings), 'signin' (the sign-in link) or an address */
     buttonTo: string
 }
 
@@ -53,6 +53,9 @@ export interface EmailContext {
     site: string
     eventUrl: string
     eventsUrl: string
+    /** Customer accounts: the page with their bookings, and the emailed sign-in link */
+    accountUrl?: string
+    signInUrl?: string
 }
 
 /** The site's own bits the look uses */
@@ -98,6 +101,24 @@ export const DEFAULT_CUSTOMER_EMAILS: Record<CustomerEmailKey, CustomerEmail> = 
         details: false,
         buttonLabel: 'See other dates',
         buttonTo: 'events'
+    },
+    accountSignIn: {
+        on: true,
+        subject: 'Your sign-in link for {site}',
+        heading: 'Your sign-in link',
+        message: 'Hi {first}, press the button to sign in to your {site} account. The link works once, for the next 30 minutes.\n\nIf you didn’t ask for this, you can ignore it. Nobody can sign in without this email.',
+        details: false,
+        buttonLabel: 'Sign in',
+        buttonTo: 'signin'
+    },
+    eventCancelled: {
+        on: true,
+        subject: 'You’ve cancelled: {event}, {date}',
+        heading: 'Your booking is cancelled',
+        message: 'Hi {first}, you’ve cancelled {places} at {event} on {date}, so they’ve gone back for someone else to book.\n\nIf that wasn’t you, or you’d like to book again, reply to this email.',
+        details: true,
+        buttonLabel: 'My bookings',
+        buttonTo: 'account'
     }
 }
 
@@ -123,6 +144,18 @@ export function cleanCustomerEmail(key: CustomerEmailKey, input: unknown): Custo
     const d = DEFAULT_CUSTOMER_EMAILS[key]
     const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
     const to = line(r.buttonTo, 500)
+    // The sign-in link can't be turned off, and its button is the link
+    if (key === 'accountSignIn') {
+        return {
+            on: true,
+            subject: line(r.subject, EMAIL_SUBJECT_MAX) || d.subject,
+            heading: typeof r.heading === 'string' ? line(r.heading, EMAIL_HEADING_MAX) : d.heading,
+            message: typeof r.message === 'string' ? para(r.message, EMAIL_MESSAGE_MAX) || d.message : d.message,
+            details: false,
+            buttonLabel: (typeof r.buttonLabel === 'string' ? line(r.buttonLabel, 60) : '') || d.buttonLabel,
+            buttonTo: 'signin'
+        }
+    }
     return {
         on: typeof r.on === 'boolean' ? r.on : d.on,
         subject: line(r.subject, EMAIL_SUBJECT_MAX) || d.subject,
@@ -130,7 +163,7 @@ export function cleanCustomerEmail(key: CustomerEmailKey, input: unknown): Custo
         message: typeof r.message === 'string' ? para(r.message, EMAIL_MESSAGE_MAX) || d.message : d.message,
         details: typeof r.details === 'boolean' ? r.details : d.details,
         buttonLabel: typeof r.buttonLabel === 'string' ? line(r.buttonLabel, 60) : d.buttonLabel,
-        buttonTo: to === 'event' || to === 'events' || /^https:\/\//.test(to) ? to : d.buttonTo
+        buttonTo: to === 'event' || to === 'events' || to === 'account' || /^https:\/\//.test(to) ? to : d.buttonTo
     }
 }
 
@@ -158,7 +191,7 @@ export function fillEmail(text: string, c: EmailContext) {
 /** Made-up details for the preview and test emails: nothing about any kind of business, on a date a week from now */
 export function sampleEmailContext(siteName: string, address = 'yoursite.co.uk'): EmailContext {
     const day = addDays(ukNow().slice(0, 10), 7)
-    return { name: 'Alex Taylor', event: 'Your event name', date: occurrenceLabel({ date: day, start: '10:00', end: '11:00' }), places: 2, site: siteName || 'Your site', eventUrl: `https://${address}/events`, eventsUrl: `https://${address}/events` }
+    return { name: 'Alex Taylor', event: 'Your event name', date: occurrenceLabel({ date: day, start: '10:00', end: '11:00' }), places: 2, site: siteName || 'Your site', eventUrl: `https://${address}/events`, eventsUrl: `https://${address}/events`, accountUrl: `https://${address}/account`, signInUrl: `https://${address}/account/sign-in` }
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[ch]!)
@@ -184,6 +217,15 @@ function wash(hex: string, amount = 0.9) {
     return `#${mix(1)}${mix(3)}${mix(5)}`
 }
 
+/** Where a customer email's button goes */
+function buttonUrl(to: string, c: EmailContext) {
+    if (to === 'event') return c.eventUrl
+    if (to === 'events') return c.eventsUrl
+    if (to === 'account') return c.accountUrl || c.eventsUrl
+    if (to === 'signin') return c.signInUrl || c.eventsUrl
+    return to
+}
+
 /** A customer email as HTML and plain text, in the site's look */
 export function renderCustomerEmail(email: CustomerEmail, look: EmailLook, brand: EmailBrand, c: EmailContext) {
     return renderSiteEmail({
@@ -191,7 +233,7 @@ export function renderCustomerEmail(email: CustomerEmail, look: EmailLook, brand
         heading: fillEmail(email.heading, c),
         message: fillEmail(email.message, c),
         rows: email.details ? [['Event', c.event], ['Date', c.date], ['Places', String(c.places)]] : [],
-        button: email.buttonLabel ? { label: fillEmail(email.buttonLabel, c), url: email.buttonTo === 'event' ? c.eventUrl : email.buttonTo === 'events' ? c.eventsUrl : email.buttonTo } : null
+        button: email.buttonLabel ? { label: fillEmail(email.buttonLabel, c), url: buttonUrl(email.buttonTo, c) } : null
     }, look, brand)
 }
 
@@ -243,7 +285,9 @@ ${rowsHtml}
 export const CUSTOMER_EMAILS: { key: CustomerEmailKey, name: string, when: string }[] = [
     { key: 'eventReceived', name: 'Event: request received', when: 'Sent to the person straight after they ask for a place on an event.' },
     { key: 'eventConfirmed', name: 'Event: place confirmed', when: 'Sent when you confirm their place, from People in Events or from the reply in Forms.' },
-    { key: 'eventReleased', name: 'Event: place given back', when: 'Sent when you give their place back. Off to start with, as you might be giving it back because they cancelled.' }
+    { key: 'eventReleased', name: 'Event: place given back', when: 'Sent when you give their place back. Off to start with, as you might be giving it back because they cancelled.' },
+    { key: 'accountSignIn', name: 'Account: your sign-in link', when: 'Sent when a customer asks to sign in. Always on.' },
+    { key: 'eventCancelled', name: 'Event: you cancelled', when: 'Sent when a customer cancels a booking in their account.' }
 ]
 
 /** Layout choices in the Emails section's look */
@@ -253,3 +297,6 @@ export const EMAIL_LAYOUTS: { value: EmailLook['layout'], label: string, desc: s
     { value: 'centred', label: 'Centred', desc: 'A card with everything in the middle' },
     { value: 'plain', label: 'Plain', desc: 'White all over, like a personal email' }
 ]
+
+/** Customer account emails: only listed in the CMS when the site has customer accounts */
+export const ACCOUNT_EMAILS: CustomerEmailKey[] = ['accountSignIn', 'eventCancelled']

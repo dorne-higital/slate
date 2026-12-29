@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame around every public page of a client site: theme, fonts, header and footer.
 const props = defineProps<{
-    site: { name: string, showcase?: { slug: string, makeItYours: string } | null, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, business?: BusinessDetails, address?: string }
+    site: { name: string, showcase?: { slug: string, makeItYours: string } | null, theme: SiteTheme, integrations?: SiteIntegrations, socials?: SiteSocials, business?: BusinessDetails, address?: string, customers?: { signIn: 'link' | 'button' | 'none', prefill: boolean } | null }
     menus: { header: MenuItem[], footer: MenuItem[], legal: MenuItem[] }
 }>()
 useHead(() => ({ link: [{ rel: 'stylesheet', href: themeFontsHref(props.site.theme) }] }))
@@ -17,6 +17,8 @@ provide('siteSocials', computed(() => props.site.socials ?? {}))
 const business = computed(() => props.site.business ?? cleanBusinessDetails({}))
 provide('siteBusiness', business)
 provide('siteName', computed(() => props.site.name))
+// Customer accounts: forms fill in a signed-in customer's details (BlockForm)
+provide('siteCustomers', computed(() => props.site.customers ?? null))
 // Tell search engines who and where the business is, and when it's open
 useHead(() => {
     const b = business.value
@@ -50,7 +52,7 @@ useHead(() => {
 
 <template>
     <div class="site page-area" :class="`header-${headerMode}`" :style="shellStyle">
-        <SiteHeader v-if="headerMode !== 'hidden'" :name="site.name" :items="menus.header" :theme="site.theme" :socials="site.socials" />
+        <SiteHeader v-if="headerMode !== 'hidden'" :name="site.name" :items="menus.header" :theme="site.theme" :socials="site.socials" :account="site.customers" />
         <main class="blocks-area">
             <slot />
         </main>

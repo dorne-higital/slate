@@ -10,13 +10,13 @@ describe('what a client’s agreement includes', () => {
         expect(cleanIncluded({ integrations: 'basic' }).integrations).toBe('basic')
     })
     it('starts from what Business gave, so trials work as before', () => {
-        expect(DEFAULT_INCLUDED).toEqual({ sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageGB: 25, blog: true, foodMenus: true, integrations: 'all' })
+        expect(DEFAULT_INCLUDED).toEqual({ sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageGB: 25, blog: true, foodMenus: true, integrations: 'all', customerAccounts: false })
     })
     it('copies each old plan across with its bought page packs and extra sites', () => {
         expect(includedFromTier('business', 2, 0).pagesPerSite).toBe(40)
         expect(includedFromTier('studio', 0, 3).sites).toBe(8)
         expect(includedFromTier('studio', 0, 0)).toMatchObject({ sites: 5, pagesPerSite: 100, peoplePerSite: 10, storageGB: 50 })
-        expect(includedFromTier('starter', 5, 0)).toEqual({ sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageGB: 5, blog: false, foodMenus: false, integrations: 'basic' })
+        expect(includedFromTier('starter', 5, 0)).toEqual({ sites: 1, pagesPerSite: 5, formsPerSite: 1, peoplePerSite: 1, storageGB: 5, blog: false, foodMenus: false, integrations: 'basic', customerAccounts: false })
         expect(includedFromTier(null, 0, 0)).toEqual(DEFAULT_INCLUDED)
     })
     it('limits basic integrations to analytics, search and WhatsApp', () => {
