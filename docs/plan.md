@@ -244,3 +244,14 @@ Spec: docs/superpowers/specs/2026-12-29-client-agreements-design.md. Plan: docs/
 5. [x] slatecms.co.uk: the enquiry page, guides, help, privacy and terms only; old marketing addresses go home (301). Terms section 4 rewritten
 6. [ ] Rollout: `db:migrate:prod` (0045), live backfill (`yarn backfill:included --prod`, dry run first), push, fold any listed subscriptions into one price, live `yarn stripe:setup`
 
+
+## Customer accounts (29 Dec 2026)
+
+Spec: docs/superpowers/specs/2026-12-29-customer-accounts-design.md. Plan: docs/superpowers/plans/2026-12-29-customer-accounts.md.
+
+1. [x] Two switches: Slate's (`Included.customerAccounts`, Admin › Clients, off by default) and the site's own (`sites.customers`, Settings › Customer accounts, shown only once Slate's is on). Both on = accounts work (`customerAccountsOn`)
+2. [x] Customers sign in with an emailed link (no passwords; 30 minutes, used once, a button press on /account/sign-in), on their site only. Own tables (`customers`, `customer_sessions`, `customer_sign_ins`, migration 0046), host-only `slate_customer` cookie, never edge-cached
+3. [x] Your account at /account: bookings (found by `form_replies.email`), cancel up to the site's cut-off (places go back, the site is emailed), details, sign out, delete account. Sign in or their initials in the header; booking forms fill in their details
+4. [x] CMS › Customers: totals, list with filters and a spreadsheet download, one customer (bookings, Confirm and Give back, notes, form replies, Sign out everywhere, Remove account). Events › People links to them; Emails shows the sign-in link and booking cancelled emails
+5. [ ] Rollout: `db:migrate:prod` (0046, with the `form_replies.email` backfill), push, then switch on per client in Admin › Clients
+6. [ ] Next: taking payment for places (plan with Dan)
