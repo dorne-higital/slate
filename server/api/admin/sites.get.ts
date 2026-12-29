@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
     const [{ users } = { users: 0 }] = await db.select({ users: sql<number>`count(*)::int` }).from(schema.user)
     const { sitesDomain } = useRuntimeConfig().public
     const personal = new Set(await personalSiteIds().catch(() => []))
+    // The demo sites on slatecms.co.uk's front page get their own tag
+    const demos = new Set((await showcaseDemos().catch(() => [])).map(d => d.siteId))
 
     // Each site's plan, from whoever pays for it
     const payers = [...new Set(rows.map(r => r.billingUserId).filter(Boolean))] as string[]
@@ -57,7 +59,7 @@ export default defineEventHandler(async (event) => {
             // Your own business's site, never handed over
             personal: personal.has(r.id),
             billing,
-            stage: siteStage({ deleted: !!r.deletedAt, guides: isGuides, offline: r.offline, billing: billing.status, domainLive: r.domainLive, domainPending: r.domainPending }),
+            stage: siteStage({ deleted: !!r.deletedAt, guides: isGuides, demo: demos.has(r.id), offline: r.offline, billing: billing.status, domainLive: r.domainLive, domainPending: r.domainPending }),
             createdAt: r.createdAt.toISOString(),
             deletedAt: r.deletedAt?.toISOString() ?? null,
             address: r.domainLive && r.customDomain ? r.customDomain : `${r.slug}.${sitesDomain}`,

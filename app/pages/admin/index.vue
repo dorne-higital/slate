@@ -56,7 +56,7 @@ const whose = ref<'all' | 'mine' | 'clients'>('all')
 // The dropdowns beside the search box. Deleted sites (restorable for 30 days) only show under Status: Deleted
 const filters = reactive<SiteFilters>({ ...NO_SITE_FILTERS, stage: 'live' })
 const clearFilters = () => Object.assign(filters, NO_SITE_FILTERS)
-const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'paused', 'offline', 'guides', 'deleted']
+const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'demo', 'paused', 'offline', 'guides', 'deleted']
 const stageCount = (st: SiteStage) => (data.value?.sites ?? []).filter(s => s.stage === st).length
 const stageOptions = computed(() => [{ value: 'any', label: 'Any status' }, ...STAGE_ORDER.filter(st => stageCount(st)).map(st => ({ value: st, label: `${SITE_STAGE_LABELS[st].label} (${stageCount(st)})` }))])
 const planOptions = sitePlanOptions()
