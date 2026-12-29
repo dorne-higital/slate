@@ -222,3 +222,11 @@ come with an expanded reviews page on slatecms.co.uk. Design: `docs/superpowers/
 Table `slate_reviews` (migration 0038).
 A review a client gave elsewhere (message, Facebook, Google) can be added from Admin → Reviews › Add one they gave you: it's saved as
 the site owner's own review (on their Review Slate page to edit; they aren't asked again).
+
+## Events (asked 29 Dec 2026)
+
+- [x] Events section in the CMS (hidden per site like Projects; shown to start for clubs, schools, churches, charities, classes, pubs, weddings and events). One-off events (one or more dates) or weekly repeating ones (days, several times a day, start and end dates, days off). Category, place, price, who it's for, picture, featured, places on each date
+- [x] Each event is a page at /events/{slug} (kind `event`, details in `pages.event`), edited in the page editor, with an event header from its details. New ones start with an About block and a "Register your interest" form (the site's "Event enquiry" form, made the first time)
+- [x] The form on an event page asks which date and how many places; full dates can't be picked. Replies carry Event, Date and Places, and hold their places (`form_replies.event_*`, migration 0042) until deleted or given back from the reply in Forms. Finished events stay up and say so
+- [x] Five blocks: Upcoming events, Event cards, Featured event, Events calendar, Weekly timetable. Links pick the date on the event page's form. Empty sites see "No events right now. Check back soon."
+- [ ] Later: taking payment for places (Stripe Connect), waiting lists, a page at /events made automatically

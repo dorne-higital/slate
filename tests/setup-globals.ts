@@ -11,6 +11,7 @@ import * as systemPages from '../shared/utils/systemPages'
 import * as menus from '../shared/utils/menus'
 import * as plans from '../shared/utils/plans'
 import * as projects from '../shared/utils/projects'
+import * as events from '../shared/utils/events'
 import * as siteTheme from '../shared/utils/siteTheme'
 import * as slugify from '../shared/utils/slugify'
 import * as roles from '../shared/utils/roles'
@@ -21,4 +22,4 @@ import * as helpAreas from '../shared/utils/helpAreas'
 import * as marketingSectors from '../shared/utils/marketingSectors'
 import * as marketingCompare from '../shared/utils/marketingCompare'
 
-Object.assign(globalThis, bookingTools, trustBadges, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, marketingSectors, marketingCompare, helpAreas)
+Object.assign(globalThis, bookingTools, trustBadges, blockTypes, domainPrices, fontCatalogue, forms, googleFonts, menus, plans, projects, events, siteTheme, slugify, roles, showcaseIcons, sharedTypes, integrations, systemPages, marketing, marketingSectors, marketingCompare, helpAreas)

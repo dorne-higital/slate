@@ -26,6 +26,23 @@ const thanks = ref('')
 const route = useRoute()
 const uid = useId()
 
+// On an event page: which date (when there's more than one) and how many places (when places are limited)
+const siteEvent = inject<Ref<EventPageInfo | null>>('siteEvent', ref(null))
+const ev = computed(() => siteEvent.value)
+const evYear = ukNow().slice(0, 4)
+const evOptions = computed(() => (ev.value?.upcoming ?? []).slice(0, 80).map(o => ({
+    key: o.key, left: o.left,
+    label: occurrenceLabel(o, evYear) + (o.left === 0 ? ' (full)' : o.left !== null ? ` (${o.left} ${o.left === 1 ? 'place' : 'places'} left)` : '')
+})))
+const evFinished = computed(() => !!ev.value && !ev.value.upcoming.length)
+const evFull = computed(() => !!ev.value && !evFinished.value && evOptions.value.every(o => o.left === 0))
+const asked = typeof route.query.date === 'string' ? route.query.date : ''
+const evKey = ref(evOptions.value.find(o => o.key === asked && o.left !== 0)?.key ?? (evOptions.value.length === 1 ? evOptions.value[0]!.key : ''))
+const evPlaces = ref(1)
+const evChosen = computed(() => evOptions.value.find(o => o.key === evKey.value))
+const evMax = computed(() => Math.min(EVENT_MAX_PLACES_EACH, evChosen.value?.left ?? EVENT_MAX_PLACES_EACH) || 1)
+watch(evMax, (m) => { if (evPlaces.value > m) evPlaces.value = m })
+
 // The earliest day a date question offers: today, on the visitor's own clock (set after load, so the server's day doesn't show)
 const minDate = ref('')
 onMounted(() => {
@@ -58,6 +75,8 @@ const smallLabels = computed(() => choice('form', 'labels', props.labels) === 's
 const formEl = ref<HTMLFormElement | null>(null)
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function checkStep(i: number) {
+    if (i === 0 && ev.value && evOptions.value.length > 1 && !evKey.value) return { fieldId: 'event-date', message: 'Please choose a date.' }
+    if (i === 0 && evChosen.value?.left === 0) return { fieldId: 'event-date', message: 'That date is full. Please choose another.' }
     for (const f of steps.value[i]?.fields ?? []) {
         if (f.kind === 'files') {
             if (f.required && !(answers[f.id] ?? []).length) return { fieldId: f.id, message: `Please add at least one file to “${f.label}”.` }
@@ -112,7 +131,7 @@ async function post(): Promise<{ ok: true, message: string } | { ok: false, mess
     try {
         const res = await $fetch<{ message: string }>(`/api/public/forms/${form.value.id}`, {
             method: 'POST',
-            body: { answers, website: website.value, startedAt: startedAt.value, page: route.path }
+            body: { answers, website: website.value, startedAt: startedAt.value, page: route.path, ...(ev.value ? { event: { key: evKey.value, places: evPlaces.value } } : {}) }
         })
         return { ok: true, message: res.message }
     } catch (err) {
@@ -147,7 +166,7 @@ async function submit() {
 // Show as a chat (if the form can be one); visitors can switch to the normal form and back
 const chatWanted = computed(() => choice('form', 'display', props.display) === 'chat')
 const asChat = ref(true)
-const chatting = computed(() => chatWanted.value && asChat.value && !!form.value && canChat(form.value.fields))
+const chatting = computed(() => chatWanted.value && asChat.value && !!form.value && canChat(form.value.fields) && !ev.value)
 function useForm() {
     asChat.value = false
     nextTick(() => formEl.value?.querySelector<HTMLElement>('input, textarea, select')?.focus())
@@ -175,6 +194,9 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 
             <FormChat v-else-if="chatting" :form="form" :answers="answers" :send="post" :name="chatName" :status="chatStatus" :avatar="chatAvatar" :preview="preview" @switch="useForm" />
 
+            <p v-else-if="evFinished" class="sent" role="status">This event has finished, so it isn’t taking enquiries.</p>
+            <p v-else-if="evFull" class="sent" role="status">Every date is full at the moment. Please check back, as places sometimes come free.</p>
+
             <div v-else-if="state === 'sent'" class="sent" role="status">
                 <b>Sent</b>
                 <p>{{ thanks }}</p>
@@ -184,6 +206,22 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
                 <div v-if="steps.length > 1" class="progress">
                     <span class="progress-text">Step {{ step + 1 }} of {{ steps.length }}<template v-if="steps[step]?.title"> · <b>{{ steps[step]!.title }}</b></template></span>
                     <span class="bar" aria-hidden="true"><i :style="{ width: `${((step + 1) / steps.length) * 100}%` }" /></span>
+                </div>
+                <div v-if="ev && step === 0 && (evOptions.length > 1 || ev.meta.places)" class="ev-pick">
+                    <div v-if="evOptions.length > 1" class="fld">
+                        <label :for="`${uid}-event-date`">Which date?</label>
+                        <select :id="`${uid}-event-date`" v-model="evKey" required :aria-invalid="errorField === 'event-date'">
+                            <option value="">Choose…</option>
+                            <option v-for="o in evOptions" :key="o.key" :value="o.key" :disabled="o.left === 0">{{ o.label }}</option>
+                        </select>
+                    </div>
+                    <p v-else-if="evOptions[0]" class="ev-one"><b>Date:</b> {{ evOptions[0].label }}</p>
+                    <div v-if="ev.meta.places" class="fld">
+                        <label :for="`${uid}-event-places`">How many places?</label>
+                        <select :id="`${uid}-event-places`" v-model.number="evPlaces" :aria-invalid="errorField === 'event-places'">
+                            <option v-for="n in evMax" :key="n" :value="n">{{ n }}</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="cols">
                 <div v-for="(col, ci) in columns" :key="ci" class="col">
@@ -294,6 +332,10 @@ const steps2 = computed(() => (props.nextSteps ?? '').split('\n').map(l => l.tri
 .bar i { background: var(--site-primary); border-radius: 999px; display: block; height: 100%; transition: width .3s; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .cols { display: contents; }
+.ev-pick { display: grid; gap: 18px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.ev-pick > :only-child { grid-column: 1 / -1; }
+.ev-one { align-self: end; color: var(--site-heading); margin: 0; }
+@container site (max-width: 600px) { .ev-pick { grid-template-columns: minmax(0, 1fr); } }
 .col { display: flex; flex-direction: column; gap: 18px; }
 .two .cols { display: grid; gap: 18px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .two .fld textarea { min-height: 150px; }

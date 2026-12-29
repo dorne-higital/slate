@@ -34,9 +34,9 @@ export interface BlockField {
     showWhen?: (v: (key: string) => string) => boolean
 }
 
-export type BlockGroup = 'Headers' | 'Text and media' | 'What you offer' | 'Work and posts' | 'Reviews and people' | 'Get in touch'
+export type BlockGroup = 'Headers' | 'Text and media' | 'What you offer' | 'Work and posts' | 'Events' | 'Reviews and people' | 'Get in touch'
 /** The sections of the editor's block library, in order */
-export const BLOCK_GROUPS: BlockGroup[] = ['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Reviews and people', 'Get in touch']
+export const BLOCK_GROUPS: BlockGroup[] = ['Headers', 'Text and media', 'What you offer', 'Work and posts', 'Events', 'Reviews and people', 'Get in touch']
 
 export interface BlockType {
     type: string
@@ -86,6 +86,17 @@ const frame: BlockField = { key: 'frame', label: 'Show pictures in', kind: 'sele
 const buttonStyle: BlockField = { key: 'buttonStyle', label: 'Buttons', kind: 'select', options: opts(['buttons', 'Buttons'], ['stores', 'App Store and Google Play']), help: 'Store buttons use the links in Settings › App store links.' }
 const qr: BlockField = { key: 'qr', label: 'QR code', kind: 'select', options: opts(['no', 'No'], ['yes', 'Show one on computers']), help: 'For store buttons it opens the right store on each phone; otherwise it opens the main button’s link.' }
 const showcaseButtons = [buttonStyle, buttonLabel, buttonUrl, button2Label, button2Url, qr]
+// Event blocks: which events, the button on each, and a "See all" link
+const eventCategory: BlockField = { key: 'category', label: 'Only this category', kind: 'text', help: 'Leave empty for every event. Categories are set in Events.', max: 40 }
+const eventButton: BlockField = { key: 'eventButton', label: 'Button on each event', kind: 'text', help: 'Goes to the event’s page, where people can register their interest. Leave empty for none.', max: 40 }
+const eventPlaces: BlockField = { key: 'showPlaces', label: 'Places left', kind: 'select', options: opts(['show', 'Show, for events with places'], ['hide', 'Hide']) }
+const eventCount: BlockField = { key: 'count', label: 'How many', kind: 'text', help: 'A number, or leave empty for all.', max: 3 }
+const eventGroup = (first: 'event' | 'date'): BlockField => ({
+    key: 'group', label: 'Repeating events', kind: 'select',
+    options: first === 'event' ? opts(['event', 'Once, with the next date'], ['date', 'Once for every date']) : opts(['date', 'Once for every date'], ['event', 'Once, with the next date'])
+})
+const seeAllLabel: BlockField = { key: 'buttonLabel', label: 'Link to all events', kind: 'text', help: 'Like “See all events”. Leave empty for none.', max: 60 }
+const seeAllUrl: BlockField = { key: 'buttonUrl', label: 'That link goes to', kind: 'url', help: 'Usually the page holding your calendar or timetable.', max: 500 }
 const columns: BlockField = { key: 'columns', label: 'Columns', kind: 'select', options: opts(['3', '3'], ['2', '2'], ['4', '4']) }
 
 /** On every block: how its section sits on the page */
@@ -309,6 +320,54 @@ export const BLOCK_TYPES: BlockType[] = [
             buttonLabel, buttonUrl
         ],
         defaults: { eyebrow: 'Recent work', heading: 'Some of my latest work', intro: '', layout: 'grid', cards: 'plain', filters: 'show', which: 'all', count: '', buttonLabel: '', buttonUrl: '', counts: 'hide' }
+    },
+    {
+        type: 'eventList',
+        group: 'Events',
+        name: 'Upcoming events',
+        desc: 'Your next events as a list: date, name, time, price and places left',
+        fields: [eyebrow, heading, intro, eventCategory, eventGroup('date'), eventCount, eventPlaces, eventButton, seeAllLabel, seeAllUrl],
+        defaults: { eyebrow: 'What’s on', heading: 'Upcoming events', intro: '', category: '', group: 'date', count: '5', showPlaces: 'show', eventButton: 'Find out more', buttonLabel: '', buttonUrl: '' }
+    },
+    {
+        type: 'eventCards',
+        group: 'Events',
+        name: 'Event cards',
+        desc: 'Events as cards with their picture, with category filters',
+        fields: [eyebrow, heading, intro, eventCategory, eventGroup('event'), { key: 'filters', label: 'Category filters', kind: 'select', options: opts(['show', 'Show'], ['hide', 'Hide']) }, columns, eventCount, eventPlaces, eventButton, seeAllLabel, seeAllUrl],
+        defaults: { eyebrow: 'Events', heading: 'Coming up', intro: '', category: '', group: 'event', filters: 'show', columns: '3', count: '6', showPlaces: 'show', eventButton: 'Find out more', buttonLabel: '', buttonUrl: '' }
+    },
+    {
+        type: 'eventFeatured',
+        group: 'Events',
+        name: 'Featured event',
+        desc: 'One event, big: its date, details and a button',
+        fields: [
+            { key: 'which', label: 'Which event', kind: 'select', options: opts(['next', 'The next one'], ['featured', 'The next featured one (ticked in Events)']) },
+            eventCategory, eyebrow, eventPlaces, eventButton,
+            { key: 'emptyText', label: 'When there’s nothing coming up', kind: 'text', help: 'Leave empty to hide the block.', max: 160 }
+        ],
+        defaults: { which: 'next', category: '', eyebrow: 'Next event', showPlaces: 'show', eventButton: 'Find out more', emptyText: 'No events right now. Check back soon.' }
+    },
+    {
+        type: 'eventCalendar',
+        group: 'Events',
+        name: 'Events calendar',
+        desc: 'A month calendar: days with events are marked, and picking one shows what’s on',
+        fields: [eyebrow, heading, intro, eventCategory, eventPlaces, eventButton],
+        defaults: { eyebrow: 'Calendar', heading: 'Pick a day', intro: '', category: '', showPlaces: 'show', eventButton: 'Find out more' }
+    },
+    {
+        type: 'eventTimetable',
+        group: 'Events',
+        name: 'Weekly timetable',
+        desc: 'A week of sessions, a column for each day. Good for classes and repeating sessions',
+        fields: [
+            eyebrow, heading, intro, eventCategory,
+            { key: 'emptyDays', label: 'Days with nothing on', kind: 'select', options: opts(['show', 'Show as closed'], ['hide', 'Leave out']) },
+            eventPlaces
+        ],
+        defaults: { eyebrow: 'Timetable', heading: 'This week’s sessions', intro: '', category: '', emptyDays: 'show', showPlaces: 'show' }
     },
     {
         type: 'portfolio',
@@ -699,6 +758,8 @@ const LIBRARY_ORDER = [
     'services', 'tabs', 'steps', 'featureGrid', 'featureRows', 'pictureLinks', 'foodMenu', 'appCards', 'appSpotlight',
     // Work and posts
     'projects', 'portfolio', 'gallery', 'beforeAfter', 'latestPosts',
+    // Events
+    'eventList', 'eventCards', 'eventFeatured', 'eventCalendar', 'eventTimetable',
     // Reviews and people
     'reviews', 'reviewWall', 'reviewSpotlight', 'trust', 'team', 'stats', 'logos', 'timeline',
     // Get in touch

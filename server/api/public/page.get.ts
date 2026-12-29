@@ -28,8 +28,8 @@ export default defineEventHandler(async (event) => {
         const blocks = await privacyPolicyBlocks(site)
         setResponseHeader(event, 'cache-control', 'public, max-age=30, stale-while-revalidate=300')
         return {
-            ...shell, notFound: false, offline: false, posts: [], projects: [], foodMenus: [], portfolio: [], forms: {} as Record<string, FormDefinition>,
-            page: { title: PRIVACY_TITLE, path: PRIVACY_PATH, seoTitle: PRIVACY_TITLE, seoDescription: `How ${site.name} uses the personal information collected through this website.`, shareImage: null, noIndex: false, kind: 'page' as const, project: null, blocks },
+            ...shell, notFound: false, offline: false, posts: [], projects: [], events: [] as EventCard[], foodMenus: [], portfolio: [], forms: {} as Record<string, FormDefinition>,
+            page: { title: PRIVACY_TITLE, path: PRIVACY_PATH, seoTitle: PRIVACY_TITLE, seoDescription: `How ${site.name} uses the personal information collected through this website.`, shareImage: null, noIndex: false, kind: 'page' as const, project: null, event: null as EventPageInfo | null, blocks },
             closing: [] as Block[]
         }
     }
@@ -60,6 +60,9 @@ export default defineEventHandler(async (event) => {
     const theme = (site.theme ?? {}) as SiteTheme
     const projectPage = page.kind === 'project' && (theme.projectMore || theme.projectHeader === 'strip')
     const projects = all.some(b => b.type === 'projects') || projectPage ? await liveProjectCards(site.id) : []
+    // Event blocks need every date still to come of the published events; an event page needs its own dates and places
+    const events = all.some(b => EVENT_BLOCKS.includes(b.type)) ? await liveEventCards(site.id) : []
+    const eventInfo = page.kind === 'event' ? await eventPageInfo(site.id, page) : null
     // Menu blocks need the site's food and drink menus
     const foodMenus = all.some(b => b.type === 'foodMenu') ? await liveFoodMenus(site.id) : []
     // Portfolio blocks need the starred and categorised pictures
@@ -73,6 +76,7 @@ export default defineEventHandler(async (event) => {
         offline,
         posts,
         projects,
+        events,
         foodMenus,
         portfolio,
         forms: Object.fromEntries(formRows.map(f => [f.id, toFormDefinition(f)])) as Record<string, FormDefinition>,
@@ -85,6 +89,7 @@ export default defineEventHandler(async (event) => {
             noIndex: page.noIndex || notFound || offline,
             kind: page.kind,
             project: page.kind === 'project' ? { ...cleanProjectMeta({}), ...(page.project ?? {}) } : null,
+            event: eventInfo,
             blocks
         },
         closing

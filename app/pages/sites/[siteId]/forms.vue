@@ -8,7 +8,7 @@ const { me } = useMe()
 
 type FormSummary = FormDefinition & { total: number, unread: number, todo: number }
 interface ReplyFile { id: string, name: string, type: string, size: number, url: string }
-interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string, files?: ReplyFile[] }
+interface Reply { id: string, formId: string, data: Record<string, string>, pagePath: string | null, read: boolean, done: boolean, note: string, createdAt: string, files?: ReplyFile[], event?: { key: string, places: number, released: boolean } | null }
 
 const { data: forms, refresh: refreshForms } = await useAsyncData(`forms-${siteId}`, () => fetcher<FormSummary[]>(`/api/sites/${siteId}/forms`))
 useHead({ title: 'Forms · Slate' })
@@ -72,6 +72,13 @@ async function toggleDone(reply: Reply) {
         await refreshReplies()
     }
     refreshForms()
+}
+
+// Event enquiries hold places on their date until given back (if they can't come) or deleted
+async function togglePlaces(reply: Reply) {
+    if (!reply.event) return
+    const updated = await $fetch<Reply>(`/api/sites/${siteId}/replies/${reply.id}`, { method: 'PATCH', body: { released: !reply.event.released } })
+    Object.assign(reply, updated)
 }
 
 async function removeReply(reply: Reply) {
@@ -236,6 +243,12 @@ const sentAt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nu
                             </li>
                         </ul>
                     </div>
+                    <div v-if="selected.event" class="places">
+                        <span>{{ selected.event.released
+                            ? `Their ${selected.event.places === 1 ? 'place was' : `${selected.event.places} places were`} given back, so someone else can have ${selected.event.places === 1 ? 'it' : 'them'}.`
+                            : `This enquiry holds ${selected.event.places === 1 ? 'a place' : `${selected.event.places} places`} on its date.` }}</span>
+                        <button v-if="canEdit" class="btn btn-ghost btn-sm" type="button" @click="togglePlaces(selected)">{{ selected.event.released ? 'Hold the place again' : 'Give the place back' }}</button>
+                    </div>
                     <div v-if="canEdit" class="note">
                         <label for="note">Private note</label>
                         <textarea id="note" v-model="note" class="inp" rows="3" placeholder="Only people on your team can see this" @input="onNote" />
@@ -302,6 +315,7 @@ h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 .answers { column-gap: 20px; display: grid; font-size: 15px; grid-template-columns: 160px minmax(0, 1fr); margin: 0; row-gap: 14px; }
 .answers dt { color: var(--text-muted); font-size: 14px; }
 .answers dd { line-height: 1.6; margin: 0; max-width: 36em; white-space: pre-wrap; word-break: break-word; }
+.places { align-items: center; background: var(--mist); border-radius: var(--radius); display: flex; flex-wrap: wrap; font-size: 14px; gap: 10px; justify-content: space-between; padding: 10px 14px; }
 .note { border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; padding-top: 20px; }
 .note label { font-size: 14px; font-weight: 600; }
 .note .inp { font-size: 15px; height: auto; line-height: 1.5; padding: 10px 12px; resize: vertical; }

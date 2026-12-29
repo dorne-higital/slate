@@ -19,6 +19,7 @@ export function toEditorPage(page: PageRow) {
         noIndex: page.noIndex,
         kind: page.kind,
         project: page.kind === 'project' ? { ...cleanProjectMeta({}), ...(page.project ?? {}) } : null,
+        event: page.kind === 'event' ? cleanEventMeta(page.event ?? {}) : null,
         hasUnpublishedChanges: page.status === 'draft' || JSON.stringify(page.blocks) !== JSON.stringify(page.publishedBlocks),
         publishedAt: page.publishedAt?.toISOString() ?? null,
         updatedAt: page.updatedAt.toISOString()
