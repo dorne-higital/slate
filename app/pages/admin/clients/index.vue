@@ -22,7 +22,7 @@ const [{ data, refresh: refreshClients }, { data: sites, refresh: refreshSites }
     useAsyncData('admin-client-defaults', () => fetcher<{ included: Included }>('/api/admin/clients/defaults'))
 ])
 const date = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
-const statusName: Record<Status | 'deleted', string> = { paying: 'Paying', trial: 'On trial', waiting: 'Waiting for card', cancelling: 'Cancelling', paused: 'Paused', free: 'Free', slate: 'Slate’s own', deleted: 'Deleted' }
+const statusName: Record<Status | 'deleted', string> = { paying: 'Paying', trial: 'On trial', waiting: 'Waiting for card', cancelling: 'Cancelling', paused: 'Paused', free: 'Free', slate: 'No bill', deleted: 'Deleted' }
 // A client row with its site's details, or a deleted site (no agreement, nothing to use)
 type Listed = Omit<Row, 'status'> & { status: Status | 'deleted', site: AdminSite | null, stage: SiteStage, createdAt: string, pageCount: number, billing: AdminSite['billing'] }
 const listed = computed<Listed[]>(() => {
@@ -56,13 +56,14 @@ const pagesFull = computed(() => (data.value?.rows ?? []).filter(full))
 // The chips are whose site it is; the dropdowns are its status, plan, age and size (shared/utils/siteFilters.ts).
 // Deleted sites (restorable for 30 days) only show under Status: Deleted
 type Who = 'client' | 'yours' | 'demo' | 'slate'
-const whoOf = (r: Listed): Who => r.stage === 'demo' ? 'demo' : r.site?.personal ? 'yours' : r.status === 'slate' || r.site?.isGuides ? 'slate' : 'client'
+// Sites you're building for a business count as client sites before they're handed over
+const whoOf = (r: Listed): Who => r.site?.isGuides ? 'slate' : r.stage === 'demo' ? 'demo' : r.site?.personal ? 'yours' : 'client'
 const FILTERS = [
     { key: 'all', label: 'All', help: '' },
-    { key: 'client', label: 'Client sites', help: 'Sites for clients' },
+    { key: 'client', label: 'Client sites', help: 'Sites for businesses, including ones you haven’t handed over yet' },
     { key: 'yours', label: 'Your sites', help: 'Your own sites (marked as yours on the site’s page)' },
     { key: 'demo', label: 'Demos', help: 'The demo sites on slatecms.co.uk’s front page' },
-    { key: 'slate', label: 'Slate’s own', help: 'Slate’s guides site and test sites' }
+    { key: 'slate', label: 'Slate’s own', help: 'Slate’s guides site' }
 ] as const
 type FilterKey = typeof FILTERS[number]['key']
 const filter = ref<FilterKey>('all')
@@ -225,7 +226,7 @@ async function saveDefaults() {
                                         <a class="muted small" :href="linkFor(r.address)" target="_blank" rel="noopener">{{ r.address }}</a>
                                     </span>
                                 </td>
-                                <td class="c-client"><span v-if="r.client" class="stack"><span>{{ r.client.name }}</span><span class="muted small">{{ r.client.email }}</span></span><span v-else class="muted">Slate</span></td>
+                                <td class="c-client"><span v-if="r.client" class="stack"><span>{{ r.client.name }}</span><span class="muted small">{{ r.client.email }}</span></span><span v-else class="muted">{{ whoOf(r) === 'yours' ? 'You' : whoOf(r) === 'client' ? 'Not handed over yet' : 'Slate' }}</span></td>
                                 <td class="c-price"><span class="stack" :title="r.status === 'slate' || r.status === 'deleted' ? undefined : `Included: ${short(r.included)}${r.ownIncluded ? '' : ' (the defaults)'}`"><b>{{ price(r) || '—' }}</b><span class="muted small">{{ [r.status === 'deleted' ? '' : statusName[r.status], how(r)].filter(Boolean).join(' · ') }}</span></span></td>
                                 <td class="c-status"><span class="flag" :class="SITE_STAGE_LABELS[r.stage].tone" :title="SITE_STAGE_LABELS[r.stage].help">{{ SITE_STAGE_LABELS[r.stage].label }}<template v-if="r.site?.deletedAt">&nbsp;{{ formatWhen(r.site.deletedAt) }}</template></span></td>
                                 <td class="c-pages">
@@ -315,6 +316,8 @@ h2 { font-size: 18px; margin: 0; }
 .pill.deleted { background: #fbeceb; color: var(--danger); }
 tr.deleted td { opacity: .75; }
 .actions { width: 1%; }
+/* Long addresses and emails wrap, so the table fits without scrolling sideways */
+.c-site a.small, .c-client .small { overflow-wrap: anywhere; }
 .row-actions { align-items: center; display: flex; gap: 8px; justify-content: flex-end; }
 .row-actions .btn { gap: 6px; white-space: nowrap; }
 .icon-btn { justify-content: center; min-width: 34px; padding-left: 0; padding-right: 0; }
