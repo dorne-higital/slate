@@ -20,7 +20,7 @@ describe('handing a site Slate built over to its business', () => {
         const admin = await newAccount('ho-admin')
         await makeAdmin(admin.userId)
         const site = admin.siteId
-        await sql`update sites set theme = coalesce(theme, '{}'::jsonb) || ${JSON.stringify({ headerStrip: true, headerStripLeft: 'A website preview for Jo, made with Slate', headerStripDot: true })}::jsonb where id = ${site}`
+        await sql`update sites set theme = json_patch(coalesce(theme, '{}'), ${JSON.stringify({ headerStrip: true, headerStripLeft: 'A website preview for Jo, made with Slate', headerStripDot: true })}) where id = ${site}`
         await sql`update pages set no_index = true where site_id = ${site}`
 
         const nosy = await newAccount('ho-nosy')

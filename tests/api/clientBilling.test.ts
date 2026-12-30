@@ -100,7 +100,7 @@ describe('cancelling', () => {
 
         // Cancel again and let the date pass: the site is paused
         await cancel(c, { reason: 'usage' })
-        await sql`update billing_accounts set current_period_end = now() - interval '1 minute' where user_id = ${c.userId}`
+        await sql`update billing_accounts set current_period_end = ${Date.now() - 60_000} where user_id = ${c.userId}`
         expect((await billingOf(c)).status).toBe('expired')
     })
 

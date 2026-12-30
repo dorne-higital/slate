@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, newAccount, sql } from './helpers'
+import { Client, cleanUp, newAccount, sql, newId } from './helpers'
 
 const host = new URL(process.env.TEST_BASE_URL ?? 'http://localhost:3001').host
 const d = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
@@ -10,8 +10,8 @@ const INCLUDED = { sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 
 /** A site with an event and customer accounts turned on (Slate's switch and the site's own) */
 async function siteWithAccounts(label: string) {
     const owner = await newAccount(label)
-    await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: true })}::jsonb where user_id = ${owner.userId}`
-    await sql`update sites set customers = '{"on":true}'::jsonb where id = ${owner.siteId}`
+    await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: true })} where user_id = ${owner.userId}`
+    await sql`update sites set customers = '{"on":true}' where id = ${owner.siteId}`
     const [{ slug }] = await sql`select slug from sites where id = ${owner.siteId}` as { slug: string }[]
     const siteHost = `${slug}.${host}`
     const made = await owner.client.post(`/api/sites/${owner.siteId}/events`, { title: 'Wheel class', schedule: 'once' })
@@ -32,7 +32,7 @@ async function siteWithAccounts(label: string) {
     const signIn = async (email: string) => {
         const c = visitor()
         const token = `test-${Math.random().toString(36).slice(2)}-${Date.now()}`
-        await sql`insert into customer_sign_ins (site_id, email, token_hash, expires_at) values (${owner.siteId}, ${email}, ${hash(token)}, now() + interval '30 minutes')`
+        await sql`insert into customer_sign_ins (id, site_id, email, token_hash, expires_at) values (${newId()}, ${owner.siteId}, ${email}, ${hash(token)}, ${Date.now() + 1_800_000})`
         const r = await c.req('POST', '/api/public/account/sign-in', { token }, origin)
         return { c, r, token }
     }
@@ -49,12 +49,12 @@ describe('customer accounts on a client site', () => {
         const ask = () => v.req('POST', '/api/public/account/sign-in-link', { email: 'sam@example.com' }, { origin: `http://${slug}.${host}` })
         expect((await ask()).status).toBe(404)
         // The site's own switch alone isn't enough
-        await sql`update sites set customers = '{"on":true}'::jsonb where id = ${owner.siteId}`
+        await sql`update sites set customers = '{"on":true}' where id = ${owner.siteId}`
         expect((await ask()).status).toBe(404)
         // Nor can the site save it on
         const saved = await owner.client.put(`/api/sites/${owner.siteId}/customers-settings`, { on: true })
         expect(saved.status).toBe(402)
-        await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: true })}::jsonb where user_id = ${owner.userId}`
+        await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: true })} where user_id = ${owner.userId}`
         expect((await ask()).status).toBe(200)
     })
 
@@ -64,13 +64,13 @@ describe('customer accounts on a client site', () => {
         const r = await v.req('POST', '/api/public/account/sign-in-link', { email: ' Sam@Example.com ' }, s.origin)
         expect(r.status).toBe(200)
         expect(r.json.email).toBe('sam@example.com')
-        const [{ n }] = await sql`select count(*)::int n from customer_sign_ins where site_id = ${s.owner.siteId} and email = 'sam@example.com'` as { n: number }[]
+        const [{ n }] = await sql`select count(*) n from customer_sign_ins where site_id = ${s.owner.siteId} and email = 'sam@example.com'` as { n: number }[]
         expect(n).toBe(1)
         expect((await v.req('POST', '/api/public/account/sign-in-link', { email: 'nope' }, s.origin)).status).toBe(400)
         expect((await v.req('POST', '/api/public/account/sign-in-link', { email: 'sam@example.com' }, { origin: 'https://evil.example' })).status).toBe(403)
         // A few at most in half an hour: past that it still says it sent one, but doesn't
         for (let i = 0; i < 4; i++) expect((await v.req('POST', '/api/public/account/sign-in-link', { email: 'sam@example.com' }, s.origin)).status).toBe(200)
-        const [{ m }] = await sql`select count(*)::int m from customer_sign_ins where site_id = ${s.owner.siteId} and email = 'sam@example.com'` as { m: number }[]
+        const [{ m }] = await sql`select count(*) m from customer_sign_ins where site_id = ${s.owner.siteId} and email = 'sam@example.com'` as { m: number }[]
         expect(m).toBe(3)
     })
 
@@ -89,7 +89,7 @@ describe('customer accounts on a client site', () => {
 
         // The link works again while it's fresh (email apps open links to check them first), but not once it's expired
         expect((await s.visitor().req('POST', '/api/public/account/sign-in', { token }, s.origin)).status).toBe(200)
-        await sql`insert into customer_sign_ins (site_id, email, token_hash, expires_at) values (${s.owner.siteId}, 'sam.taylor@example.com', ${hash('old-one')}, now() - interval '1 minute')`
+        await sql`insert into customer_sign_ins (id, site_id, email, token_hash, expires_at) values (${newId()}, ${s.owner.siteId}, 'sam.taylor@example.com', ${hash('old-one')}, ${Date.now() - 60_000})`
         expect((await s.visitor().req('POST', '/api/public/account/sign-in', { token: 'old-one' }, s.origin)).status).toBe(400)
 
         // Their cookie means nothing on another site
@@ -118,7 +118,7 @@ describe('customer accounts on a client site', () => {
         expect((await c.get('/api/public/account/me')).json.bookings.find((b: { id: string }) => b.id === later!.id)).toMatchObject({ state: 'cancelled', canCancel: false })
 
         // Inside the cut-off it's up to the site
-        await sql`update sites set customers = '{"on":true,"cancelHours":720}'::jsonb where id = ${s.owner.siteId}`
+        await sql`update sites set customers = '{"on":true,"cancelHours":720}' where id = ${s.owner.siteId}`
         expect((await c.get('/api/public/account/me')).json.bookings.find((b: { id: string }) => b.id === soon!.id).canCancel).toBe(false)
         expect((await c.req('POST', `/api/public/account/bookings/${soon!.id}/cancel`, {}, s.origin)).status).toBe(409)
     })
@@ -142,7 +142,7 @@ describe('customer accounts on a client site', () => {
 
         // Slate turning it off closes the pages but keeps everything
         const fresh = await s.signIn('jo@example.com')
-        await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: false })}::jsonb where user_id = ${s.owner.userId}`
+        await sql`update billing_accounts set included = ${JSON.stringify({ ...INCLUDED, customerAccounts: false })} where user_id = ${s.owner.userId}`
         expect((await fresh.c.get('/api/public/account/me')).status).toBe(404)
         expect((await sql`select 1 from customers where site_id = ${s.owner.siteId}`).length).toBe(1)
     })
@@ -202,7 +202,7 @@ describe('customer accounts on a client site', () => {
     it('sign in straight from the emailed link, with no page to press a button on', async () => {
         const s = await siteWithAccounts('cust-direct')
         const token = `test-${Math.random().toString(36).slice(2)}`
-        await sql`insert into customer_sign_ins (site_id, email, token_hash, expires_at) values (${s.owner.siteId}, 'sam@example.com', ${hash(token)}, now() + interval '30 minutes')`
+        await sql`insert into customer_sign_ins (id, site_id, email, token_hash, expires_at) values (${newId()}, ${s.owner.siteId}, 'sam@example.com', ${hash(token)}, ${Date.now() + 1_800_000})`
         // The link in the email (the same address as before, so links already sent keep working)
         const c = s.visitor()
         const open = await c.get(`/account/sign-in?t=${token}`)
@@ -219,7 +219,7 @@ describe('customer accounts on a client site', () => {
         expect((await again.get('/api/public/account/me')).status).toBe(200)
         // Expired or made up: back to the account page, which says so, and no sign-in
         const late = s.visitor()
-        await sql`update customer_sign_ins set expires_at = now() - interval '1 minute' where token_hash = ${hash(token)}`
+        await sql`update customer_sign_ins set expires_at = ${Date.now() - 60_000} where token_hash = ${hash(token)}`
         const gone = await late.get(`/api/public/account/link?t=${token}`)
         expect(gone.location).toBe('/account?link=expired')
         expect(late.cookies.get('slate_customer')).toBeFalsy()

@@ -10,7 +10,8 @@ export async function savePageVersion(page: typeof schema.pages.$inferSelect, us
         .where(eq(schema.pageVersions.pageId, page.id)).orderBy(desc(schema.pageVersions.createdAt)).limit(1)
     if (last && JSON.stringify(last.blocks) === JSON.stringify(blocks)) return
     await db.insert(schema.pageVersions).values({ pageId: page.id, siteId: page.siteId, title: page.title, blocks, publishedBy: userId })
-    const old = await db.select({ id: schema.pageVersions.id }).from(schema.pageVersions)
-        .where(eq(schema.pageVersions.pageId, page.id)).orderBy(desc(schema.pageVersions.createdAt)).offset(KEEP_VERSIONS)
+    // Everything after the newest few (SQLite has no offset without a limit, so the rest are picked out here)
+    const old = (await db.select({ id: schema.pageVersions.id }).from(schema.pageVersions)
+        .where(eq(schema.pageVersions.pageId, page.id)).orderBy(desc(schema.pageVersions.createdAt))).slice(KEEP_VERSIONS)
     if (old.length) await db.delete(schema.pageVersions).where(and(eq(schema.pageVersions.pageId, page.id), inArray(schema.pageVersions.id, old.map(o => o.id))))
 }

@@ -12,7 +12,7 @@ beforeAll(async () => {
     someone = await newAccount('db-someone')
 })
 afterAll(async () => {
-    if (before[0]) await sql`update platform_settings set value = ${JSON.stringify(before[0].value)}::jsonb where key = 'db_budget'`
+    if (before[0]) await sql`update platform_settings set value = ${JSON.stringify(before[0].value)} where key = 'db_budget'`
     else await sql`delete from platform_settings where key = 'db_budget'`
     await cleanUp()
 })

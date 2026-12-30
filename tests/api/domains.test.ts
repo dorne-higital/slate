@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { cleanUp, makeAdmin, newAccount, sql } from './helpers'
+import { cleanUp, makeAdmin, newAccount, sql, newId } from './helpers'
 
 // Test-mode (simulated) orders only: nothing here talks to name.com or Stripe
 let ana: Awaited<ReturnType<typeof newAccount>>
 let admin: Awaited<ReturnType<typeof newAccount>>
 const ids: string[] = []
 async function order(status: string, domain: string) {
-    const [row] = await sql`insert into domain_orders (site_id, user_id, domain_name, price, status, simulated, error)
-        values (${ana.siteId}, ${ana.userId}, ${domain}, 1500, ${status}, true, ${status === 'failed' ? 'Registration: test failure' : null}) returning id` as { id: string }[]
+    const [row] = await sql`insert into domain_orders (id, site_id, user_id, domain_name, price, status, simulated, error)
+        values (${newId()}, ${ana.siteId}, ${ana.userId}, ${domain}, 1500, ${status}, true, ${status === 'failed' ? 'Registration: test failure' : null}) returning id` as { id: string }[]
     ids.push(row!.id)
     return row!.id
 }
@@ -17,7 +17,7 @@ beforeAll(async () => {
     await makeAdmin(admin.userId)
 })
 afterAll(async () => {
-    if (ids.length) await sql`delete from domain_orders where id = any(${ids})`
+    if (ids.length) await sql`delete from domain_orders where id in (select value from json_each(${ids}))`
     await cleanUp()
 })
 

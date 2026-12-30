@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { cleanUp, Client, makeAdmin, newAccount, sql, testEmail, TURNSTILE_TEST_TOKEN } from './helpers'
+import { cleanUp, Client, makeAdmin, newAccount, sql, testEmail, TURNSTILE_TEST_TOKEN, newId } from './helpers'
 
 // The showcase list is one platform setting; keep whatever the dev database had and put it back afterwards
 let before: unknown[] | undefined
@@ -38,7 +38,7 @@ describe('showcase demos', () => {
         const cafe = await newAccount('show-cafe')
         const gone = await newAccount('show-gone')
         const off = await newAccount('show-off')
-        await sql`update sites set deleted_at = now() where id = ${gone.siteId}`
+        await sql`update sites set deleted_at = ${Date.now()} where id = ${gone.siteId}`
         await sql`update sites set offline = true where id = ${off.siteId}`
         const r = await admin.client.put('/api/admin/showcase', { list: [entry(cafe.siteId, 'Café'), entry(gone.siteId, 'Gone'), entry(off.siteId, 'Off')] })
         expect(r.status, r.text).toBe(200)
@@ -67,11 +67,11 @@ describe('showcase demos', () => {
         const demo = await newAccount('show-design')
         const demoTheme = { primary: '#aa0000', headingFont: 'Fraunces', headerStyle: 'centred', footerStyle: 'columns', headerMode: 'overlay', logo: '/media/demo/logo.png', favicon: '/media/demo/icon.png' }
         const hero = { id: 'demo-hero', type: 'hero', props: { layout: 'photo', height: 'tall', heading: 'Demo words', imageUrl: 'https://images.example.com/demo-hero.jpg', imageAlt: 'A demo counter', sectionBg: 'dark' } }
-        await sql`update sites set theme = ${JSON.stringify(demoTheme)}::jsonb where id = ${demo.siteId}`
-        await sql`update pages set blocks = ${JSON.stringify([hero])}::jsonb, published_blocks = ${JSON.stringify([hero])}::jsonb where site_id = ${demo.siteId} and path = '/'`
+        await sql`update sites set theme = ${JSON.stringify(demoTheme)} where id = ${demo.siteId}`
+        await sql`update pages set blocks = ${JSON.stringify([hero])}, published_blocks = ${JSON.stringify([hero])} where site_id = ${demo.siteId} and path = '/'`
         // Its inner pages open with a plain page header, which is what their inner pages should take
         const header = { id: 'demo-header', type: 'hero', props: { layout: 'left', height: 'normal', heading: 'About the demo', imageUrl: '', sectionBg: 'soft' } }
-        await sql`insert into pages (site_id, title, path, position, status, blocks, published_blocks) values (${demo.siteId}, 'About', '/about', 5, 'published', ${JSON.stringify([header])}::jsonb, ${JSON.stringify([header])}::jsonb)`
+        await sql`insert into pages (id, site_id, title, path, position, status, blocks, published_blocks) values (${newId()}, ${demo.siteId}, 'About', '/about', 5, 'published', ${JSON.stringify([header])}, ${JSON.stringify([header])})`
         const [{ slug }] = await sql`select slug from sites where id = ${demo.siteId}` as { slug: string }[]
         await admin.client.put('/api/admin/showcase', { list: [entry(demo.siteId, 'Café')] })
 
@@ -84,7 +84,7 @@ describe('showcase demos', () => {
         })
         expect(r.status, r.text).toBe(200)
         const [app] = await sql`select id, business from applications where email = ${email}` as { id: string, business: string }[]
-        await sql`update applications set answers = answers || ${JSON.stringify({ demo: slug })}::jsonb where id = ${app!.id}`
+        await sql`update applications set answers = json_patch(answers, ${JSON.stringify({ demo: slug })}) where id = ${app!.id}`
 
         const made = await admin.client.post(`/api/admin/applications/${app!.id}/create`, {})
         expect(made.status, made.text).toBe(200)

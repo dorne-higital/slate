@@ -150,7 +150,7 @@ describe('Admin → Billing: a client’s plan', () => {
 
     it('a card plan for someone whose trial has run out keeps their site up while they add a card', async () => {
         const c = await newAccount('bill-expired-trial')
-        await sql`update billing_accounts set trial_ends_at = now() - interval '3 days' where user_id = ${c.userId}`
+        await sql`update billing_accounts set trial_ends_at = ${Date.now() - 259_200_000} where user_id = ${c.userId}`
         expect((await billingOf(c)).status).toBe('expired')
         await setPlan(c.siteId, { interval: 'month', amount: 1000 })
         expect((await billingOf(c)).status).toBe('trial')
@@ -160,7 +160,7 @@ describe('Admin → Billing: a client’s plan', () => {
         const c = await newAccount('bill-unpaid')
         await setPlan(c.siteId, { interval: 'month', amount: 1000, collection: 'invoice', firstPaymentAt: dayAhead(5) })
         const old = (await account(c.userId)).stripe_subscription_id
-        await sql`update billing_accounts set status = 'unpaid', trial_ends_at = now() - interval '1 day' where user_id = ${c.userId}`
+        await sql`update billing_accounts set status = 'unpaid', trial_ends_at = ${Date.now() - 86_400_000} where user_id = ${c.userId}`
         const r = await setPlan(c.siteId, { interval: 'month', amount: 800, collection: 'invoice', firstPaymentAt: dayAhead(5) })
         expect(r.status, r.text).toBe(200)
         expect((await stripeGet(`subscriptions/${old}`)).status).toBe('canceled')

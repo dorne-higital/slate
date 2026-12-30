@@ -10,7 +10,7 @@ describe('automatic privacy policy', () => {
     it('serves one written from the site, links it in the footer, and can be made their own or switched off', async () => {
         const owner = await newAccount('privacy')
         const [{ slug }] = await sql`select slug from sites where id = ${owner.siteId}` as { slug: string }[]
-        await sql`update sites set business = ${JSON.stringify({ email: 'hello@privacy.test', address: '1 High Street', phone: '', hours: {}, hoursNote: '' })}::jsonb, integrations = '{"timely":"privacytest"}'::jsonb where id = ${owner.siteId}`
+        await sql`update sites set business = ${JSON.stringify({ email: 'hello@privacy.test', address: '1 High Street', phone: '', hours: {}, hoursNote: '' })}, integrations = '{"timely":"privacytest"}' where id = ${owner.siteId}`
         const visitor = new Client(`${slug}.${host}`)
 
         const p = await visitor.get('/api/public/page?path=/privacy')

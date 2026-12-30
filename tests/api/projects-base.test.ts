@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, newAccount, sql } from './helpers'
+import { Client, cleanUp, newAccount, sql, newId } from './helpers'
 
 afterAll(cleanUp)
 const host = new URL(process.env.TEST_BASE_URL ?? 'http://localhost:3001').host
@@ -49,7 +49,7 @@ describe('changing where projects live', () => {
     it('refuses the blog’s address, and one a normal page already uses', async () => {
         const bob = await newAccount('projects-base-clash')
         expect((await bob.client.post(`/api/sites/${bob.siteId}/projects/base`, { base: 'blog' })).status).toBe(400)
-        await sql`insert into pages (site_id, title, path, position, status, blocks) values (${bob.siteId}, 'Team', '/about/team', 9, 'draft', '[]'::jsonb)`
+        await sql`insert into pages (id, site_id, title, path, position, status, blocks) values (${newId()}, ${bob.siteId}, 'Team', '/about/team', 9, 'draft', '[]')`
         const r = await bob.client.post(`/api/sites/${bob.siteId}/projects/base`, { base: 'about' })
         expect(r.status).toBe(409)
         expect(r.json.statusMessage).toMatch(/\/about\/team/)
