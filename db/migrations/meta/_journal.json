@@ -330,6 +330,13 @@
       "when": 1798560124812,
       "tag": "0046_special_tempest",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798619508037,
+      "tag": "0047_chunky_psynapse",
+      "breakpoints": true
     }
   ]
 }

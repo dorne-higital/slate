@@ -8,7 +8,7 @@ const fetcher = useRequestFetch()
 const siteRole = useSiteRole(siteId)
 const canEdit = computed(() => ROLE_RANK[siteRole.value] >= ROLE_RANK.editor)
 
-interface Booking { id: string, event: string, path: string, key: string, date: string, places: number, state: 'held' | 'confirmed' | 'cancelled' | 'released', upcoming: boolean }
+interface Booking { id: string, event: string, path: string, key: string, date: string, places: number, state: 'held' | 'confirmed' | 'cancelled' | 'released', upcoming: boolean, eventCancelled: boolean, hidden: boolean }
 interface Customer { id: string, name: string, email: string, phone: string, notes: string, joined: string, lastSeen: string | null, signedIn: boolean, bookings: Booking[], formReplies: { count: number, formId: string | null } }
 const { data, error, refresh } = await useAsyncData(`customer-${customerId}`, () => fetcher<Customer>(`/api/sites/${siteId}/customers/${customerId}`))
 useHead(() => ({ title: `${data.value?.name || data.value?.email || 'Customer'} · Slate` }))
@@ -29,6 +29,7 @@ function short(key: string) {
     return `${DAYS[new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay()]} ${d} ${MONTHS[m! - 1]}`
 }
 function status(b: Booking) {
+    if (b.eventCancelled) return { text: 'Event or date taken away', tone: 'off' }
     if (b.state === 'cancelled') return { text: `Cancelled by ${first.value === 'them' ? 'them' : first.value}`, tone: 'off' }
     if (b.state === 'released') return { text: 'Given back', tone: 'off' }
     if (!b.upcoming) return { text: 'Went', tone: 'off' }
@@ -116,7 +117,7 @@ async function remove() {
                                     <td>{{ b.places }}</td>
                                     <td><span class="pill" :class="status(b).tone">{{ status(b).text }}</span></td>
                                     <td class="acts">
-                                        <template v-if="canEdit && b.upcoming && (b.state === 'held' || b.state === 'confirmed')">
+                                        <template v-if="canEdit && b.upcoming && !b.eventCancelled && (b.state === 'held' || b.state === 'confirmed')">
                                             <button v-if="b.state === 'held'" class="link" type="button" :disabled="busy === b.id" @click="act(b, { confirmed: true })">Confirm</button>
                                             <button class="link" type="button" :disabled="busy === b.id" @click="act(b, { released: true })">Give back</button>
                                         </template>

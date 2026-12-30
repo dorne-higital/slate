@@ -1,6 +1,6 @@
 // Customer accounts on client sites (shared/utils/customers.ts): sign-in links, sessions and their bookings.
 // Customers are nothing to do with Slate's own users. A session only ever counts on the site it was made on.
-import { and, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 
 type Site = typeof schema.sites.$inferSelect
@@ -70,8 +70,10 @@ export async function sendSignInLink(event: H3Event, site: Site, email: string) 
 export async function useSignInToken(site: Site, token: string): Promise<Customer | null> {
     if (!token || token.length > 100) return null
     const db = useDb()
-    const [link] = await db.update(schema.customerSignIns).set({ usedAt: new Date() })
-        .where(and(eq(schema.customerSignIns.siteId, site.id), eq(schema.customerSignIns.tokenHash, await hashToken(token)), isNull(schema.customerSignIns.usedAt), gt(schema.customerSignIns.expiresAt, new Date())))
+    // Works as often as it's opened until it expires: email apps open links to check them before the customer does,
+    // so a link that only worked once would often be used up before they clicked it. used_at keeps the first time
+    const [link] = await db.update(schema.customerSignIns).set({ usedAt: sql`coalesce(${schema.customerSignIns.usedAt}, now())` })
+        .where(and(eq(schema.customerSignIns.siteId, site.id), eq(schema.customerSignIns.tokenHash, await hashToken(token)), gt(schema.customerSignIns.expiresAt, new Date())))
         .returning({ email: schema.customerSignIns.email })
     if (!link) return null
     await db.insert(schema.customers).values({ siteId: site.id, email: link.email, name: await nameFromBookings(site.id, link.email) }).onConflictDoNothing()
@@ -158,29 +160,47 @@ export interface CustomerBooking {
     upcoming: boolean
     cancelledAt: string | null
     createdAt: string
+    /** The site took the event or this date away (deleted, unpublished or the date removed) while the place was still on */
+    eventCancelled: boolean
+    /** The customer cleared it from their account */
+    hidden: boolean
 }
 
 /** Every event booking on the site made with this email, soonest first */
 export async function customerBookings(siteId: string, email: string): Promise<CustomerBooking[]> {
-    const rows = await useDb().select({ reply: schema.formReplies, title: schema.pages.title, path: schema.pages.path, meta: schema.pages.event })
+    const rows = await useDb().select({ reply: schema.formReplies, title: schema.pages.title, path: schema.pages.path, meta: schema.pages.event, status: schema.pages.status, kind: schema.pages.kind })
         .from(schema.formReplies)
         .leftJoin(schema.pages, and(eq(schema.pages.id, schema.formReplies.eventPageId), eq(schema.pages.siteId, siteId)))
         .where(and(eq(schema.formReplies.siteId, siteId), eq(schema.formReplies.email, email), isNotNull(schema.formReplies.eventPageId), isNotNull(schema.formReplies.eventKey)))
     const now = ukNow()
-    return rows.map(({ reply: r, title, path, meta }) => ({
+    // The dates each event still has from now on, to spot a booked date the site has taken away
+    const dates = new Map<string, Set<string>>()
+    const stillOn = (pageId: string, meta: unknown, key: string) => {
+        if (!dates.has(pageId)) dates.set(pageId, new Set(eventOccurrences(cleanEventMeta(meta), now).map(o => o.key)))
+        return dates.get(pageId)!.has(key)
+    }
+    return rows.map(({ reply: r, title, path, meta, status, kind }) => {
+        const state = bookingState(r)
+        const upcoming = r.eventKey! > now
+        const live = (state === 'held' || state === 'confirmed') && upcoming
+        const eventCancelled = live && (!title || kind !== 'event' || status !== 'published' || !stillOn(r.eventPageId!, meta, r.eventKey!))
+        return {
         id: r.id,
         eventPageId: r.eventPageId!,
         event: title ?? String(r.data.Event ?? 'Event'),
-        path: path ?? EVENTS_PATH,
+        path: title && status === 'published' ? path! : EVENTS_PATH,
         summary: (meta as { summary?: string } | null)?.summary ?? '',
         key: r.eventKey!,
         date: String(r.data.Date ?? ''),
         places: r.eventPlaces ?? 1,
-        state: bookingState(r),
-        upcoming: r.eventKey! > now,
+        state,
+        upcoming,
         cancelledAt: r.eventCancelledAt?.toISOString() ?? null,
-        createdAt: r.createdAt.toISOString()
-    })).sort((a, b) => a.key.localeCompare(b.key))
+        createdAt: r.createdAt.toISOString(),
+        eventCancelled,
+        hidden: !!r.customerHiddenAt
+        }
+    }).sort((a, b) => a.key.localeCompare(b.key))
 }
 
 /** Tells the site a customer cancelled (fixed words, to the address new form replies go to) */
@@ -214,4 +234,9 @@ export async function requireSiteCustomer(siteId: string, customerId: string) {
     const customer = ok ? await useDb().query.customers.findFirst({ where: and(eq(schema.customers.id, customerId), eq(schema.customers.siteId, siteId)) }) : undefined
     if (!customer) throw createError({ statusCode: 404, statusMessage: 'That customer isn’t here. They may have deleted their account.' })
     return customer
+}
+
+/** A customer can clear a booking from their account once it's no longer on: cancelled, given back, gone or past */
+export function customerCanRemove(b: Pick<CustomerBooking, 'state' | 'upcoming' | 'eventCancelled'>) {
+    return b.eventCancelled || !b.upcoming || b.state === 'cancelled' || b.state === 'released'
 }

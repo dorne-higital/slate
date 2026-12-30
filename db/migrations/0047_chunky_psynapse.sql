@@ -1,0 +1,1 @@
+ALTER TABLE "form_replies" ADD COLUMN "customer_hidden_at" timestamp with time zone;

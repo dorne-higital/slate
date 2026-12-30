@@ -4,9 +4,10 @@ export default defineEventHandler(async (event) => {
     const customer = await requireCustomer(event, site)
     const settings = cleanCustomerSettings(site.customers)
     const now = ukNow()
-    const bookings = (await customerBookings(site.id, customer.email)).map(b => ({
+    const bookings = (await customerBookings(site.id, customer.email)).filter(b => !b.hidden).map(({ hidden, ...b }) => ({
         ...b,
-        canCancel: b.upcoming && (b.state === 'held' || b.state === 'confirmed') && cancelAllowed(b.key, settings, now)
+        canCancel: b.upcoming && (b.state === 'held' || b.state === 'confirmed') && !b.eventCancelled && cancelAllowed(b.key, settings, now),
+        canRemove: customerCanRemove(b)
     }))
     const business = cleanBusinessDetails(site.business ?? {})
     return {

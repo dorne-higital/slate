@@ -4,6 +4,7 @@
 // with someone's details in. Sites without customer accounts get their normal "Page not found" here.
 definePageMeta({ layout: false })
 const fetcher = useRequestFetch()
+const route = useRoute()
 if (import.meta.server) useRequestEvent()!.node.res.setHeader('cache-control', 'private, no-store')
 
 const { data } = await useAsyncData('account-shell', () => fetcher('/api/public/page', { query: { path: '/account' } }))
@@ -15,7 +16,7 @@ useSiteSeo(() => data.value
     : null)
 provide('siteForms', computed(() => data.value?.forms ?? {}))
 
-interface Booking { id: string, event: string, path: string, summary: string, key: string, date: string, places: number, state: 'held' | 'confirmed' | 'cancelled' | 'released', upcoming: boolean, canCancel: boolean }
+interface Booking { id: string, event: string, path: string, summary: string, key: string, date: string, places: number, state: 'held' | 'confirmed' | 'cancelled' | 'released', upcoming: boolean, canCancel: boolean, canRemove: boolean, eventCancelled: boolean }
 interface Me { customer: { name: string, email: string, phone: string, initials: string }, bookings: Booking[], cancel: { allowed: boolean, hours: number }, contact: { phone: string, email: string } }
 
 const me = ref<Me | null>(null)
@@ -34,7 +35,8 @@ onMounted(async () => {
 const email = ref('')
 const sentTo = ref('')
 const busy = ref(false)
-const problem = ref('')
+// Back from a sign-in link that had run out
+const problem = ref(route.query.link === 'expired' ? 'That link has expired. Enter your email and we’ll send a new one.' : '')
 async function askForLink() {
     busy.value = true
     problem.value = ''
@@ -59,12 +61,14 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const tile = (key: string) => ({ mon: MONTHS[Number(key.slice(5, 7)) - 1] ?? '', day: String(Number(key.slice(8, 10))) })
 const placesText = (n: number) => (n === 1 ? '1 place' : `${n} places`)
 function status(b: Booking) {
+    if (b.eventCancelled) return { text: `Cancelled by ${siteName.value}`, tone: 'off' }
     if (b.state === 'cancelled') return { text: 'Cancelled', tone: 'off' }
     if (b.state === 'released') return { text: 'Place given back', tone: 'off' }
     if (!b.upcoming) return { text: 'Went', tone: 'off' }
     return b.state === 'confirmed' ? { text: 'Confirmed', tone: 'ok' } : { text: 'Waiting to be confirmed', tone: 'held' }
 }
 function note(b: Booking) {
+    if (b.eventCancelled) return `${siteName.value} has cancelled this${b.date ? ' date' : ''}. Get in touch with them if you have any questions.`
     if (b.upcoming && b.state === 'held') return `${siteName.value} is holding your place and will confirm it soon.`
     return b.state === 'confirmed' || b.state === 'held' ? b.summary : ''
 }
@@ -72,12 +76,24 @@ const active = (b: Booking) => b.upcoming && (b.state === 'held' || b.state === 
 
 const asking = ref<string | null>(null)
 const cancelProblem = ref('')
+// Clearing a cancelled or finished booking away (the site still has it)
+const removeProblem = ref('')
+async function removeBooking(b: Booking) {
+    removeProblem.value = ''
+    try {
+        await $fetch(`/api/public/account/bookings/${b.id}/remove`, { method: 'POST' })
+        if (me.value) me.value.bookings = me.value.bookings.filter(x => x.id !== b.id)
+    } catch (e) {
+        removeProblem.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t go through. Try again in a moment.'
+    }
+}
 async function cancel(b: Booking) {
     cancelProblem.value = ''
     try {
         await $fetch(`/api/public/account/bookings/${b.id}/cancel`, { method: 'POST' })
         b.state = 'cancelled'
         b.canCancel = false
+        b.canRemove = true
         asking.value = null
     } catch (e) {
         cancelProblem.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t go through. Try again in a moment.'
@@ -174,13 +190,16 @@ async function deleteAccount() {
                                     </div>
                                 </div>
                                 <div v-else class="acct-actions">
-                                    <NuxtLink :to="b.path" class="acct-link">View the event</NuxtLink>
-                                    <button v-if="b.canCancel" class="acct-link" type="button" @click="asking = b.id; cancelProblem = ''">{{ b.state === 'held' ? 'Cancel request' : 'Cancel' }}</button>
-                                    <span v-else-if="active(b)" class="acct-small">To change this, get in touch<template v-if="me.contact.phone || me.contact.email"> on <a v-if="me.contact.phone" :href="`tel:${me.contact.phone.replace(/\s+/g, '')}`">{{ me.contact.phone }}</a><template v-if="me.contact.phone && me.contact.email"> or </template><a v-if="me.contact.email" :href="`mailto:${me.contact.email}`">{{ me.contact.email }}</a></template>.</span>
+                                    <button v-if="b.canCancel" class="blk-btn outline acct-btn" type="button" @click="asking = b.id; cancelProblem = ''">{{ b.state === 'held' ? 'Cancel my request' : `Cancel my ${b.places === 1 ? 'place' : 'places'}` }}</button>
+                                    <NuxtLink v-if="!b.eventCancelled" :to="b.path" class="acct-link">View the event</NuxtLink>
+                                    <button v-if="b.canRemove" class="acct-link" type="button" @click="removeBooking(b)">Remove from my bookings</button>
+                                    <span v-else-if="active(b) && !b.canCancel" class="acct-small">To change this, get in touch<template v-if="me.contact.phone || me.contact.email"> on <a v-if="me.contact.phone" :href="`tel:${me.contact.phone.replace(/\s+/g, '')}`">{{ me.contact.phone }}</a><template v-if="me.contact.phone && me.contact.email"> or </template><a v-if="me.contact.email" :href="`mailto:${me.contact.email}`">{{ me.contact.email }}</a></template>.</span>
                                 </div>
                             </div>
                         </li>
                     </ul>
+
+                    <p v-if="removeProblem" class="acct-error" role="alert">{{ removeProblem }}</p>
 
                     <div class="acct-card acct-details">
                         <h2>Your details</h2>
@@ -251,6 +270,7 @@ async function deleteAccount() {
 .tone-held { background: #fcebcb; color: #7a4b05; }
 .tone-off { background: #e6e9ee; color: #464d5f; }
 .acct-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 6px; }
+.acct-btn { font-size: 15px; min-height: 0; padding: 9px 16px; }
 .acct-confirm { background: var(--site-bg); border-radius: min(var(--site-radius), 12px); display: grid; gap: 6px; margin-top: 8px; padding: 16px; }
 .acct-confirm p { margin: 0; }
 .acct-details { margin-bottom: 24px; }

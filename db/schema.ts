@@ -233,6 +233,8 @@ export const formReplies = pgTable('form_replies', {
     eventConfirmedAt: timestamp('event_confirmed_at', { withTimezone: true }),
     // When the customer cancelled it from their account (event_released is set too, so the places go back)
     eventCancelledAt: timestamp('event_cancelled_at', { withTimezone: true }),
+    // When the customer cleared this finished or cancelled booking from their account (the site still sees it)
+    customerHiddenAt: timestamp('customer_hidden_at', { withTimezone: true }),
     // The sender's email (the form's first email field), lowercased: how a customer account finds its bookings
     email: text('email'),
     // Salted hash of the sender's IP, only for rate limiting. Never shown.
