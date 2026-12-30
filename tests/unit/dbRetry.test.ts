@@ -41,6 +41,22 @@ describe('database retries', () => {
         expect(res.status).toBe(200)
     })
 
+    it('tries a read again when the database was shutting down or starting up (Neon suspending or restarting)', async () => {
+        const pg = (code: string, message: string, status = 400) => () => new Response(JSON.stringify({ message, code, severity: 'FATAL' }), { status })
+        for (const answer of [pg('57P01', 'server shutting down'), pg('57P03', 'the database system is starting up', 500), pg('', 'terminating connection due to administrator command')]) {
+            const f = fake([answer, ok])
+            const res = await retryingFetch(f.fn, [0, 0])('https://db', { method: 'POST', body: body('select 1') })
+            expect(res.status).toBe(200)
+            expect(f.calls()).toBe(2)
+        }
+        // A mistake in the query itself is answered straight away
+        const f = fake([pg('42P01', 'relation "nope" does not exist'), ok])
+        const res = await retryingFetch(f.fn, [0, 0])('https://db', { method: 'POST', body: body('select * from nope') })
+        expect(res.status).toBe(400)
+        expect(f.calls()).toBe(1)
+        expect((await res.json()).code).toBe('42P01')
+    })
+
     it('gives up after three tries and passes the last answer on', async () => {
         const f = fake([bad])
         const res = await retryingFetch(f.fn, [0, 0])('https://db', { method: 'POST', body: body('select 1') })
