@@ -22,7 +22,7 @@ const [{ data, refresh: refreshClients }, { data: sites, refresh: refreshSites }
     useAsyncData('admin-client-defaults', () => fetcher<{ included: Included }>('/api/admin/clients/defaults'))
 ])
 const date = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
-const statusName: Record<Status | 'deleted', string> = { paying: 'Paying', trial: 'On trial', waiting: 'Waiting for card', cancelling: 'Cancelling', paused: 'Paused', free: 'Free', slate: 'Slate’s own', deleted: 'Deleted' }
+const statusName: Record<Status | 'deleted', string> = { paying: 'Paying', trial: 'On trial', waiting: 'Waiting for card', cancelling: 'Cancelling', paused: 'Paused', free: 'Free', slate: 'No bill', deleted: 'Deleted' }
 // A client row with its site's details, or a deleted site (no agreement, nothing to use)
 type Listed = Omit<Row, 'status'> & { status: Status | 'deleted', site: AdminSite | null, stage: SiteStage, createdAt: string, pageCount: number, billing: AdminSite['billing'] }
 const listed = computed<Listed[]>(() => {
@@ -53,42 +53,66 @@ const full = (r: Pick<Row, 'pages'> & { status: string }) => r.status !== 'slate
 const pagesFull = computed(() => (data.value?.rows ?? []).filter(full))
 
 // ── Filters ──
-// The chips are what the client pays; the dropdowns are the site's status, age and size (shared/utils/siteFilters.ts).
+// The chips are whose site it is; the dropdowns are its status, plan, age and size (shared/utils/siteFilters.ts).
 // Deleted sites (restorable for 30 days) only show under Status: Deleted
+type Who = 'client' | 'yours' | 'demo' | 'slate'
+// Sites you're building for a business count as client sites before they're handed over
+const whoOf = (r: Listed): Who => r.site?.isGuides ? 'slate' : r.stage === 'demo' ? 'demo' : r.site?.personal ? 'yours' : 'client'
 const FILTERS = [
-    { key: 'all', label: 'All', test: () => true },
-    { key: 'paying', label: 'Paying', test: (r: Listed) => r.status === 'paying' || r.status === 'cancelling' },
-    { key: 'trial', label: 'On trial', test: (r: Listed) => r.status === 'trial' || r.status === 'waiting' },
-    { key: 'free', label: 'Free', test: (r: Listed) => r.status === 'free' },
-    { key: 'paused', label: 'Paused', test: (r: Listed) => r.status === 'paused' },
-    { key: 'slate', label: 'Slate’s own', test: (r: Listed) => r.status === 'slate' }
+    { key: 'all', label: 'All', help: '' },
+    { key: 'client', label: 'Client sites', help: 'Sites for businesses, including ones you haven’t handed over yet' },
+    { key: 'yours', label: 'Your sites', help: 'Your own sites (marked as yours on the site’s page)' },
+    { key: 'demo', label: 'Demos', help: 'The demo sites on slatecms.co.uk’s front page' },
+    { key: 'slate', label: 'Slate’s own', help: 'Slate’s guides site' }
 ] as const
-const filter = ref<typeof FILTERS[number]['key']>('all')
+type FilterKey = typeof FILTERS[number]['key']
+const filter = ref<FilterKey>('all')
 const filters = reactive<SiteFilters>({ ...NO_SITE_FILTERS })
-const clearFilters = () => Object.assign(filters, NO_SITE_FILTERS)
-const shown = (r: Listed) => matchesSiteFilters(r, filters)
-const countOf = (key: string) => listed.value.filter(r => shown(r) && FILTERS.find(f => f.key === key)!.test(r)).length
+// Plan is what the client pays, from the agreement: Paying, On trial, Free…
+const plan = ref<'any' | Status>('any')
+const PLAN_ORDER: Status[] = ['paying', 'cancelling', 'trial', 'waiting', 'paused', 'free', 'slate']
+const clearFilters = () => { Object.assign(filters, NO_SITE_FILTERS); plan.value = 'any' }
+const shown = (r: Listed) => matchesSiteFilters(r, filters) && (plan.value === 'any' || r.status === plan.value)
+const inChip = (r: Listed, key: FilterKey) => key === 'all' || whoOf(r) === key
+const countOf = (key: FilterKey) => listed.value.filter(r => shown(r) && inChip(r, key)).length
+const planCount = (st: Status) => listed.value.filter(r => r.status === st && inChip(r, filter.value)).length
+const planOptions = computed(() => [{ value: 'any', label: 'Any plan' }, ...PLAN_ORDER.filter(st => planCount(st) || plan.value === st).map(st => ({ value: st, label: `${statusName[st]} (${planCount(st)})` }))])
+const anyFilter = computed(() => !!activeSiteFilters(filters) || plan.value !== 'any')
 const STAGE_ORDER: SiteStage[] = ['live', 'connecting', 'staging', 'demo', 'paused', 'offline', 'guides', 'deleted']
-const stageCount = (st: SiteStage) => listed.value.filter(r => r.stage === st).length
-const stageOptions = computed(() => [{ value: 'any', label: 'Any status' }, ...STAGE_ORDER.filter(st => stageCount(st)).map(st => ({ value: st, label: `${SITE_STAGE_LABELS[st].label} (${stageCount(st)})` }))])
+const stageCount = (st: SiteStage) => listed.value.filter(r => r.stage === st && inChip(r, filter.value)).length
+const stageOptions = computed(() => [{ value: 'any', label: 'Any status' }, ...STAGE_ORDER.filter(st => stageCount(st) || filters.stage === st).map(st => ({ value: st, label: `${SITE_STAGE_LABELS[st].label} (${stageCount(st)})` }))])
 const table = useDataTable(() => listed.value, {
-    sorters: { site: r => r.name, client: r => r.client?.name ?? '', price: r => r.agreed?.amount ?? -1, status: r => statusName[r.status], pages: r => r.pages.used / Math.max(1, r.pages.limit), created: r => r.createdAt },
+    sorters: { site: r => r.name, client: r => r.client?.name ?? '', price: r => r.agreed?.amount ?? -1, status: r => STAGE_ORDER.indexOf(r.stage), pages: r => r.pages.used / Math.max(1, r.pages.limit), created: r => r.createdAt },
     search: r => `${r.name} ${r.address} ${r.client?.name ?? ''} ${r.client?.email ?? ''}`,
-    filter: () => r => shown(r) && FILTERS.find(f => f.key === filter.value)!.test(r),
+    filter: () => r => shown(r) && inChip(r, filter.value),
     initialSort: { key: 'site', dir: 'asc' },
     pageSize: 25
 })
-// This browser remembers your last view
+// Your last view (who, filters, search, sort, page size) is kept: in this browser straight away, and on your
+// account so it's the same on your phone and computer
 const VIEW_KEY = 'slate-admin-clients-view'
-onMounted(() => {
-    try {
-        const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as { filters?: Partial<SiteFilters>, filter?: string, pageSize?: number } | null
-        if (saved?.filters) Object.assign(filters, { ...NO_SITE_FILTERS, ...saved.filters, plan: 'any' })
-        if (saved?.filter && FILTERS.some(f => f.key === saved.filter)) filter.value = saved.filter as typeof filter.value
-        if (saved?.pageSize && PAGE_SIZES.includes(saved.pageSize)) table.pageSize = saved.pageSize
-    } catch { /* a broken saved view just means the defaults */ }
-    watch([filters, filter, () => table.pageSize], () => {
-        localStorage.setItem(VIEW_KEY, JSON.stringify({ filters: { ...filters }, filter: filter.value, pageSize: table.pageSize }))
+type SavedView = Partial<Record<'who' | 'stage' | 'plan' | 'created' | 'pages' | 'q' | 'sort' | 'dir', string>> & { pageSize?: number }
+const viewNow = (): SavedView => ({ who: filter.value, stage: filters.stage, plan: plan.value, created: filters.created, pages: filters.pages, q: table.q, sort: table.sortKey ?? '', dir: table.sortDir, pageSize: table.pageSize })
+function applyView(v: SavedView | null) {
+    if (!v) return
+    if (FILTERS.some(f => f.key === v.who)) filter.value = v.who as FilterKey
+    if (v.stage && (v.stage === 'any' || STAGE_ORDER.includes(v.stage as SiteStage))) filters.stage = v.stage as SiteFilters['stage']
+    if (v.plan && (v.plan === 'any' || PLAN_ORDER.includes(v.plan as Status))) plan.value = v.plan as typeof plan.value
+    if (SITE_CREATED_OPTIONS.some(o => o.value === v.created)) filters.created = v.created as SiteFilters['created']
+    if (SITE_PAGES_OPTIONS.some(o => o.value === v.pages)) filters.pages = v.pages as SiteFilters['pages']
+    if (typeof v.q === 'string') table.q = v.q
+    if (v.sort && ['site', 'client', 'price', 'status', 'pages', 'created'].includes(v.sort)) { table.sortKey = v.sort; table.sortDir = v.dir === 'desc' ? 'desc' : 'asc' }
+    if (v.pageSize && PAGE_SIZES.includes(v.pageSize)) table.pageSize = v.pageSize
+}
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+onMounted(async () => {
+    try { applyView(JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null')) } catch { /* a broken saved view just means the defaults */ }
+    const fromAccount = await $fetch<SavedView>('/api/admin/views/clients').catch(() => null)
+    if (fromAccount && Object.keys(fromAccount).length) applyView(fromAccount)
+    watch(viewNow, (v) => {
+        localStorage.setItem(VIEW_KEY, JSON.stringify(v))
+        clearTimeout(saveTimer)
+        saveTimer = setTimeout(() => $fetch('/api/admin/views/clients', { method: 'PUT', body: v }).catch(() => {}), 1500)
     }, { deep: true })
 })
 
@@ -173,15 +197,16 @@ async function saveDefaults() {
                 <div class="ph">
                     <h2 id="list-h" class="visually-hidden">All sites</h2>
                     <div class="chips" role="group" aria-label="Show">
-                        <button v-for="f in FILTERS" :key="f.key" type="button" class="chip" :class="{ on: filter === f.key }" :aria-pressed="filter === f.key" @click="filter = f.key">{{ f.label }} <span class="n">{{ countOf(f.key) }}</span></button>
+                        <button v-for="f in FILTERS" :key="f.key" type="button" class="chip" :class="{ on: filter === f.key }" :aria-pressed="filter === f.key" :title="f.help || undefined" @click="filter = f.key">{{ f.label }} <span class="n">{{ countOf(f.key) }}</span></button>
                     </div>
                     <div class="filters">
                         <input v-model="table.q" class="inp t-q" type="search" placeholder="Search sites or clients" aria-label="Search sites or clients">
                         <label class="filter" :class="{ set: filters.stage !== 'any' }"><span class="visually-hidden">Status</span><select v-model="filters.stage" class="inp"><option v-for="o in stageOptions" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
+                        <label class="filter" :class="{ set: plan !== 'any' }"><span class="visually-hidden">Plan</span><select v-model="plan" class="inp"><option v-for="o in planOptions" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
                         <label class="filter" :class="{ set: filters.created !== 'any' }"><span class="visually-hidden">Created</span><select v-model="filters.created" class="inp"><option v-for="o in SITE_CREATED_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
                         <label class="filter" :class="{ set: filters.pages !== 'any' }"><span class="visually-hidden">Pages</span><select v-model="filters.pages" class="inp"><option v-for="o in SITE_PAGES_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
                     </div>
-                    <p v-if="activeSiteFilters(filters) || table.q || filter !== 'all'" class="filter-sum muted" aria-live="polite">
+                    <p v-if="anyFilter || table.q || filter !== 'all'" class="filter-sum muted" aria-live="polite">
                         {{ table.total }} {{ table.total === 1 ? 'site matches' : 'sites match' }}.
                         <button class="linkish" type="button" @click="clearFilters(); filter = 'all'; table.q = ''">Clear filters</button>
                     </p>
@@ -196,14 +221,14 @@ async function saveDefaults() {
                                         <span class="name-row">
                                             <NuxtLink v-if="r.status !== 'deleted'" :to="`/admin/clients/${r.siteId}`" class="name">{{ r.name }}</NuxtLink>
                                             <b v-else>{{ r.name }}</b>
-                                            <span v-if="r.stage !== 'live'" class="flag" :class="SITE_STAGE_LABELS[r.stage].tone" :title="SITE_STAGE_LABELS[r.stage].help">{{ SITE_STAGE_LABELS[r.stage].label }}<template v-if="r.site?.deletedAt">&nbsp;{{ formatWhen(r.site.deletedAt) }}</template></span>
+                                            <span v-if="whoOf(r) === 'yours'" class="flag" title="One of your own sites">Yours</span>
                                         </span>
                                         <a class="muted small" :href="linkFor(r.address)" target="_blank" rel="noopener">{{ r.address }}</a>
                                     </span>
                                 </td>
-                                <td class="c-client"><span v-if="r.client" class="stack"><span>{{ r.client.name }}</span><span class="muted small">{{ r.client.email }}</span></span><span v-else class="muted">Slate</span></td>
-                                <td class="c-price"><span class="stack" :title="r.status === 'slate' || r.status === 'deleted' ? undefined : `Included: ${short(r.included)}${r.ownIncluded ? '' : ' (the defaults)'}`"><b>{{ price(r) || '—' }}</b><span class="muted small">{{ how(r) }}</span></span></td>
-                                <td class="c-status"><span class="pill" :class="r.status">{{ statusName[r.status] }}</span></td>
+                                <td class="c-client"><span v-if="r.client" class="stack"><span>{{ r.client.name }}</span><span class="muted small">{{ r.client.email }}</span></span><span v-else class="muted">{{ whoOf(r) === 'yours' ? 'You' : whoOf(r) === 'client' ? 'Not handed over yet' : 'Slate' }}</span></td>
+                                <td class="c-price"><span class="stack" :title="r.status === 'slate' || r.status === 'deleted' ? undefined : `Included: ${short(r.included)}${r.ownIncluded ? '' : ' (the defaults)'}`"><b>{{ price(r) || '—' }}</b><span class="muted small">{{ [r.status === 'deleted' ? '' : statusName[r.status], how(r)].filter(Boolean).join(' · ') }}</span></span></td>
+                                <td class="c-status"><span class="flag" :class="SITE_STAGE_LABELS[r.stage].tone" :title="SITE_STAGE_LABELS[r.stage].help">{{ SITE_STAGE_LABELS[r.stage].label }}<template v-if="r.site?.deletedAt">&nbsp;{{ formatWhen(r.site.deletedAt) }}</template></span></td>
                                 <td class="c-pages">
                                     <span class="stack">
                                         <span class="small">{{ r.pages.used }}<template v-if="r.status !== 'deleted'"> of {{ r.status === 'slate' ? 'any' : r.pages.limit }}</template><span class="phone-only">&nbsp;pages</span></span>
@@ -291,6 +316,8 @@ h2 { font-size: 18px; margin: 0; }
 .pill.deleted { background: #fbeceb; color: var(--danger); }
 tr.deleted td { opacity: .75; }
 .actions { width: 1%; }
+/* Long addresses and emails wrap, so the table fits without scrolling sideways */
+.c-site a.small, .c-client .small { overflow-wrap: anywhere; }
 .row-actions { align-items: center; display: flex; gap: 8px; justify-content: flex-end; }
 .row-actions .btn { gap: 6px; white-space: nowrap; }
 .icon-btn { justify-content: center; min-width: 34px; padding-left: 0; padding-right: 0; }
