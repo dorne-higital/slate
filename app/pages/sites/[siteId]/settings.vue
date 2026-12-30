@@ -33,7 +33,8 @@ async function saveGeneral() {
 // ── Business details ──
 type DayState = 'open' | 'closed' | 'none'
 const savedBusiness = (site.value?.business as BusinessDetails | undefined) ?? cleanBusinessDetails({})
-const business = reactive({ phone: savedBusiness.phone, email: savedBusiness.email, address: savedBusiness.address, hoursNote: savedBusiness.hoursNote })
+// The address is asked for a part at a time; sites saved before get theirs split up (addressParts)
+const business = reactive({ phone: savedBusiness.phone, email: savedBusiness.email, ...addressParts(savedBusiness), hoursNote: savedBusiness.hoursNote })
 const days = reactive(Object.fromEntries(DAY_KEYS.map((d) => {
     const h = savedBusiness.hours[d]
     return [d, { state: (h ? ('closed' in h ? 'closed' : 'open') : 'none') as DayState, open: h && !('closed' in h) ? h.open : '09:00', close: h && !('closed' in h) ? h.close : '17:00' }]
@@ -50,7 +51,7 @@ async function saveBusiness() {
     try {
         const typedEmail = business.email.trim()
         const res = await $fetch<{ business: BusinessDetails }>(`/api/sites/${siteId}`, { method: 'PATCH', body: { business: { ...business, hours } } })
-        Object.assign(business, { phone: res.business.phone, email: res.business.email || typedEmail, address: res.business.address, hoursNote: res.business.hoursNote })
+        Object.assign(business, { phone: res.business.phone, email: res.business.email || typedEmail, ...addressParts(res.business), hoursNote: res.business.hoursNote })
         if (typedEmail && !res.business.email) businessError.value = 'That email address doesn’t look right, so it wasn’t saved. Check it and save again.'
         await refreshSite()
         businessState.value = businessError.value ? 'error' : 'saved'
@@ -215,11 +216,19 @@ async function deleteSite() {
                     <div class="field"><label for="bp">Phone</label><input id="bp" v-model="business.phone" class="inp" type="tel" maxlength="40" placeholder="01234 567890" :disabled="!isAdmin"></div>
                     <div class="field"><label for="be">Email for customers</label><input id="be" v-model="business.email" class="inp" type="email" maxlength="120" placeholder="hello@yourbusiness.co.uk" :disabled="!isAdmin"></div>
                 </div>
-                <div class="field">
-                    <label for="ba">Address</label>
-                    <textarea id="ba" v-model="business.address" class="inp" rows="4" maxlength="300" placeholder="123 Example Street&#10;Your Town&#10;AB1 2CD" :disabled="!isAdmin" />
-                    <span class="help">One line per row. Leave empty if customers don’t visit you.</span>
-                </div>
+                <fieldset class="addr" :disabled="!isAdmin">
+                    <legend>Address</legend>
+                    <span class="help">Leave the street and postcode empty if customers don’t visit you. The town on its own still tells Google where you work.</span>
+                    <div class="field">
+                        <label for="ba">Street</label>
+                        <textarea id="ba" v-model="business.street" class="inp" rows="2" maxlength="200" placeholder="Unit 5, Example Street" />
+                        <span class="help">One line per row, like a unit number then the street.</span>
+                    </div>
+                    <div class="pair">
+                        <div class="field"><label for="bt">Town or city</label><input id="bt" v-model="business.town" class="inp" maxlength="80" placeholder="Warrington" autocomplete="address-level2"></div>
+                        <div class="field"><label for="bpc">Postcode</label><input id="bpc" v-model="business.postcode" class="inp" maxlength="12" placeholder="WA1 2AB" autocomplete="postal-code"></div>
+                    </div>
+                </fieldset>
                 <fieldset class="hours" :disabled="!isAdmin">
                     <legend>Opening hours</legend>
                     <div v-for="d in DAY_KEYS" :key="d" class="day">
@@ -412,6 +421,8 @@ async function deleteSite() {
 
 <style scoped>
 textarea.inp { height: auto; line-height: 1.5; padding: 10px 12px; resize: vertical; }
+.addr { border: 0; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; }
+.addr legend { font-size: 14px; font-weight: 600; margin-bottom: 2px; padding: 0; }
 .hours { border: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .hours legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
 .day { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }

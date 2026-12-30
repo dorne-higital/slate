@@ -7,10 +7,11 @@ related: header-and-footer, add-a-block, titles-and-descriptions
 popular: true
 ---
 1. Open **Settings** in the sidebar and find **Business details**.
-2. Type your **Phone**, **Email for customers** and **Address**, one line per row. Leave the address empty if customers don't visit you.
-3. Under **Opening hours**, choose **Open** or **Closed** for each day and set the times. **Same for Tuesday to Friday** copies Monday's times across.
-4. Add a **Note under the hours** if you like, such as "Closed on bank holidays".
-5. Press **Save**.
+2. Type your **Phone** and **Email for customers**.
+3. Fill in your address a part at a time: **Street**, **Town or city** and **Postcode**. If customers don't visit you, just fill in the town: Google is still told where you work.
+4. Under **Opening hours**, choose **Open** or **Closed** for each day and set the times. **Same for Tuesday to Friday** copies Monday's times across.
+5. Add a **Note under the hours** if you like, such as "Closed on bank holidays".
+6. Press **Save**.
 
 ![Business details in Settings](shot:settings-business)
 

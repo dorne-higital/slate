@@ -8,8 +8,12 @@ export type DayHours = { open: string, close: string } | { closed: true }
 export interface BusinessDetails {
     phone: string
     email: string
-    /** One line per row */
+    /** The whole address, one line per row: what the footer, contact blocks and maps show. Built from the parts below when they're set */
     address: string
+    /** The address in parts (Settings asks for each), so search engines are told which line is the town. Missing on sites saved before */
+    street?: string
+    town?: string
+    postcode?: string
     hours: Partial<Record<DayKey, DayHours>>
     /** A line under the hours, like "Workshop hours may vary" */
     hoursNote: string
@@ -31,6 +35,27 @@ function time(v: unknown): string | null {
     return h < 24 && min < 60 ? `${String(h).padStart(2, '0')}:${m[2]}` : null
 }
 
+export interface AddressParts { street: string, town: string, postcode: string }
+const lines = (v: string) => v.split('\n').map(l => l.trim()).filter(Boolean)
+const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i
+
+/**
+ * The address in parts. Saved parts win; otherwise they're worked out from the old one-box address:
+ * a UK postcode on the last line, the town on the line before, the rest is the street.
+ * One line alone (like "Warrington") is taken as the town. Lines can also be split by commas.
+ */
+export function addressParts(b: { address?: string, street?: string, town?: string, postcode?: string }): AddressParts {
+    if (b.street || b.town || b.postcode) return { street: lines(b.street ?? '').join('\n'), town: (b.town ?? '').trim(), postcode: (b.postcode ?? '').trim().toUpperCase() }
+    let rows = lines(b.address ?? '')
+    if (rows.length === 1) rows = rows[0]!.split(',').map(l => l.trim()).filter(Boolean)
+    const postcode = rows.length && UK_POSTCODE.test(rows[rows.length - 1]!) ? rows.pop()!.toUpperCase() : ''
+    const town = rows.pop() ?? ''
+    return { street: rows.join('\n'), town, postcode }
+}
+
+/** The parts back as one address, a line each */
+export const joinAddress = (p: AddressParts) => [...lines(p.street), p.town.trim(), p.postcode.trim()].filter(Boolean).join('\n')
+
 /** Rebuilds business details from what was sent, keeping only what's allowed */
 export function cleanBusinessDetails(input: unknown): BusinessDetails {
     const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
@@ -48,10 +73,14 @@ export function cleanBusinessDetails(input: unknown): BusinessDetails {
         const close = time(v.close)
         if (open && close) hours[d] = { open, close }
     }
+    // Sent in parts (Settings): keep them and build the address from them. Sent as one box (older callers): keep it as it is
+    const sentParts = ['street', 'town', 'postcode'].some(k => typeof r[k] === 'string')
+    const parts = sentParts ? { street: lines(str(r.street, 200)).join('\n'), town: str(r.town, 80), postcode: str(r.postcode, 12).toUpperCase() } : null
     return {
         phone: str(r.phone, 40),
         email: EMAIL.test(email) ? email : '',
-        address: str(r.address, 300).split('\n').map(l => l.trim()).filter(Boolean).join('\n'),
+        address: parts ? joinAddress(parts) : lines(str(r.address, 300)).join('\n'),
+        ...(parts ? parts : {}),
         hours,
         hoursNote: str(r.hoursNote, 200)
     }

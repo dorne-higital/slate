@@ -19,7 +19,10 @@ provide('siteBusiness', business)
 provide('siteName', computed(() => props.site.name))
 // Customer accounts: forms fill in a signed-in customer's details (BlockForm)
 provide('siteCustomers', computed(() => props.site.customers ?? null))
-// Tell search engines who and where the business is, and when it's open
+// Tell search engines who and where the business is, and when it's open. The address goes in parts, so the town is the town
+function postalAddress(p: AddressParts) {
+    return { '@type': 'PostalAddress', ...(p.street ? { streetAddress: p.street.split('\n').join(', ') } : {}), ...(p.town ? { addressLocality: p.town } : {}), ...(p.postcode ? { postalCode: p.postcode } : {}) }
+}
 useHead(() => {
     const b = business.value
     if (!b.address && !b.phone) return {}
@@ -30,7 +33,7 @@ useHead(() => {
         ...(props.site.address ? { url: `https://${props.site.address}` } : {}),
         ...(b.phone ? { telephone: b.phone } : {}),
         ...(b.email ? { email: b.email } : {}),
-        ...(b.address ? { address: { '@type': 'PostalAddress', 'streetAddress': b.address.split('\n').join(', ') } } : {}),
+        ...(b.address ? { address: postalAddress(addressParts(b)) } : {}),
         ...(Object.keys(b.hours).length ? { openingHoursSpecification: openingHoursSpec(b.hours) } : {})
     }
     return { script: [{ key: 'ld-business', type: 'application/ld+json', innerHTML: JSON.stringify(ld).replace(/</g, '\\u003c') }] }
