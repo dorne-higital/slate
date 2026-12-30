@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBusinessDetails, hoursLines, hoursRows, mapPlace, openingHoursSpec } from '../../shared/utils/businessDetails'
+import { addressParts, cleanBusinessDetails, hoursLines, hoursRows, joinAddress, mapPlace, openingHoursSpec } from '../../shared/utils/businessDetails'
 
 const week = (o: Record<string, [string, string] | null>) => Object.fromEntries(Object.entries(o).map(([d, v]) => [d, v ? { open: v[0], close: v[1] } : { closed: true }]))
 
@@ -69,5 +69,32 @@ describe('mapPlace', () => {
     })
     it('is empty when there is no address anywhere', () => {
         expect(mapPlace('', '', 'Connelly Upholstery')).toEqual({ place: '', query: '' })
+    })
+})
+
+describe('the address in parts', () => {
+    it('keeps the parts sent from Settings and builds the address from them', () => {
+        const b = cleanBusinessDetails({ street: ' Unit 5 \n\n Bewsey Rd ', town: ' Warrington ', postcode: 'wa5 1ab', address: 'ignored' })
+        expect(b).toMatchObject({ street: 'Unit 5\nBewsey Rd', town: 'Warrington', postcode: 'WA5 1AB', address: 'Unit 5\nBewsey Rd\nWarrington\nWA5 1AB' })
+    })
+    it('takes a town on its own', () => {
+        const b = cleanBusinessDetails({ street: '', town: 'Warrington', postcode: '' })
+        expect(b.address).toBe('Warrington')
+        expect(addressParts(b)).toEqual({ street: '', town: 'Warrington', postcode: '' })
+    })
+    it('leaves an address sent in one box as it was', () => {
+        const b = cleanBusinessDetails({ address: '12 High St\nNorthwich\nCW9 5AA' })
+        expect(b.address).toBe('12 High St\nNorthwich\nCW9 5AA')
+        expect(b).not.toHaveProperty('town')
+    })
+    it('works out the parts of an address saved before', () => {
+        expect(addressParts({ address: 'Warrington' })).toEqual({ street: '', town: 'Warrington', postcode: '' })
+        expect(addressParts({ address: 'Unit 5\nBewsey Rd\nWarrington\nWA5 1AB' })).toEqual({ street: 'Unit 5\nBewsey Rd', town: 'Warrington', postcode: 'WA5 1AB' })
+        expect(addressParts({ address: '12 High St, Northwich, CW9 5AA' })).toEqual({ street: '12 High St', town: 'Northwich', postcode: 'CW9 5AA' })
+        expect(addressParts({ address: '12 High St\nNorthwich' })).toEqual({ street: '12 High St', town: 'Northwich', postcode: '' })
+        expect(addressParts({ address: '' })).toEqual({ street: '', town: '', postcode: '' })
+    })
+    it('joins the parts a line each', () => {
+        expect(joinAddress({ street: 'Unit 5', town: 'Warrington', postcode: '' })).toBe('Unit 5\nWarrington')
     })
 })
