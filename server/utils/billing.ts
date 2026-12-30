@@ -174,8 +174,7 @@ export async function payerLimits(site: Site) {
 
 /** Forms a site has, for what's included. */
 export async function siteFormCount(siteId: string) {
-    const r = await useDb().execute<{ n: number }>(sql`select count(*)::int n from forms where site_id = ${siteId}`)
-    return Number(r.rows[0]?.n ?? 0)
+    return rawNumber(sql`select count(*) n from forms where site_id = ${siteId}`)
 }
 
 /** People on a site plus open invitations: the same count the invite limit uses. */
@@ -186,18 +185,15 @@ export async function sitePeopleCount(siteId: string) {
 
 /** Bytes of uploads across every site this site's payer pays for (or just this site). */
 export async function storageUsed(site: Site) {
-    const db = useDb()
-    const r = site.billingUserId
-        ? await db.execute<{ n: number }>(sql`select coalesce(sum(m.size), 0)::bigint n from media m join sites s on s.id = m.site_id where s.billing_user_id = ${site.billingUserId}`)
-        : await db.execute<{ n: number }>(sql`select coalesce(sum(size), 0)::bigint n from media where site_id = ${site.id}`)
-    return Number(r.rows[0]?.n ?? 0)
+    return site.billingUserId
+        ? rawNumber(sql`select coalesce(sum(m.size), 0) n from media m join sites s on s.id = m.site_id where s.billing_user_id = ${site.billingUserId}`)
+        : rawNumber(sql`select coalesce(sum(size), 0) n from media where site_id = ${site.id}`)
 }
 
 /** Pages a site has, and how many its agreement includes. */
 export async function sitePages(site: Site) {
-    const r = await useDb().execute<{ n: number }>(sql`select count(*)::int n from pages where site_id = ${site.id}`)
-    const { limits } = await payerLimits(site)
-    return { used: Number(r.rows[0]?.n ?? 0), limit: limits.pagesPerSite, limits }
+    const [used, { limits }] = await Promise.all([rawNumber(sql`select count(*) n from pages where site_id = ${site.id}`), payerLimits(site)])
+    return { used, limit: limits.pagesPerSite, limits }
 }
 
 /** Throws a friendly 402 when the site has no room for another page. Existing pages can always be edited. */

@@ -6,7 +6,7 @@ Slate is a multi-tenant website builder/CMS: one deployment serves Slate's own m
 
 - **Nuxt 4** single app (`app/` = frontend, `server/` = Nitro API, `shared/` = code used by both, auto-imported)
 - **Cloudflare Workers** hosting (`nitro.preset: 'cloudflare_module'`, `wrangler.jsonc`). Custom client domains via Cloudflare for SaaS.
-- **Neon Postgres** (London, eu-west-2) via Drizzle ORM over Neon's HTTP driver (`server/utils/db.ts`). No interactive transactions on this driver — use `db.batch([...])`.
+- **Cloudflare D1** (SQLite, EU jurisdiction), binding `DB`, via Drizzle ORM (`server/utils/db.ts`, `db/schema.ts`). No interactive transactions — use `db.batch([...])`. D1 takes at most 100 values in one query and 100 KB per statement: split long `inArray` lists and multi-row inserts with `chunked` / `inChunks` / `rowsPerInsert` (`server/utils/rawSql.ts`); the local driver enforces the same limits. Times are stored as ms, booleans as 0/1, JSON and lists as text; hand-written SQL goes through `rawRows` / `rawNumber`, which turn named columns back into ISO times and booleans. Neon was the database until 31 Dec 2026 (kept two weeks after the move).
 - **Better Auth** (email + password) in `server/utils/auth.ts`, endpoints at `/api/auth/*`.
 - Designs: the "Slate — site and CMS redesign" canvas artifact (https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG). Brand tokens are in `app/assets/css/main.css`.
 
@@ -16,9 +16,11 @@ Slate is a multi-tenant website builder/CMS: one deployment serves Slate's own m
 yarn install
 yarn dev            # local dev (reads .env at repo root)
 yarn typecheck
-yarn db:generate    # after editing db/schema.ts → new SQL in db/migrations
-yarn db:migrate     # apply migrations to the local "dev" Neon branch
-yarn db:migrate:prod  # apply them to the live database — do this before deploying code that needs them
+yarn db:generate    # after editing db/schema.ts → new SQL in db/d1-migrations
+yarn db:migrate     # apply migrations to the local database (.data/slate.db)
+yarn db:migrate:prod  # apply them to live D1 — do this before deploying code that needs them
+yarn db:pull        # make the local database a copy of live D1 (keeps the old file beside it)
+yarn db:restore <backup.json.gz> --check | --to local | --to remote --db <empty D1>   # restore an Admin backup
 yarn stripe:setup   # make Stripe products/prices/portal match shared/utils/plans.ts (safe to re-run)
 yarn preview        # build + run in the real Workers runtime (wrangler dev)
 yarn deploy         # build + deploy to Cloudflare
@@ -29,7 +31,7 @@ Tests:
 ```bash
 yarn test           # unit tests (tests/unit): shared rules, no server or database
 yarn dev:test       # dev server with Cloudflare's Turnstile test keys (needed by the API tests); billing tests also need NUXT_STRIPE_SECRET_KEY set to the sk_test_ key
-yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and the dev database; cleans up after itself
+yarn test:api       # end-to-end API tests (tests/api) against yarn dev:test and the local database file it uses (same SLATE_DB_FILE for both); cleans up after itself
 # Marketing coming-soon tests also need a server with NUXT_PUBLIC_COMING_SOON=true (e.g. port 3003) and TEST_COMING_SOON_URL set; they skip otherwise
 # Enquiry-mode tests need a server with NUXT_PUBLIC_MAINTENANCE=true and NUXT_MAINTENANCE_DOOR (port 3005, the test Turnstile keys), plus TEST_MAINTENANCE_URL and TEST_MAINTENANCE_DOOR, and TEST_BASE_URL pointing at a normal yarn dev:test server; they skip otherwise
 ```
@@ -40,7 +42,7 @@ slatecms.co.uk is enquiry-led for the long term: never describe it as "closed". 
 
 ## Databases
 
-Local `.env` points at Neon's **dev** branch (a copy of production), so local testing never touches live data. The live database is only reached through `PROD_DATABASE_URL_UNPOOLED` by `yarn db:migrate:prod`. The Worker's own `NUXT_DATABASE_URL` secret points at production.
+Live data is D1 `slate` on Cloudflare (the Worker's `DB` binding in `wrangler.jsonc`). Locally, `yarn dev` and the tests use a SQLite file, `.data/slate.db` (or `SLATE_DB_FILE`), through libSQL (`server/db/local.ts`), because workerd needs macOS 13.5+. Make it with `yarn db:migrate` then `yarn db:pull` (a copy of live), so local testing never touches live data. Scripts use `scripts/db.mjs`: the local file by default, live D1 through wrangler with `--prod`. `db/migrations` is the old Postgres history; D1's are in `db/d1-migrations`.
 
 ## Access control
 

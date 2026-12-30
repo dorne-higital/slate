@@ -1,13 +1,11 @@
-import 'dotenv/config'
 import { defineConfig } from 'drizzle-kit'
 
+// Slate's database is Cloudflare D1. `yarn db:generate` writes new SQL into db/d1-migrations after a schema change;
+// `yarn db:migrate` applies it to the local file (.data/slate.db) and `yarn db:migrate:prod` to live D1 with wrangler.
+// The Postgres history (Neon, until Dec 2026) stays in db/migrations.
 export default defineConfig({
-    dialect: 'postgresql',
+    dialect: 'sqlite',
     schema: './db/schema.ts',
-    out: './db/migrations',
-    // Migrations use Neon's direct (unpooled) connection. Locally that's the "dev" branch;
-    // `yarn db:migrate:prod` sets MIGRATE_TARGET=prod to apply them to the live database.
-    dbCredentials: {
-        url: (process.env.MIGRATE_TARGET === 'prod' ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.DATABASE_URL_UNPOOLED ?? process.env.NUXT_DATABASE_URL) ?? ''
-    }
+    out: './db/d1-migrations',
+    dbCredentials: { url: `file:${process.env.SLATE_DB_FILE || '.data/slate.db'}` }
 })

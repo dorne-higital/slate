@@ -27,7 +27,7 @@ export async function acceptFormReply(event: H3Event, site: typeof schema.sites.
     const hash = await senderHash(ip)
     const db = useDb()
     const [recent] = await db
-        .select({ n: sql<number>`count(*)::int` })
+        .select({ n: sql<number>`count(*)` })
         .from(schema.formReplies)
         .where(and(eq(schema.formReplies.formId, form.id), eq(schema.formReplies.senderHash, hash), gt(schema.formReplies.createdAt, new Date(Date.now() - 10 * 60 * 1000))))
     if ((recent?.n ?? 0) >= 5) {

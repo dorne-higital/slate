@@ -1,20 +1,67 @@
 /**
  * Helpers for the API tests. They talk to a running dev server (TEST_BASE_URL, default http://localhost:3001)
- * started with Cloudflare's Turnstile test keys (yarn dev:test), and read/clean the dev database from .env.
- * Every account they make is test+…@example.com and is deleted afterwards. They refuse to run against the live database.
+ * started with Cloudflare's Turnstile test keys (yarn dev:test), and read/clean the same local database file the server
+ * uses (SLATE_DB_FILE, default .data/slate.db). The live database is D1 on Cloudflare and can't be reached from here.
+ * Every account they make is test+…@example.com and is deleted afterwards.
  */
 import { config } from 'dotenv'
 import { createHmac } from 'node:crypto'
 import { request } from 'node:http'
-import { neon } from '@neondatabase/serverless'
+import { createClient, type InValue } from '@libsql/client'
+import { getTableColumns, is } from 'drizzle-orm'
+import { SQLiteTable } from 'drizzle-orm/sqlite-core'
+import * as schema from '../../db/schema'
 
 config({ quiet: true })
 export const BASE = process.env.TEST_BASE_URL ?? 'http://localhost:3001'
-const dbUrl = process.env.NUXT_DATABASE_URL ?? ''
-const prodUrl = process.env.PROD_DATABASE_URL_UNPOOLED ?? ''
-const host = (u: string) => { try { return new URL(u).hostname.replace('-pooler', '') } catch { return '' } }
-if (!dbUrl || (prodUrl && host(dbUrl) === host(prodUrl))) throw new Error('API tests only run against the dev database. Check NUXT_DATABASE_URL in .env.')
-export const sql = neon(dbUrl)
+const db = createClient({ url: `file:${process.env.SLATE_DB_FILE || '.data/slate.db'}` })
+await db.execute('pragma busy_timeout = 5000')
+
+// What each column holds, from the schema, so answers come back as the Postgres driver gave them
+// (parsed JSON, true/false, Dates). A name used for JSON in one table and text in another is parsed when it can be
+const kinds = new Map<string, Set<string>>()
+for (const t of Object.values(schema)) {
+    if (!is(t, SQLiteTable)) continue
+    for (const c of Object.values(getTableColumns(t))) {
+        const k = c.columnType === 'SQLiteTextJson' ? 'json' : c.columnType === 'SQLiteBoolean' ? 'bool' : c.columnType === 'SQLiteTimestamp' ? 'time' : 'plain'
+        kinds.set(c.name, (kinds.get(c.name) ?? new Set()).add(k))
+    }
+}
+const decode = (name: string, v: unknown) => {
+    const k = kinds.get(name)
+    if (v === null || v === undefined || !k) return v
+    if (k.size === 1 && k.has('bool')) return Boolean(Number(v))
+    if (k.size === 1 && k.has('time')) return new Date(Number(v))
+    if (k.has('json') && typeof v === 'string') {
+        try { return JSON.parse(v) } catch { if (k.size === 1) throw new Error(`${name} isn't JSON: ${v.slice(0, 40)}`) }
+    }
+    return v
+}
+const encode = (v: unknown): InValue => {
+    if (v instanceof Date) return v.getTime()
+    if (typeof v === 'boolean') return v ? 1 : 0
+    if (v !== null && typeof v === 'object') return JSON.stringify(v)
+    return v as InValue
+}
+// Postgres-only syntax that SQLite would reject or read differently, caught with a clear message
+const POSTGRES_ONLY = /::[a-z]|\bnow\(\)|\binterval\s+'|=\s*any\(|\bilike\b|\bjsonb\b/i
+
+/** Runs SQL on the test database: sql`select … where id = ${id}`. Times go in as Dates or ms and come out as Dates */
+export async function sql<T = Record<string, any>>(parts: TemplateStringsArray, ...values: unknown[]): Promise<T[]> {
+    const text = parts.join('?')
+    if (POSTGRES_ONLY.test(text)) throw new Error(`Postgres-only SQL in a test, rewrite it for SQLite: ${text.slice(0, 120)}`)
+    const res = await db.execute({ sql: text, args: values.map(encode) })
+    return res.rows.map(r => Object.fromEntries(res.columns.map((c, i) => [c, decode(c, r[i])])) as T)
+}
+
+/** Saves the page views waiting in storage now, rather than at the next 6-hourly run (server/tasks/stats/flush-views) */
+export async function flushViews(base = BASE) {
+    const res = await fetch(`${base}/_nitro/tasks/stats:flush-views`, { method: 'POST' })
+    if (!res.ok) throw new Error(`Couldn't save the waiting page views (${res.status}). Is the dev server running?`)
+}
+
+/** A new id for a row a test inserts itself (the app makes them in code, so SQLite has no default) */
+export const newId = () => crypto.randomUUID()
 
 export const TURNSTILE_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX'
 

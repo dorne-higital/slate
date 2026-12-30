@@ -14,7 +14,7 @@ export function toReplyFile(u: UploadRow) {
 export async function filesForReplies(replyIds: string[]) {
     const out = new Map<string, ReturnType<typeof toReplyFile>[]>()
     if (!replyIds.length) return out
-    const rows = await useDb().select().from(schema.formUploads).where(inArray(schema.formUploads.replyId, replyIds)).orderBy(schema.formUploads.createdAt)
+    const rows = (await chunked(replyIds, part => useDb().select().from(schema.formUploads).where(inArray(schema.formUploads.replyId, part)))).sort((a, b) => +a.createdAt - +b.createdAt)
     for (const r of rows) out.set(r.replyId!, [...(out.get(r.replyId!) ?? []), toReplyFile(r)])
     return out
 }
@@ -30,7 +30,7 @@ export async function storeFormUpload(site: { id: string }, form: typeof schema.
     if (!kind || !FORM_FILES.types.includes(kind.type)) throw createError({ statusCode: 415, statusMessage: 'Please choose a photo (JPG, PNG, WebP, GIF or AVIF) or a PDF.' })
 
     const db = useDb()
-    const [recent] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.formUploads)
+    const [recent] = await db.select({ n: sql<number>`count(*)` }).from(schema.formUploads)
         .where(and(eq(schema.formUploads.senderHash, hash), gt(schema.formUploads.createdAt, new Date(Date.now() - 3600 * 1000))))
     if ((recent?.n ?? 0) >= 20) throw createError({ statusCode: 429, statusMessage: 'You’ve sent a lot of files already. Please wait a little and try again.' })
 

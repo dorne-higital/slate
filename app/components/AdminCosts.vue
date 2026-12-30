@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Admin dashboard: the running-costs row. Neon (the database), Cloudflare (hosting and client domains) and Resend (email).
+// Admin dashboard: the running-costs row. The database (Cloudflare D1), hosting and client domains (Cloudflare) and email (Resend).
 interface Answer {
     resend: { setUp: boolean, usage: ResendUsageSummary | null, error: string }
-    cloudflare: { setUp: boolean, card: { usage: CloudflareUsageSummary, analytics: 'ok' | 'no-token' | 'denied' } | null, error: string }
+    cloudflare: { setUp: boolean, card: { usage: CloudflareUsageSummary, analytics: 'ok' | 'no-token' | 'denied', d1: D1UsageSummary | null } | null, error: string }
 }
 const { data, error: loadError, pending, refresh } = useAsyncData('admin-costs', () => $fetch<Answer>('/api/admin/costs'), { server: false, lazy: true })
 async function reload() {
@@ -27,13 +27,46 @@ const cfRows = computed(() => {
     if (u.classA !== null) rows.push({ label: 'File writes', used: u.classA, limit: P.classA.included, show: `${count(u.classA)} of ${count(P.classA.included)}` })
     return rows
 })
+const D = D1_PRICES
+const d1 = computed(() => data.value?.cloudflare.card?.d1 ?? null)
+const d1Rows = computed(() => {
+    const u = d1.value
+    if (!u) return []
+    const size = u.sizeGb >= 1 ? `${u.sizeGb.toLocaleString('en-GB', { maximumFractionDigits: 2 })} GB` : `${Math.max(1, Math.round(u.sizeGb * 1000))} MB`
+    return [
+        { label: 'Rows read', used: u.rowsRead, limit: D.rowsRead.included, show: `${count(u.rowsRead)} of ${count(D.rowsRead.included)}` },
+        { label: 'Rows written', used: u.rowsWritten, limit: D.rowsWritten.included, show: `${count(u.rowsWritten)} of ${count(D.rowsWritten.included)}` },
+        { label: 'Size', used: u.sizeGb, limit: D.storageGb.included, show: `${size} of ${D.storageGb.included} GB` }
+    ]
+})
 const re = computed(() => data.value?.resend.usage ?? null)
 const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLevel(re.value.monthly) : ''))
 </script>
 
 <template>
     <div class="costs">
-        <AdminDbUsage />
+        <section class="panel cost" :class="{ heading: d1 && d1.projectedExtra > 0 }" aria-labelledby="d1-h">
+            <div class="cost-top">
+                <h2 id="d1-h">Database · Cloudflare D1</h2>
+                <button v-if="d1" type="button" class="btn btn-ghost btn-sm" :disabled="pending" @click="reload">Check again</button>
+            </div>
+            <p v-if="!data && !loadError" class="muted">Asking Cloudflare…</p>
+            <p v-else-if="loadError" class="muted">Couldn’t load running costs. <button type="button" class="linkish" @click="refresh()">Try again</button></p>
+            <p v-else-if="data?.cloudflare.error" class="muted">{{ data.cloudflare.error }}</p>
+            <p v-else-if="data && !data.cloudflare.setUp" class="muted">Cloudflare isn’t set up on this server.</p>
+            <p v-else-if="!d1 && data?.cloudflare.card?.analytics === 'ok'" class="muted">Cloudflare didn’t send the database’s figures. Check again in a minute; if it keeps happening, Cloudflare’s dashboard has them under Storage and databases › D1.</p>
+            <p v-else-if="!d1" class="muted">The database’s use shows here once Cloudflare’s analytics token is set (see the hosting card). Until then, Cloudflare’s dashboard has it under Storage and databases › D1.</p>
+            <template v-else>
+                <p class="spend"><b>{{ money(d1.extra) }}</b> on top of your plan<template v-if="d1.projectedExtra > d1.extra"> · on track for about <b>{{ money(d1.projectedExtra) }}</b></template></p>
+                <ul class="meters">
+                    <li v-for="r in d1Rows" :key="r.label" :class="{ past: r.used > r.limit }">
+                        <span class="m-label"><span>{{ r.label }}</span><span>{{ r.show }}</span></span>
+                        <span class="m-bar"><span :style="{ width: pct(r.used, r.limit) }" /></span>
+                    </li>
+                </ul>
+                <details class="how"><summary>How this is worked out</summary><p class="muted small">Each bar is what Workers Paid includes each month. Past them, reads are {{ money(D.rowsRead.perMillion) }} and writes {{ money(D.rowsWritten.perMillion) }} a million rows, and storage {{ money(D.storageGb.perGb) }} a GB a month. One database can’t grow past {{ D.maxGb }} GB. An estimate at Cloudflare’s list prices, updated every half hour.</p></details>
+            </template>
+        </section>
 
         <section class="panel cost" :class="{ heading: cf && cf.projectedExtra > 0 }" aria-labelledby="cf-h">
             <div class="cost-top">

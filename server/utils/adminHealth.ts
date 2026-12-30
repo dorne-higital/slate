@@ -26,23 +26,22 @@ async function failedStripeEvents(): Promise<number | null> {
 
 export async function adminHealth(fresh = false): Promise<ServiceCheck[]> {
     if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.data
-    const db = useDb()
-    const count = (q: ReturnType<typeof sql>) => db.execute<{ n: number }>(q).then(r => Number(r.rows[0]?.n ?? 0))
-    const [runs, stripeFailed, neon, budget, resend, errorKinds, failedOrders, badDomains, backups] = await Promise.all([
+    // If the database doesn't answer, its dot says so and the counts below read as 0 rather than hiding the line
+    const [runs, stripeFailed, answered, cloudflare, resend, errorKinds, failedOrders, badDomains, backups] = await Promise.all([
         latestRuns(),
         failedStripeEvents(),
-        neonUsage(fresh).catch(() => null),
-        dbBudget().catch(() => 0),
+        rawNumber(sql`select 1 n`).then(() => true, () => false),
+        cloudflareUsage(fresh).catch(() => null),
         resendUsage(fresh).catch(() => null),
-        count(sql`select count(distinct fingerprint)::int n from error_logs where created_at > now() - interval '24 hours'`),
-        count(sql`select count(*)::int n from domain_orders where status = 'failed'`),
-        count(sql`select count(*)::int n from domains where status = 'error'`),
+        rawNumber(sql`select count(distinct fingerprint) n from error_logs where created_at > ${hoursAgo(24)}`).catch(() => 0),
+        rawNumber(sql`select count(*) n from domain_orders where status = 'failed'`).catch(() => 0),
+        rawNumber(sql`select count(*) n from domains where status = 'error'`).catch(() => 0),
         listBackups().catch(() => [] as BackupInfo[])
     ])
     const data = [
         deployCheck(runs),
         paymentsCheck({ configured: stripeConfigured(), failed: stripeFailed, live: stripeIsLive() }),
-        databaseCheck(neon, budget),
+        databaseCheck(answered, cloudflare?.d1 ?? null),
         emailCheck(resend),
         errorsCheck(errorKinds),
         backupsCheck(backups[0]?.createdAt ?? null),

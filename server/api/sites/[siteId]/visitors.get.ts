@@ -34,22 +34,24 @@ function lastDays(byDay: Map<string, number>) {
 
 /** Exact counts from Slate's own beacon (plugins/site-views.client.ts), or null before the site's first counted view */
 async function ownVisitors(siteId: string) {
-    const db = useDb()
     // Views older than 13 months are cleared out here
-    await db.execute(sql`delete from site_views where site_id = ${siteId} and created_at < now() - interval '13 months'`).catch(() => {})
-    const first = await db.execute<{ first: string | null }>(sql`select min(created_at) as first from site_views where site_id = ${siteId}`).then(r => r.rows[0]?.first)
+    const cutoff = new Date()
+    cutoff.setUTCMonth(cutoff.getUTCMonth() - 13)
+    await useDb().run(sql`delete from site_views where site_id = ${siteId} and created_at < ${cutoff.getTime()}`).catch(() => {})
+    const [firstRow] = await rawRows<{ first: number | null }>(sql`select min(created_at) as first from site_views where site_id = ${siteId}`)
+    const first = firstRow?.first
     if (!first) return null
-    const since = new Date(Date.now() - 30 * 86400000).toISOString()
-    const [total, daily, pages] = await Promise.all([
-        db.execute<{ views: number, visits: number }>(sql`
-            select count(*)::int as views, count(*) filter (where visit)::int as visits
-            from site_views where site_id = ${siteId} and created_at > ${since}`).then(r => r.rows[0]),
-        db.execute<{ date: string, visits: number }>(sql`
-            select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as date, count(*) filter (where visit)::int as visits
-            from site_views where site_id = ${siteId} and created_at > ${since} group by 1`).then(r => r.rows),
-        db.execute<{ path: string, views: number }>(sql`
-            select path, count(*)::int as views from site_views where site_id = ${siteId} and created_at > ${since}
-            group by 1 order by views desc, path limit 5`).then(r => r.rows)
+    const since = daysAgo(30)
+    const [[total], daily, pages] = await Promise.all([
+        rawRows<{ views: number, visits: number }>(sql`
+            select count(*) as views, count(*) filter (where visit) as visits
+            from site_views where site_id = ${siteId} and created_at > ${since}`),
+        rawRows<{ date: string, visits: number }>(sql`
+            select strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') as date, count(*) filter (where visit) as visits
+            from site_views where site_id = ${siteId} and created_at > ${since} group by 1`),
+        rawRows<{ path: string, views: number }>(sql`
+            select path, count(*) as views from site_views where site_id = ${siteId} and created_at > ${since}
+            group by 1 order by views desc, path limit 5`)
     ])
     const byDay = new Map(daily.map(d => [d.date, d.visits]))
     return {

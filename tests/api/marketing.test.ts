@@ -90,7 +90,7 @@ describe.skipIf(!GUIDES_SITE)('contact form', () => {
     let fields: Field[] = []
     const answers = (over: Record<string, string> = {}) => Object.fromEntries(fields.map(f => [f.id, over[f.label] ?? (f.kind === 'email' ? 'someone@example.com' : `Test ${f.label}`)]))
     const send = (c: Client, body: Record<string, unknown>) => c.post('/api/marketing/contact', { startedAt: Date.now() - 10_000, turnstile: TURNSTILE_TEST_TOKEN, ...body })
-    const replies = async () => (await sql`select count(*)::int n from form_replies where site_id = ${GUIDES_SITE}`)[0]!.n as number
+    const replies = async () => (await sql`select count(*) n from form_replies where site_id = ${GUIDES_SITE}`)[0]!.n as number
 
     beforeAll(async () => {
         const r = await new Client().get('/api/marketing/contact')
@@ -99,7 +99,7 @@ describe.skipIf(!GUIDES_SITE)('contact form', () => {
         expect(fields.map(f => f.kind)).toEqual(expect.arrayContaining(['email', 'textarea']))
     })
     afterAll(async () => {
-        await sql`delete from form_replies where site_id = ${GUIDES_SITE} and data::text like '%Test Message%'`
+        await sql`delete from form_replies where site_id = ${GUIDES_SITE} and data like '%Test Message%'`
     })
 
     it('stores a message in the guides site inbox', async () => {
@@ -143,7 +143,7 @@ describe('sitemap', () => {
         const paths = locs(r.text)
         for (const p of MARKETING_PAGES) expect(paths, p.path).toContain(p.path)
         if (GUIDES_SITE) {
-            const [guide] = await sql`select slug from posts where site_id = ${GUIDES_SITE} and status = 'published' and published_at <= now() limit 1`
+            const [guide] = await sql`select slug from posts where site_id = ${GUIDES_SITE} and status = 'published' and published_at <= ${Date.now()} limit 1`
             if (guide) expect(paths).toContain(`/guides/${guide.slug}`)
         }
         expect(r.text).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
@@ -153,7 +153,7 @@ describe('sitemap', () => {
 describe('structured data', () => {
     it('structured data is valid JSON with @context and @type', async () => {
         const c = new Client()
-        const guide = GUIDES_SITE ? (await sql`select slug from posts where site_id = ${GUIDES_SITE} and status = 'published' and published_at <= now() limit 1`)[0]?.slug : null
+        const guide = GUIDES_SITE ? (await sql`select slug from posts where site_id = ${GUIDES_SITE} and status = 'published' and published_at <= ${Date.now()} limit 1`)[0]?.slug : null
         const expected: Record<string, string[]> = {
             ...(guide ? { [`/guides/${guide}`]: ['BreadcrumbList', 'Article'] } : {})
         }

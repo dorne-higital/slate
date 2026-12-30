@@ -13,10 +13,11 @@ export async function ensureSystemPages(siteId: string, also: string[] = []) {
     if (!missing.length) return
     const [{ last } = { last: 0 }] = await db.select({ last: max(schema.pages.position) }).from(schema.pages).where(eq(schema.pages.siteId, siteId))
     const now = new Date()
-    await db.insert(schema.pages).values(missing.map((p, i) => {
+    const rows = missing.map((p, i) => {
         const blocks = p.blocks()
         return { siteId, kind: 'system' as const, path: p.path, title: p.title, position: (last ?? 0) + 100 + i, status: 'published' as const, blocks, publishedBlocks: blocks, publishedAt: now, noIndex: true }
-    })).onConflictDoNothing()
+    })
+    for (const part of inChunks(rows, rowsPerInsert(schema.pages))) await db.insert(schema.pages).values(part).onConflictDoNothing()
 }
 
 /** The Closing section's live blocks, when the site has it switched on and published */

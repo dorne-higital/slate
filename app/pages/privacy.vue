@@ -49,8 +49,7 @@ useMarketingSeo('/privacy')
         <table>
             <thead><tr><th scope="col">Company</th><th scope="col">What for</th><th scope="col">Where</th></tr></thead>
             <tbody>
-                <tr><td>Cloudflare</td><td>Hosting, security, file storage, bot checks, custom domains</td><td>Worldwide network; stored files in the EU or US</td></tr>
-                <tr><td>Neon</td><td>Our database</td><td>London, UK</td></tr>
+                <tr><td>Cloudflare</td><td>Hosting, our database, security, file storage, bot checks, custom domains</td><td>Worldwide network; the database in the EU; stored files in the EU or US</td></tr>
                 <tr><td>Stripe</td><td>Payments and invoices</td><td>UK, EU and US</td></tr>
                 <tr><td>Resend</td><td>Sending emails (sign-up, password resets, form notifications, invoices)</td><td>EU (Ireland) and US</td></tr>
                 <tr><td>name.com</td><td>Registering domains bought through Slate. Registration details are passed to the domain registry (e.g. Nominet for .uk) as the rules require.</td><td>US</td></tr>

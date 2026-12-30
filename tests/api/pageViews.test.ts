@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, makeAdmin, newAccount, sql } from './helpers'
+import { Client, cleanUp, makeAdmin, newAccount, sql, flushViews } from './helpers'
 
 // Slate's own page view counts for slatecms.co.uk (Admin → Marketing). Needs migration 0037 on the dev database.
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -18,6 +18,8 @@ describe('page view counts', () => {
         expect((await send({ path, ref: 'www.google.com', visit: true }, CHROME, { 'cf-ipcountry': 'GB' })).status).toBe(204)
         await send({ path: `${path}/?utm_source=x`, visit: false }, CHROME, { 'cf-ipcountry': 'GB' })
         await send({ path, visit: true }, IPHONE, { 'cf-ipcountry': 'IE' })
+
+        await flushViews()
 
         const rows = await sql`select path, ref, country, device, browser, os, visit from marketing_views where path = ${path} order by created_at`
         expect(rows).toHaveLength(3)
@@ -40,7 +42,8 @@ describe('page view counts', () => {
         await send({ path: '/admin/marketing', visit: true }, CHROME)
         await send({ path: '/sites/abc', visit: true }, CHROME)
         expect((await send('not json', CHROME)).status).toBe(204)
-        const [{ n }] = await sql`select count(*)::int as n from marketing_views where path = ${path} or path like '/admin%' or path like '/sites%'` as { n: number }[]
+        await flushViews()
+        const [{ n }] = await sql`select count(*) as n from marketing_views where path = ${path} or path like '/admin%' or path like '/sites%'` as { n: number }[]
         expect(n).toBe(3)
     })
 })

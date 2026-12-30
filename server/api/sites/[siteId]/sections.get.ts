@@ -6,29 +6,28 @@ import { sql } from 'drizzle-orm'
  */
 export default defineEventHandler(async (event) => {
     const { site } = await requireSiteAccess(event, getRouterParam(event, 'siteId')!)
-    const blockTypes = OPTIONAL_SECTIONS.map(s => `${s.key}:${s.blocks.join(',')}`).join(';')
-    const r = await useDb().execute<{ posts: number, projects: number, events: number, forms: number, replies: number, food: number, used: Record<string, number> | null }>(sql`
-        with sec as (
-            select split_part(x, ':', 1) as key, unnest(string_to_array(split_part(x, ':', 2), ',')) as type
-            from unnest(string_to_array(${blockTypes}, ';')) as x
-        ), used as (
-            select sec.key, count(distinct p.id)::int as n
-            from pages p
-            cross join lateral jsonb_array_elements(coalesce(p.published_blocks, '[]'::jsonb) || p.blocks) as b
-            join sec on sec.type = b->>'type'
-            where p.site_id = ${site.id} and p.kind <> 'system'
-            group by sec.key
-        )
-        select
-            (select count(*)::int from posts where site_id = ${site.id}) as posts,
-            (select count(*)::int from pages where site_id = ${site.id} and kind = 'project') as projects,
-            (select count(*)::int from pages where site_id = ${site.id} and kind = 'event') as events,
-            (select count(*)::int from forms where site_id = ${site.id}) as forms,
-            (select count(*)::int from form_replies where site_id = ${site.id}) as replies,
-            (select count(*)::int from food_menus where site_id = ${site.id}) as food,
-            (select jsonb_object_agg(key, n) from used) as used
-    `)
-    const row = r.rows[0]!
+    // Each optional section's block types, as [section, block type] pairs
+    const pairs = JSON.stringify(OPTIONAL_SECTIONS.flatMap(s => s.blocks.map(b => [s.key, b])))
+    const [counts, used] = await Promise.all([
+        rawRows<{ posts: number, projects: number, events: number, forms: number, replies: number, food: number }>(sql`
+            select
+                (select count(*) from posts where site_id = ${site.id}) as posts,
+                (select count(*) from pages where site_id = ${site.id} and kind = 'project') as projects,
+                (select count(*) from pages where site_id = ${site.id} and kind = 'event') as events,
+                (select count(*) from forms where site_id = ${site.id}) as forms,
+                (select count(*) from form_replies where site_id = ${site.id}) as replies,
+                (select count(*) from food_menus where site_id = ${site.id}) as food`),
+        // Pages using each section's blocks, in the draft or the live version
+        rawRows<{ key: string, n: number }>(sql`
+            with sec(key, type) as (select value ->> 0, value ->> 1 from json_each(${pairs})),
+            bt as (
+                select p.id, b.value ->> '$.type' as type from pages p, json_each(p.blocks) b where p.site_id = ${site.id} and p.kind <> 'system'
+                union all
+                select p.id, b.value ->> '$.type' from pages p, json_each(coalesce(p.published_blocks, '[]')) b where p.site_id = ${site.id} and p.kind <> 'system'
+            )
+            select sec.key, count(distinct bt.id) as n from bt join sec on sec.type = bt.type group by sec.key`)
+    ])
+    const row = { ...counts[0]!, used: used.length ? Object.fromEntries(used.map(u => [u.key, Number(u.n)])) : null }
     return {
         counts: { blog: Number(row.posts), projects: Number(row.projects), events: Number(row.events), forms: Number(row.forms), food: Number(row.food) },
         replies: Number(row.replies),

@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
             id: schema.postCategories.id,
             name: schema.postCategories.name,
             slug: schema.postCategories.slug,
-            postCount: sql<number>`(select count(*)::int from posts p where p.category_id = "post_categories"."id")`
+            postCount: sql<number>`(select count(*) from posts p where p.category_id = "post_categories"."id")`
         })
         .from(schema.postCategories)
         .where(eq(schema.postCategories.siteId, site.id))

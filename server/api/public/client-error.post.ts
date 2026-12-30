@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
     const db = useDb()
     const hourAgo = new Date(Date.now() - 3600 * 1000)
-    const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.errorLogs).where(and(eq(schema.errorLogs.status, 0), gt(schema.errorLogs.createdAt, hourAgo)))
+    const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)` }).from(schema.errorLogs).where(and(eq(schema.errorLogs.status, 0), gt(schema.errorLogs.createdAt, hourAgo)))
     if (n >= 300) return { ok: true }
     const fingerprint = await browserFingerprint(message, path)
     const recent = await db.select({ id: schema.errorLogs.id }).from(schema.errorLogs)

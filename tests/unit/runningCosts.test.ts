@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quotaLevel, summariseCloudflareUsage, summariseResendUsage } from '../../shared/utils/runningCosts'
+import { D1_PRICES, quotaLevel, summariseCloudflareUsage, summariseD1Usage, summariseResendUsage } from '../../shared/utils/runningCosts'
 
 describe('Resend quota', () => {
     it('reads Resend’s usage answer', () => {
@@ -38,5 +38,20 @@ describe('Cloudflare usage', () => {
         expect(s.extra).toBe(0)
         // 15 of 31 days gone: about 20.7M by the end, 10.7M past the 10M included
         expect(s.projectedExtra).toBeCloseTo(10.67 * 0.30, 1)
+    })
+})
+
+describe('D1 usage', () => {
+    const mid = new Date('2026-12-16T00:00:00Z')
+    it('costs nothing within what Workers Paid includes', () => {
+        const s = summariseD1Usage({ rowsRead: 1_000_000, rowsWritten: 20_000, sizeBytes: 13_000_000 }, mid)
+        expect(s).toMatchObject({ rowsRead: 1_000_000, rowsWritten: 20_000, extra: 0, projectedExtra: 0 })
+        expect(s.sizeGb).toBeCloseTo(0.013, 6)
+    })
+    it('prices rows and storage past the allowance, and projects rows to the month end', () => {
+        const s = summariseD1Usage({ rowsRead: 26e9, rowsWritten: 60e6, sizeBytes: 6e9 }, mid)
+        // 1 billion rows read over, 10 million written over, 1 GB stored over
+        expect(s.extra).toBeCloseTo(1e3 * D1_PRICES.rowsRead.perMillion + 10 * D1_PRICES.rowsWritten.perMillion + D1_PRICES.storageGb.perGb, 6)
+        expect(s.projectedExtra).toBeGreaterThan(s.extra)
     })
 })

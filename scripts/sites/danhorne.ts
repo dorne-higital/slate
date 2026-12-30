@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from '../db.mjs'
 import { cleanBlocks, safeUrl } from '../../shared/utils/blockTypes'
 import { cleanTheme } from '../../shared/utils/siteTheme'
 import { GOOGLE_FONTS_RAW } from '../../shared/utils/googleFonts'
@@ -21,12 +21,8 @@ import { APP_STORES, SOCIAL_NETWORKS } from '../../shared/types'
 // Shared code expects Nuxt's auto-imports
 Object.assign(globalThis, { safeUrl, GOOGLE_FONTS_RAW, SOCIAL_NETWORKS, APP_STORES })
 
-const prod = process.argv.includes('--prod')
 const folder = process.argv.slice(2).find(a => !a.startsWith('--'))
 if (!folder) throw new Error('Give the folder with the recoloured logos')
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
-if (!url) throw new Error(prod ? 'PROD_DATABASE_URL_UNPOOLED is not set' : 'NUXT_DATABASE_URL is not set')
-const sql = neon(url)
 
 type Props = Record<string, unknown>
 type Block = { id: string, type: string, props: Props }
@@ -174,7 +170,7 @@ for (const p of pages) {
     if (JSON.stringify(cleanLive) === JSON.stringify(p.published_blocks) && JSON.stringify(cleanDraft) === JSON.stringify(p.blocks)) continue
     await sql.transaction([
         sql`update pages set blocks = ${JSON.stringify(cleanDraft)}::jsonb, published_blocks = ${JSON.stringify(cleanLive)}::jsonb, published_at = now(), updated_at = now() where id = ${p.id}`,
-        sql`insert into page_versions (page_id, site_id, title, blocks, published_by) values (${p.id}, ${siteId}, ${p.title}, ${JSON.stringify(cleanLive)}::jsonb, ${owner?.user_id ?? null})`
+        sql`insert into page_versions (id, page_id, site_id, title, blocks, published_by) values (${newId()}, ${p.id}, ${siteId}, ${p.title}, ${JSON.stringify(cleanLive)}::jsonb, ${owner?.user_id ?? null})`
     ])
     console.log(`Restyled ${p.path}`)
 }

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     const added = await useDb().insert(schema.interestSignups).values({ email, name, business, source: cleanSource(b.source) })
         .onConflictDoNothing({ target: schema.interestSignups.email }).returning({ id: schema.interestSignups.id })
     if (added.length) {
-        const n = (await useDb().execute<{ n: number }>(sql`select count(*)::int n from interest_signups`)).rows[0]?.n ?? 0
+        const n = await rawNumber(sql`select count(*) n from interest_signups`)
         event.waitUntil?.(alertPlatformAdmins(`New interest: ${name ?? email}`, `${name ?? '(no name)'} <${email}>${business ? `\n${business}` : ''}\n\n${n} people on the list now. See them in Admin → Dashboard.`).catch(() => {}))
     }
     return { ok: true }

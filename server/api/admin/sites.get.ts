@@ -16,19 +16,19 @@ export default defineEventHandler(async (event) => {
             deletedAt: schema.sites.deletedAt,
             offline: schema.sites.offline,
             // Correlated subqueries reference "sites"."id" explicitly: a bare column would bind to the inner table
-            pageCount: sql<number>`(select count(*)::int from pages p where p.site_id = "sites"."id")`,
+            pageCount: sql<number>`(select count(*) from pages p where p.site_id = "sites"."id")`,
             ownerName: sql<string | null>`(select u.name from site_members m join "user" u on u.id = m.user_id where m.site_id = "sites"."id" and m.role = 'owner' order by m.created_at limit 1)`,
             ownerEmail: sql<string | null>`(select u.email from site_members m join "user" u on u.id = m.user_id where m.site_id = "sites"."id" and m.role = 'owner' order by m.created_at limit 1)`,
-            domainLive: sql<boolean>`exists(select 1 from domains d where d.hostname = "sites"."custom_domain" and d.status = 'active')`,
-            domainPending: sql<boolean>`exists(select 1 from domains d where d.site_id = "sites"."id" and d.status <> 'active')`,
+            domainLive: sql<boolean>`exists(select 1 from domains d where d.hostname = "sites"."custom_domain" and d.status = 'active')`.mapWith(Boolean),
+            domainPending: sql<boolean>`exists(select 1 from domains d where d.site_id = "sites"."id" and d.status <> 'active')`.mapWith(Boolean),
             billingUserId: schema.sites.billingUserId,
             // You're on it yourself (your own sites), rather than it belonging to a client
-            member: sql<boolean>`exists(select 1 from site_members m where m.site_id = "sites"."id" and m.user_id = ${user.id})`
+            member: sql<boolean>`exists(select 1 from site_members m where m.site_id = "sites"."id" and m.user_id = ${user.id})`.mapWith(Boolean)
         })
         .from(schema.sites)
         .orderBy(desc(schema.sites.createdAt))
 
-    const [{ users } = { users: 0 }] = await db.select({ users: sql<number>`count(*)::int` }).from(schema.user)
+    const [{ users } = { users: 0 }] = await db.select({ users: sql<number>`count(*)` }).from(schema.user)
     const { sitesDomain } = useRuntimeConfig().public
     const personal = new Set(await personalSiteIds().catch(() => []))
     // The demo sites on slatecms.co.uk's front page get their own tag
@@ -36,8 +36,8 @@ export default defineEventHandler(async (event) => {
 
     // Each site's plan, from whoever pays for it
     const payers = [...new Set(rows.map(r => r.billingUserId).filter(Boolean))] as string[]
-    const accounts = payers.length ? await db.select().from(schema.billingAccounts).where(inArray(schema.billingAccounts.userId, payers)) : []
-    const admins = payers.length ? new Set((await db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, payers), eq(schema.user.isPlatformAdmin, true)))).map(u => u.id)) : new Set<string>()
+    const accounts = await chunked(payers, part => db.select().from(schema.billingAccounts).where(inArray(schema.billingAccounts.userId, part)))
+    const admins = new Set((await chunked(payers, part => db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, part), eq(schema.user.isPlatformAdmin, true))))).map(u => u.id))
     const planFor = (userId: string | null) => {
         if (!userId) return { status: 'comped' as BillingStatus, plan: null }
         const a = accounts.find(x => x.userId === userId)

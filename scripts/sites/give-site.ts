@@ -6,16 +6,13 @@
 //   node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/sites/give-site.ts <site slug> <email> "<name>"          (dev)
 //   node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/sites/give-site.ts <site slug> <email> "<name>" --prod   (live)
 import { randomBytes } from 'node:crypto'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from '../db.mjs'
 import { hashPassword } from 'better-auth/crypto'
 
-const prod = process.argv.includes('--prod')
 const [slug, rawEmail, name] = process.argv.slice(2).filter(a => !a.startsWith('--'))
 if (!slug || !rawEmail || !name) throw new Error('Usage: give-site.ts <site slug> <email> "<name>" [--prod]')
 const email = rawEmail.trim().toLowerCase()
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
 if (!url) throw new Error('Database address is not set')
-const sql = neon(url)
 
 const [site] = await sql`select id, name from sites where slug = ${slug} and deleted_at is null`
 if (!site) throw new Error(`No site ${slug}`)

@@ -33,13 +33,15 @@ export default defineEventHandler(async (event) => {
         return { added: 0, skipped }
     }
 
-    const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.redirects).where(eq(schema.redirects.siteId, site.id))
-    const existing = await db.select({ fromPath: schema.redirects.fromPath }).from(schema.redirects)
-        .where(and(eq(schema.redirects.siteId, site.id), inArray(schema.redirects.fromPath, [...good.keys()])))
+    const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)` }).from(schema.redirects).where(eq(schema.redirects.siteId, site.id))
+    const existing = (await Promise.all(inChunks([...good.keys()]).map(part => db.select({ fromPath: schema.redirects.fromPath }).from(schema.redirects)
+        .where(and(eq(schema.redirects.siteId, site.id), inArray(schema.redirects.fromPath, part)))))).flat()
     if (n + good.size - existing.length > MAX) throw createError({ statusCode: 400, statusMessage: `A site can have up to ${MAX} redirects. Remove some you no longer need first.` })
 
-    await db.insert(schema.redirects)
-        .values([...good].map(([fromPath, toUrl]) => ({ siteId: site.id, fromPath, toUrl, permanent })))
-        .onConflictDoUpdate({ target: [schema.redirects.siteId, schema.redirects.fromPath], set: { toUrl: sql`excluded.to_url`, permanent: sql`excluded.permanent` } })
+    const rows = [...good].map(([fromPath, toUrl]) => ({ siteId: site.id, fromPath, toUrl, permanent }))
+    for (const part of inChunks(rows, rowsPerInsert(schema.redirects))) {
+        await db.insert(schema.redirects).values(part)
+            .onConflictDoUpdate({ target: [schema.redirects.siteId, schema.redirects.fromPath], set: { toUrl: sql`excluded.to_url`, permanent: sql`excluded.permanent` } })
+    }
     return { added: good.size, skipped }
 })

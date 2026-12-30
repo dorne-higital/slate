@@ -10,7 +10,7 @@ beforeAll(async () => {
     originalDefaults = (await sql`select value from platform_settings where key = 'defaultIncluded'`)[0]?.value ?? null
 })
 afterAll(async () => {
-    if (originalDefaults) await sql`update platform_settings set value = ${JSON.stringify(originalDefaults)}::jsonb where key = 'defaultIncluded'`
+    if (originalDefaults) await sql`update platform_settings set value = ${JSON.stringify(originalDefaults)} where key = 'defaultIncluded'`
     else await sql`delete from platform_settings where key = 'defaultIncluded'`
     await cleanUp()
 })
@@ -79,7 +79,7 @@ describe('Admin › Clients', () => {
     it('a limit of one form refuses a second, and says to ask', async () => {
         const c = await newAccount('clients-forms')
         await sql`update billing_accounts set free_plan = true, status = null, trial_ends_at = null where user_id = ${c.userId}`
-        const forms = Number((await sql`select count(*)::int n from forms where site_id = ${c.siteId}`)[0].n)
+        const forms = Number((await sql`select count(*) n from forms where site_id = ${c.siteId}`)[0].n)
         await admin.client.req('PUT', `/api/admin/clients/${c.siteId}/included`, { included: { formsPerSite: Math.max(1, forms) } })
         const r = await c.client.req('POST', `/api/sites/${c.siteId}/forms`, { name: 'Another' })
         expect(r.status).toBe(402)

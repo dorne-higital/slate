@@ -9,36 +9,30 @@ export default defineEventHandler(async (event) => {
     if (!user.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Not found' })
     const days = [7, 30, 90].includes(Number(getQuery(event).days)) ? Number(getQuery(event).days) : 30
     const db = useDb()
-    const since = sql`now() - make_interval(days => ${days})`
+    const since = daysAgo(days)
 
     // Slate's own exact counts once there are any; Cloudflare until then, and always for page speed.
     // Views older than 13 months are cleared out here.
-    await db.execute(sql`delete from marketing_views where created_at < now() - interval '13 months'`).catch(() => {})
+    const old = new Date()
+    old.setUTCMonth(old.getUTCMonth() - 13)
+    await db.run(sql`delete from marketing_views where created_at < ${old.getTime()}`).catch(() => {})
     const [cloudflare, own, interest, people, accounts, applied] = await Promise.all([
         marketingVisitors(days),
         ownMarketingVisitors(days),
-        db.execute<{ name: string | null, email: string, business: string | null, source: VisitSource | null, created_at: string }>(sql`
-            select name, email, business, source, created_at from interest_signups order by created_at desc`).then(r => r.rows),
-        db.execute<{ id: string, name: string, email: string, source: VisitSource | null, created_at: string, site_id: string | null, site_name: string | null }>(sql`
+        rawRows<{ name: string | null, email: string, business: string | null, source: VisitSource | null, created_at: string }>(sql`
+            select name, email, business, source, created_at from interest_signups order by created_at desc`, { dates: ['created_at'], json: ['source'] }),
+        rawRows<{ id: string, name: string, email: string, source: VisitSource | null, created_at: string, site_id: string | null, site_name: string | null }>(sql`
             select u.id, u.name, u.email, u.signup_source as source, u.created_at,
                 (select s.id from sites s where s.billing_user_id = u.id and s.deleted_at is null order by s.created_at limit 1) as site_id,
                 (select s.name from sites s where s.billing_user_id = u.id and s.deleted_at is null order by s.created_at limit 1) as site_name
-            from "user" u where u.is_platform_admin = false and u.created_at > ${since} order by u.created_at desc`).then(r => r.rows),
-        db.execute<typeof schema.billingAccounts.$inferSelect & { user_id: string }>(sql`select * from billing_accounts`).then(r => r.rows),
-        db.execute<{ status: string, source: VisitSource | null, created_at: string }>(sql`
-            select status, source, created_at from applications where created_at > ${since}`).then(r => r.rows)
+            from "user" u where u.is_platform_admin = false and u.created_at > ${since} order by u.created_at desc`, { dates: ['created_at'], json: ['source'] }),
+        db.select().from(schema.billingAccounts),
+        rawRows<{ status: string, source: VisitSource | null, created_at: string }>(sql`
+            select status, source, created_at from applications where created_at > ${since}`, { dates: ['created_at'], json: ['source'] })
     ])
 
     // Who pays now, with the same rules as the rest of billing
-    const statusOf = new Map(accounts.map((a) => {
-        const r = a as unknown as Record<string, unknown>
-        const acc = {
-            userId: r.user_id, plan: r.plan, interval: r.interval, status: r.status,
-            trialEndsAt: r.trial_ends_at ? new Date(String(r.trial_ends_at)) : null,
-            stripeSubscriptionId: r.stripe_subscription_id, cancelAtPeriodEnd: r.cancel_at_period_end
-        } as typeof schema.billingAccounts.$inferSelect
-        return [String(r.user_id), { status: accountStatus(acc, false), plan: r.plan as string | null }]
-    }))
+    const statusOf = new Map(accounts.map(a => [a.userId, { status: accountStatus(a, false), plan: a.plan as string | null }]))
     const paying = (id: string) => ['active', 'past_due'].includes(statusOf.get(id)?.status ?? '')
 
     const cutoff = Date.now() - days * 86400000

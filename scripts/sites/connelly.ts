@@ -13,7 +13,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from '../db.mjs'
 import { cleanBlocks, newBlock, safeUrl } from '../../shared/utils/blockTypes'
 import { cleanBusinessDetails } from '../../shared/utils/businessDetails'
 import { findGoogleFont, fontCss } from '../../shared/utils/fontCatalogue'
@@ -24,15 +24,11 @@ import { cleanTheme } from '../../shared/utils/siteTheme'
 // Shared code expects Nuxt's auto-imports
 Object.assign(globalThis, { safeUrl, GOOGLE_FONTS_RAW })
 
-const prod = process.argv.includes('--prod')
 const replace = process.argv.includes('--replace')
 const update = process.argv.includes('--update')
 const folder = process.argv.slice(2).find(a => !a.startsWith('--'))
 if (!folder) throw new Error('Give the folder of web-sized photos')
 if (prod && replace) throw new Error('--replace is for the dev database only')
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
-if (!url) throw new Error(prod ? 'PROD_DATABASE_URL_UNPOOLED is not set' : 'NUXT_DATABASE_URL is not set')
-const sql = neon(url)
 const SLUG = 'connelly-upholstery'
 const id = () => crypto.randomUUID()
 
@@ -252,11 +248,11 @@ const footer = [item('About', '/about'), item('Our process', '/process'), item('
 // ── Write it all ──
 const pageRows = pages.map((p, i) => {
     const blocks = JSON.stringify(cleanBlocks(p.blocks))
-    return sql`insert into pages (site_id, title, path, position, status, blocks, published_blocks, published_at, seo_description, updated_by) values (${siteId}, ${p.title}, ${p.path}, ${i}, 'published', ${blocks}, ${blocks}, now(), ${p.seo}, ${admin.id})`
+    return sql`insert into pages (id, site_id, title, path, position, status, blocks, published_blocks, published_at, seo_description, updated_by) values (${newId()}, ${siteId}, ${p.title}, ${p.path}, ${i}, 'published', ${blocks}, ${blocks}, now(), ${p.seo}, ${admin.id})`
 })
 const mediaInserts = mediaRows.map((m: any) => sql`insert into media (id, site_id, key, filename, content_type, size, width, height, alt, favourite, categories, uploaded_by) values (${m.id}, ${siteId}, ${m.key}, ${m.filename}, ${m.type}, ${m.size}, ${m.width}, ${m.height}, ${m.alt}, ${m.favourite}, ${m.categories}, ${admin.id})`)
 const menuUpsert = sql`insert into menus (site_id, slot, items) values (${siteId}, 'header', ${JSON.stringify(header)}), (${siteId}, 'footer', ${JSON.stringify(footer)}), (${siteId}, 'legal', '[]') on conflict (site_id, slot) do update set items = excluded.items, updated_at = now()`
-const redirect = sql`insert into redirects (site_id, from_path, to_url) values (${siteId}, '/gallery', '/work') on conflict do nothing`
+const redirect = sql`insert into redirects (id, site_id, from_path, to_url) values (${newId()}, ${siteId}, '/gallery', '/work') on conflict do nothing`
 
 if (update) {
     await sql.transaction([

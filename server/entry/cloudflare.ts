@@ -3,7 +3,7 @@
 // header from _headers even to a 404. A file can be missing for a moment while a deploy spreads, and browsers would then
 // keep that 404 for a year, breaking the page for them. So a missing build file is answered "not found, don't keep this".
 // Also: client-site pages and pictures are kept in Cloudflare's cache, so most visits don't wake the database
-// (Neon bills for every minute it's awake). Rules in server/utils/edgeCacheRules.ts; a save in the CMS clears them.
+// (fewer database reads). Rules in server/utils/edgeCacheRules.ts; a save in the CMS clears them.
 import '#nitro-internal-pollyfills'
 import { useNitroApp, useRuntimeConfig, useStorage } from 'nitropack/runtime'
 // @ts-expect-error Nitro's virtual module, only there at build time

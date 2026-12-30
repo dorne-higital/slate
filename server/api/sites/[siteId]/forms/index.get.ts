@@ -6,9 +6,9 @@ export default defineEventHandler(async (event) => {
     const rows = await useDb()
         .select({
             form: schema.forms,
-            total: sql<number>`(select count(*)::int from form_replies r where r.form_id = "forms"."id")`,
-            unread: sql<number>`(select count(*)::int from form_replies r where r.form_id = "forms"."id" and r.read_at is null)`,
-            todo: sql<number>`(select count(*)::int from form_replies r where r.form_id = "forms"."id" and r.done_at is null)`
+            total: sql<number>`(select count(*) from form_replies r where r.form_id = "forms"."id")`,
+            unread: sql<number>`(select count(*) from form_replies r where r.form_id = "forms"."id" and r.read_at is null)`,
+            todo: sql<number>`(select count(*) from form_replies r where r.form_id = "forms"."id" and r.done_at is null)`
         })
         .from(schema.forms)
         .where(eq(schema.forms.siteId, site.id))

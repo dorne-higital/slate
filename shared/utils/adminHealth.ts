@@ -1,7 +1,7 @@
-import { quotaLevel, type ResendUsageSummary } from './runningCosts'
+import { D1_PRICES, quotaLevel, type D1UsageSummary, type ResendUsageSummary } from './runningCosts'
 
 /**
- * Admin's health line: one dot per outside service or job, so Dan only opens Cloudflare, Neon, Stripe or Resend when one
+ * Admin's health line: one dot per outside service or job, so Dan only opens Cloudflare, Stripe or Resend when one
  * says to. 'unknown' means it couldn't check (grey), which never counts as a problem. The server gathers the facts
  * (server/utils/adminHealth.ts); these turn them into what the dot says.
  */
@@ -33,14 +33,14 @@ export function paymentsCheck(p: { configured: boolean, failed: number | null, l
     return check('payments', 'Payments', 'warn', `${plural(p.failed, 'Stripe event', 'Stripe events')} didn’t reach Slate this week.`, p.live === false ? 'https://dashboard.stripe.com/test/webhooks' : 'https://dashboard.stripe.com/webhooks')
 }
 
-/** Neon's spend this month against the limit set on the database card (0: no limit) */
-export function databaseCheck(usage: { total: { cost: number }, projected: number } | null, budget: number): ServiceCheck {
-    if (!usage) return check('database', 'Database', 'unknown', 'Add a Neon API key to watch the database’s cost.', '/admin/system')
-    const { cost } = usage.total
-    if (!budget) return check('database', 'Database', 'ok', `${usd(cost)} so far this month.`, '/admin/system')
-    if (cost >= budget) return check('database', 'Database', 'bad', `${usd(cost)} so far, past your ${usd(budget)} limit.`, '/admin/system')
-    if (usage.projected > budget) return check('database', 'Database', 'warn', `On track for ${usd(usage.projected)}, past your ${usd(budget)} limit.`, '/admin/system')
-    return check('database', 'Database', 'ok', `${usd(cost)} so far, on track for ${usd(usage.projected)}.`, '/admin/system')
+/** Whether the database answered just now, and its size and cost this month from Cloudflare's analytics (null: no analytics token) */
+export function databaseCheck(answered: boolean, d1: D1UsageSummary | null): ServiceCheck {
+    if (!answered) return check('database', 'Database', 'bad', 'The database isn’t answering. Check Cloudflare’s status page.', 'https://www.cloudflarestatus.com')
+    if (!d1) return check('database', 'Database', 'ok', 'Answering. Add the Cloudflare analytics token to see its size.', '/admin/system')
+    const size = d1.sizeGb >= 1 ? `${d1.sizeGb.toLocaleString('en-GB', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(d1.sizeGb * 1000))} MB`
+    if (d1.sizeGb >= D1_PRICES.maxGb * 0.8) return check('database', 'Database', 'warn', `${size} of ${D1_PRICES.maxGb} GB. A database can’t grow past ${D1_PRICES.maxGb} GB.`, '/admin/system')
+    if (d1.projectedExtra > 0) return check('database', 'Database', 'warn', `On track to go past what your plan includes, about ${usd(d1.projectedExtra)} extra.`, '/admin/system')
+    return check('database', 'Database', 'ok', `${size} of ${D1_PRICES.maxGb} GB, nothing extra to pay.`, '/admin/system')
 }
 
 /** Resend's daily and monthly sending limits (null: no key on this server) */

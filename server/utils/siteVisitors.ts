@@ -94,21 +94,21 @@ export async function marketingVisitors(days: number): Promise<MarketingVisitors
  * Null when nothing has been counted yet, or the table doesn't exist yet: the caller falls back to Cloudflare.
  */
 export async function ownMarketingVisitors(days: number): Promise<(MarketingVisitors & { since: string }) | null> {
-    const db = useDb()
-    const since = new Date(Date.now() - days * 86400000)
+    const since = daysAgo(days)
     type Agg = { label: string | null, views: number, visits: number }
-    const q = (dim: string, limit: number) => db.execute<Agg>(sql.raw(`
-        select ${dim} as label, count(*)::int as views, count(*) filter (where visit)::int as visits
-        from marketing_views where created_at > '${since.toISOString()}' and ${dim} is not null
-        group by 1 order by views desc limit ${limit}`)).then(r => r.rows)
+    const q = (dim: 'path' | 'ref' | 'country' | 'device' | 'browser' | 'os', limit: number) => rawRows<Agg>(sql`
+        select ${sql.identifier(dim)} as label, count(*) as views, count(*) filter (where visit) as visits
+        from marketing_views where created_at > ${since} and ${sql.identifier(dim)} is not null
+        group by 1 order by views desc limit ${limit}`)
     try {
-        const first = await db.execute<{ first: string | null }>(sql`select min(created_at) as first from marketing_views`).then(r => r.rows[0]?.first)
+        const [firstRow] = await rawRows<{ first: number | null }>(sql`select min(created_at) as first from marketing_views`)
+        const first = firstRow?.first
         if (!first) return null
-        const [total, daily, pages, refs, countries, devices, browsers, systems] = await Promise.all([
-            db.execute<{ views: number, visits: number }>(sql`select count(*)::int as views, count(*) filter (where visit)::int as visits from marketing_views where created_at > ${since.toISOString()}`).then(r => r.rows[0]),
-            db.execute<{ date: string, views: number, visits: number }>(sql`
-                select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as date, count(*)::int as views, count(*) filter (where visit)::int as visits
-                from marketing_views where created_at > ${since.toISOString()} group by 1`).then(r => r.rows),
+        const [[total], daily, pages, refs, countries, devices, browsers, systems] = await Promise.all([
+            rawRows<{ views: number, visits: number }>(sql`select count(*) as views, count(*) filter (where visit) as visits from marketing_views where created_at > ${since}`),
+            rawRows<{ date: string, views: number, visits: number }>(sql`
+                select strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') as date, count(*) as views, count(*) filter (where visit) as visits
+                from marketing_views where created_at > ${since} group by 1`),
             q('path', 30), q('ref', 25), q('country', 20), q('device', 6), q('browser', 10), q('os', 10)
         ])
         const byDay = new Map(daily.map(d => [d.date, d]))

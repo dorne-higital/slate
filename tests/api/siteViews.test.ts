@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, newAccount, sql } from './helpers'
+import { Client, cleanUp, newAccount, sql, flushViews } from './helpers'
 
 // Exact page view counts for each client site's Overview (instead of Cloudflare's sampled ones). Needs migration 0039.
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -23,6 +23,8 @@ describe('client site visitor counts', () => {
         await send('not json')
         await send({ path: '/api/public/page', visit: true })
 
+        await flushViews()
+
         const rows = await sql`select path, visit from site_views where site_id = ${owner.siteId} order by created_at` as { path: string, visit: boolean }[]
         expect(rows).toEqual([{ path: '/', visit: true }, { path: '/about', visit: false }, { path: '/', visit: true }])
 
@@ -36,11 +38,12 @@ describe('client site visitor counts', () => {
 
     it('counts nothing on Slate’s own address or when the owner switched stats off', async () => {
         const owner = await newAccount('siteviews-off')
-        await sql`update sites set integrations = '{"stats":"off"}'::jsonb where id = ${owner.siteId}`
+        await sql`update sites set integrations = '{"stats":"off"}' where id = ${owner.siteId}`
         const [{ slug }] = await sql`select slug from sites where id = ${owner.siteId}` as { slug: string }[]
         await new Client(`${slug}.${host}`).req('POST', '/api/public/site-view', { path: '/', visit: true }, { 'user-agent': CHROME })
         await new Client().req('POST', '/api/public/site-view', { path: '/', visit: true }, { 'user-agent': CHROME })
-        const [{ n }] = await sql`select count(*)::int as n from site_views where site_id = ${owner.siteId}` as { n: number }[]
+        await flushViews()
+        const [{ n }] = await sql`select count(*) as n from site_views where site_id = ${owner.siteId}` as { n: number }[]
         expect(n).toBe(0)
         expect((await owner.client.get(`/api/sites/${owner.siteId}/visitors`)).json).toEqual({ available: false })
     })

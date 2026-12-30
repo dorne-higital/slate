@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Admin's health line: a dot for each outside service or job (shared/utils/adminHealth.ts). Compact on Today, every
-// check written out on System › Health. Asked for in the browser, so the page never waits on GitHub, Stripe or Neon
+// check written out on System › Health. Asked for in the browser, so the page never waits on GitHub, Stripe or Cloudflare
 const props = defineProps<{ full?: boolean }>()
 interface Answer { checks: ServiceCheck[], level: 'ok' | 'warn' | 'bad', checkedAt: string }
 const { data, error, refresh } = useAsyncData('admin-health', () => $fetch<Answer>('/api/admin/health'), { server: false, lazy: true })

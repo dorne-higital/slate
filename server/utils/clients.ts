@@ -35,20 +35,20 @@ export function clientStatus(status: BillingStatus, account: Account | null | un
  */
 export async function clientRows(siteIds?: string[]): Promise<ClientRow[]> {
     const db = useDb()
-    const where = siteIds ? and(isNull(schema.sites.deletedAt), inArray(schema.sites.id, siteIds)) : isNull(schema.sites.deletedAt)
-    const sites = await db.select().from(schema.sites).where(where).orderBy(schema.sites.name)
+    // D1 takes at most 100 values a query, so long lists of ids are looked up in pieces
+    const sites = siteIds
+        ? (await chunked(siteIds, part => db.select().from(schema.sites).where(and(isNull(schema.sites.deletedAt), inArray(schema.sites.id, part))))).sort((a, b) => a.name.localeCompare(b.name))
+        : await db.select().from(schema.sites).where(isNull(schema.sites.deletedAt)).orderBy(schema.sites.name)
     if (!sites.length) return []
     const payers = [...new Set(sites.map(s => s.billingUserId).filter(Boolean))] as string[]
     const ids = sites.map(s => s.id)
     const [accounts, users, pages, storage, defaults] = await Promise.all([
-        payers.length ? db.select().from(schema.billingAccounts).where(inArray(schema.billingAccounts.userId, payers)) : [],
-        payers.length ? db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, isPlatformAdmin: schema.user.isPlatformAdmin }).from(schema.user).where(inArray(schema.user.id, payers)) : [],
-        db.select({ siteId: schema.pages.siteId, n: sql<number>`count(*)::int` }).from(schema.pages).where(inArray(schema.pages.siteId, ids)).groupBy(schema.pages.siteId),
-        payers.length
-            ? db.select({ userId: schema.sites.billingUserId, n: sql<string>`coalesce(sum(${schema.media.size}), 0)::bigint` })
-                .from(schema.media).innerJoin(schema.sites, eq(schema.sites.id, schema.media.siteId))
-                .where(inArray(schema.sites.billingUserId, payers)).groupBy(schema.sites.billingUserId)
-            : [],
+        chunked(payers, part => db.select().from(schema.billingAccounts).where(inArray(schema.billingAccounts.userId, part))),
+        chunked(payers, part => db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, isPlatformAdmin: schema.user.isPlatformAdmin }).from(schema.user).where(inArray(schema.user.id, part))),
+        chunked(ids, part => db.select({ siteId: schema.pages.siteId, n: sql<number>`count(*)` }).from(schema.pages).where(inArray(schema.pages.siteId, part)).groupBy(schema.pages.siteId)),
+        chunked(payers, part => db.select({ userId: schema.sites.billingUserId, n: sql<string>`coalesce(sum(${schema.media.size}), 0)` })
+            .from(schema.media).innerJoin(schema.sites, eq(schema.sites.id, schema.media.siteId))
+            .where(inArray(schema.sites.billingUserId, part)).groupBy(schema.sites.billingUserId)),
         getDefaultIncluded()
     ])
     const { sitesDomain } = useRuntimeConfig().public

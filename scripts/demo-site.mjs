@@ -8,13 +8,12 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from './db.mjs'
 
 const BASE = process.env.DEMO_BASE_URL ?? 'http://localhost:3002'
 if (!/localhost|127\.0\.0\.1/.test(BASE)) throw new Error('The demo site is only ever built locally')
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const TURNSTILE = 'XXXX.DUMMY.TOKEN.XXXX' // Cloudflare's test token: the test server accepts it
-const sql = neon(process.env.NUXT_DATABASE_URL)
 
 // ── Login ──
 let email = process.env.DEMO_EMAIL
@@ -219,8 +218,8 @@ if (form) {
     for (const [name, mail, msg, hoursAgo, read, done] of people) {
         const data = { [label('text', 'Name')]: name, [label('email', 'Email')]: mail, [label('textarea', 'Message')]: msg }
         const at = new Date(Date.now() - hoursAgo * 3600_000)
-        await sql`insert into form_replies (site_id, form_id, data, page_path, created_at, read_at, done_at)
-            values (${siteId}, ${form.id}, ${JSON.stringify(data)}, '/get-a-quote', ${at}, ${read ? at : null}, ${done ? at : null})`
+        await sql`insert into form_replies (id, site_id, form_id, data, page_path, created_at, read_at, done_at)
+            values (${newId()}, ${siteId}, ${form.id}, ${JSON.stringify(data)}, '/get-a-quote', ${at}, ${read ? at : null}, ${done ? at : null})`
     }
     console.log('Added 4 form replies')
 }

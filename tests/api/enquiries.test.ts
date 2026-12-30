@@ -26,11 +26,11 @@ describe('project enquiries', async () => {
     }
 
     it.skipIf(!available)('lands in Applications for platform admins only, and a second one updates it', async () => {
-        const before = (await sql`select count(*)::int n from form_replies`)[0]!.n
+        const before = (await sql`select count(*) n from form_replies`)[0]!.n
         const r = await new Client().post('/api/marketing/enquiry', { answers: answersFor('Billy Bloggs'), startedAt: Date.now() - 10000, turnstile: TURNSTILE_TEST_TOKEN })
         expect(r.status).toBe(200)
         // Not kept as a form reply any more
-        expect((await sql`select count(*)::int n from form_replies`)[0]!.n).toBe(before)
+        expect((await sql`select count(*) n from form_replies`)[0]!.n).toBe(before)
 
         const rows = await sql`select * from applications where email = ${EMAIL}`
         expect(rows).toHaveLength(1)

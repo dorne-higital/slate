@@ -52,8 +52,8 @@ export async function sendSignInLink(event: H3Event, site: Site, email: string) 
     const ip = getRequestHeader(event, 'cf-connecting-ip') || getRequestIP(event, { xForwardedFor: true }) || 'unknown'
     const sender = await senderHash(ip)
     const [counts] = await db.select({
-        byEmail: sql<number>`count(*) filter (where ${schema.customerSignIns.email} = ${email} and ${schema.customerSignIns.createdAt} > now() - interval '30 minutes')::int`,
-        bySender: sql<number>`count(*) filter (where ${schema.customerSignIns.senderHash} = ${sender})::int`
+        byEmail: sql<number>`count(*) filter (where ${schema.customerSignIns.email} = ${email} and ${schema.customerSignIns.createdAt} > ${Date.now() - 30 * 60 * 1000})`,
+        bySender: sql<number>`count(*) filter (where ${schema.customerSignIns.senderHash} = ${sender})`
     }).from(schema.customerSignIns).where(and(eq(schema.customerSignIns.siteId, site.id), gt(schema.customerSignIns.createdAt, new Date(Date.now() - 3600 * 1000))))
     if ((counts?.byEmail ?? 0) >= 3 || (counts?.bySender ?? 0) >= 10) return
     const token = newToken()
@@ -72,7 +72,7 @@ export async function useSignInToken(site: Site, token: string): Promise<Custome
     const db = useDb()
     // Works as often as it's opened until it expires: email apps open links to check them before the customer does,
     // so a link that only worked once would often be used up before they clicked it. used_at keeps the first time
-    const [link] = await db.update(schema.customerSignIns).set({ usedAt: sql`coalesce(${schema.customerSignIns.usedAt}, now())` })
+    const [link] = await db.update(schema.customerSignIns).set({ usedAt: sql`coalesce(${schema.customerSignIns.usedAt}, ${Date.now()})` })
         .where(and(eq(schema.customerSignIns.siteId, site.id), eq(schema.customerSignIns.tokenHash, await hashToken(token)), gt(schema.customerSignIns.expiresAt, new Date())))
         .returning({ email: schema.customerSignIns.email })
     if (!link) return null

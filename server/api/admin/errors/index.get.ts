@@ -7,10 +7,10 @@ export default defineEventHandler(async (event) => {
     const day = new Date(Date.now() - 24 * 3600 * 1000)
     const groups = await db.select({
         fingerprint: schema.errorLogs.fingerprint,
-        total: sql<number>`count(*)::int`,
-        today: sql<number>`count(*) filter (where ${schema.errorLogs.createdAt} > ${day})::int`,
-        firstSeen: sql<string>`min(${schema.errorLogs.createdAt})`,
-        lastSeen: sql<string>`max(${schema.errorLogs.createdAt})`
+        total: sql<number>`count(*)`,
+        today: sql<number>`count(*) filter (where ${schema.errorLogs.createdAt} > ${day.getTime()})`,
+        firstSeen: sql<number>`min(${schema.errorLogs.createdAt})`,
+        lastSeen: sql<number>`max(${schema.errorLogs.createdAt})`
     }).from(schema.errorLogs).groupBy(schema.errorLogs.fingerprint).orderBy(desc(sql`max(${schema.errorLogs.createdAt})`)).limit(100)
     // The latest occurrence of each group, for its message, path and stack
     const latest = await Promise.all(groups.map(g => db.select().from(schema.errorLogs).where(eq(schema.errorLogs.fingerprint, g.fingerprint)).orderBy(desc(schema.errorLogs.createdAt)).limit(1).then(r => r[0]!)))

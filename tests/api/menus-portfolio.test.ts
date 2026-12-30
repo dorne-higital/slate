@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { Client, cleanUp, newAccount, sql } from './helpers'
+import { Client, cleanUp, newAccount, sql, newId } from './helpers'
 
 let ana: Awaited<ReturnType<typeof newAccount>>
 let visitor: Client
@@ -81,12 +81,12 @@ describe('food and drink menus', () => {
         expect((await eve.client.del(`/api/sites/${eve.siteId}/food-menus/${list[0].id}`)).status).toBe(404)
     })
 
-    it('need the Business plan to make', async () => {
+    it('need food menus in the client’s agreement to make', async () => {
         const sam = await newAccount('food-starter')
-        await sql`update billing_accounts set status = 'active', plan = 'starter', interval = 'month', trial_ends_at = null where user_id = ${sam.userId}`
+        await sql`update billing_accounts set included = ${JSON.stringify({ sites: 1, pagesPerSite: 20, formsPerSite: 20, peoplePerSite: 5, storageGB: 25, blog: true, foodMenus: false, integrations: 'all' })} where user_id = ${sam.userId}`
         const r = await sam.client.post(`/api/sites/${sam.siteId}/food-menus`, { name: 'Lunch' })
         expect(r.status).toBe(402)
-        expect(r.json.statusMessage).toMatch(/Business and Studio/)
+        expect(r.json.statusMessage).toMatch(/aren’t included in your plan/)
     })
 })
 
@@ -95,7 +95,7 @@ describe('portfolio pictures', () => {
     beforeAll(async () => {
         ids = []
         for (const [i, type] of ['image/jpeg', 'image/jpeg', 'image/png', 'application/pdf'].entries()) {
-            const [row] = await sql`insert into media (site_id, key, filename, content_type, size) values (${ana.siteId}, ${`test/${ana.siteId}/${i}-${Date.now()}`}, ${`pic-${i}`}, ${type}, 100) returning id` as { id: string }[]
+            const [row] = await sql`insert into media (id, site_id, key, filename, content_type, size) values (${newId()}, ${ana.siteId}, ${`test/${ana.siteId}/${i}-${Date.now()}`}, ${`pic-${i}`}, ${type}, 100) returning id` as { id: string }[]
             ids.push(row!.id)
         }
     })

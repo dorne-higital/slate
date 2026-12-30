@@ -1,40 +1,46 @@
 /**
- * Restores a Slate backup (from Admin → Backups) into an EMPTY database that already has Slate's tables
- * (e.g. a new Neon branch created "schema only", or one you've run `yarn db:migrate` against).
+ * Restores a Slate backup (from Admin → Backups) into an EMPTY D1 database that already has Slate's tables.
  *
- *   RESTORE_DATABASE_URL=postgres://… node --experimental-strip-types scripts/restore-backup.ts slate-2026-11-27-02-00.json.gz
- *   Add --check to only read the file and print what's in it.
+ *   yarn db:restore slate-2026-12-31-02-00.json.gz --check                     only read the file and say what's in it
+ *   yarn db:restore slate-2026-12-31-02-00.json.gz --to local                  into SLATE_DB_FILE (default .data/slate.db)
+ *   yarn db:restore slate-2026-12-31-02-00.json.gz --to remote --db slate-restore
  *
- * It never touches a database with data in it. To swap the live site over, point NUXT_DATABASE_URL at the restored branch.
+ * For a live restore, make a new D1 database first and give it Slate's tables:
+ *   npx wrangler d1 create slate-restore --jurisdiction eu
+ *   npx wrangler d1 migrations apply slate-restore --remote        (with that database added to wrangler.jsonc)
+ * then point the DB binding in wrangler.jsonc at it and deploy. It never touches a database with data in it.
+ *
+ * Reads both kinds of backup: slate-backup-2 (D1, values as stored) and slate-backup-1 (from Neon, converted here).
  */
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { neon } from '@neondatabase/serverless'
+import { getTableName } from 'drizzle-orm'
+import { checkCounts, countRows, loadSqlFile, orderedTables, upserts, writeSqlFile } from './d1-rows.ts'
 
+const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined }
 const file = process.argv.find(a => a.endsWith('.json.gz'))
-const checkOnly = process.argv.includes('--check')
-if (!file) throw new Error('Give the backup file, e.g. slate-2026-11-27-02-00.json.gz')
+if (!file) throw new Error('Give the backup file, e.g. slate-2026-12-31-02-00.json.gz')
 const backup = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as { format: string, createdAt: string, tables: { name: string, rows: Record<string, unknown>[] }[] }
-if (backup.format !== 'slate-backup-1') throw new Error('That isn’t a Slate backup file')
-console.log(`Backup from ${backup.createdAt}`)
-for (const t of backup.tables) console.log(`  ${t.name.padEnd(18)} ${t.rows.length}`)
-if (checkOnly) process.exit(0)
+const shape = backup.format === 'slate-backup-2' ? 'd1' : backup.format === 'slate-backup-1' ? 'postgres' : null
+if (!shape) throw new Error('That isn’t a Slate backup file')
+console.log(`Backup from ${backup.createdAt} (${shape === 'd1' ? 'D1' : 'Neon'})`)
+for (const t of backup.tables) console.log(`  ${t.name.padEnd(24)} ${t.rows.length}`)
+if (process.argv.includes('--check')) process.exit(0)
 
-const url = process.env.RESTORE_DATABASE_URL
-if (!url) throw new Error('Set RESTORE_DATABASE_URL to the empty database to restore into')
-const sql = neon(url)
-const schemaName = process.env.RESTORE_SCHEMA ?? 'public'
-if (!/^[a-z_][a-z0-9_]*$/.test(schemaName)) throw new Error('RESTORE_SCHEMA must be a plain schema name')
-const table = (name: string) => `"${schemaName}"."${name}"`
-for (const t of backup.tables) {
-    const [{ n }] = await sql.query(`select count(*)::int n from ${table(t.name)}`) as { n: number }[]
-    if (n > 0) throw new Error(`"${t.name}" already has ${n} rows. Restore only into an empty database.`)
-}
-for (const t of backup.tables) {
-    for (let i = 0; i < t.rows.length; i += 500) {
-        const batch = t.rows.slice(i, i + 500)
-        await sql.query(`insert into ${table(t.name)} select * from json_populate_recordset(null::${table(t.name)}, $1::json)`, [JSON.stringify(batch)])
-    }
-    console.log(`restored ${t.name}: ${t.rows.length}`)
-}
-console.log('Done.')
+const to = arg('to')
+if (to !== 'local' && to !== 'remote') throw new Error('Say where to: --to local, or --to remote --db <an empty D1 database>')
+const dbName = arg('db')
+if (to === 'remote' && !dbName) throw new Error('Name the empty D1 database to restore into: --db slate-restore')
+
+const rowsOf = new Map(backup.tables.map(t => [t.name, t.rows]))
+const tables = orderedTables().filter(t => rowsOf.has(getTableName(t)))
+const names = tables.map(t => getTableName(t))
+const before = await countRows(names, to, dbName)
+const full = Object.entries(before).filter(([, n]) => n > 0)
+if (full.length) throw new Error(`${full.map(([t, n]) => `${t} has ${n} rows`).join(', ')}. Restore only into an empty database.`)
+
+const statements = tables.flatMap(t => upserts(t, rowsOf.get(getTableName(t))!, shape))
+const sqlFile = writeSqlFile('restore', statements)
+console.log(`${statements.length} rows → ${sqlFile}`)
+await loadSqlFile(sqlFile, statements, to, dbName)
+checkCounts('the backup', Object.fromEntries(tables.map(t => [getTableName(t), rowsOf.get(getTableName(t))!.length])), await countRows(names, to, dbName))

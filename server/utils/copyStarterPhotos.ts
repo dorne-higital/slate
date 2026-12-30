@@ -20,6 +20,6 @@ export async function copyStarterPhotos(siteId: string, template: TemplateKey, u
         return { p, row: { id, siteId, key, filename: starterPhotoFilename(p), contentType: 'image/jpeg', size: bytes.length, width: p.width, height: p.height, alt: p.alt, favourite: p.name.startsWith('work'), uploadedBy: userId } }
     }))
     const done = copied.filter(c => c !== null)
-    if (done.length) await useDb().insert(schema.media).values(done.map(c => c.row))
+    for (const part of inChunks(done.map(c => c.row), rowsPerInsert(schema.media))) await useDb().insert(schema.media).values(part)
     return Object.fromEntries(done.map(c => [c.p.name, { url: mediaUrl(c.row.key), alt: c.p.alt }]))
 }

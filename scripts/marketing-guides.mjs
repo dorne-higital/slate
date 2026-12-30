@@ -5,10 +5,8 @@
 //   node --env-file=.env scripts/marketing-guides.mjs --prod    (live database)
 //
 // Bodies use Slate's post format: blank lines between paragraphs, "## " headings, "- " list items.
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from './db.mjs'
 
-const prod = process.argv.includes('--prod')
-const sql = neon(prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL)
 const [site] = await sql`select id from sites where slug = 'slate-guides'`
 if (!site) throw new Error('Run scripts/marketing-site.mjs first')
 const [admin] = await sql`select id from "user" where is_platform_admin order by created_at limit 1`
@@ -265,8 +263,8 @@ for (const [i, g] of GUIDES.entries()) {
     const [cat] = await sql`select id from post_categories where site_id = ${site.id} and slug = ${g.category}`
     // Stagger the dates a little so the list has a sensible order
     const publishedAt = new Date(Date.now() - (GUIDES.length - i) * 3600_000)
-    await sql`insert into posts (site_id, category_id, title, slug, excerpt, body, status, published_at, author_id)
-        values (${site.id}, ${cat?.id ?? null}, ${g.title}, ${g.slug}, ${g.excerpt}, ${g.body}, 'published', ${publishedAt}, ${admin.id})`
+    await sql`insert into posts (id, site_id, category_id, title, slug, excerpt, body, status, published_at, author_id)
+        values (${newId()}, ${site.id}, ${cat?.id ?? null}, ${g.title}, ${g.slug}, ${g.excerpt}, ${g.body}, 'published', ${publishedAt}, ${admin.id})`
     added++
 }
 console.log(`Added ${added} guide${added === 1 ? '' : 's'} (${GUIDES.length - added} already there)`)

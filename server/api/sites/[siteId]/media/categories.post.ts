@@ -11,10 +11,13 @@ export default defineEventHandler(async (event) => {
     await useDb().update(schema.media)
         .set({
             categories: to
-                ? sql`array(select distinct on (lower(c)) c from unnest(array_append(array(select c from unnest(${schema.media.categories}) c where lower(c) <> lower(${from})), ${to}::text)) c)`
-                : sql`array(select c from unnest(${schema.media.categories}) c where lower(c) <> lower(${from}))`
+                ? sql`(select json_group_array(c) from (
+                    select value as c from json_each(${schema.media.categories}) where lower(value) <> lower(${from})
+                    union all
+                    select ${to} where not exists (select 1 from json_each(${schema.media.categories}) where lower(value) = lower(${to}) and lower(value) <> lower(${from}))))`
+                : sql`(select json_group_array(value) from json_each(${schema.media.categories}) where lower(value) <> lower(${from}))`
         })
-        .where(sql`${schema.media.siteId} = ${site.id} and exists (select 1 from unnest(${schema.media.categories}) c where lower(c) = lower(${from}))`)
+        .where(sql`${schema.media.siteId} = ${site.id} and exists (select 1 from json_each(${schema.media.categories}) where lower(value) = lower(${from}))`)
     const rows = await useDb().select().from(schema.media).where(eq(schema.media.siteId, site.id))
     return { categories: mediaCategoriesOf(rows) }
 })

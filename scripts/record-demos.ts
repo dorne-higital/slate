@@ -8,7 +8,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from './db.mjs'
 import ffmpeg from 'ffmpeg-static'
 import { chromium, type Locator, type Page } from 'playwright-core'
 
@@ -19,7 +19,6 @@ const RAW = resolve('.demo/raw')
 const W = 1440
 const H = 900
 if (!process.env.DEMO_EMAIL || !process.env.DEMO_PASSWORD) throw new Error('Run scripts/demo-site.mjs first (it sets DEMO_EMAIL and DEMO_PASSWORD in .env)')
-const sql = neon(process.env.NUXT_DATABASE_URL!)
 const [{ id: SITE, slug: SLUG }] = await sql`select s.id, s.slug from sites s join site_members m on m.site_id = s.id join "user" u on u.id = m.user_id where u.email = ${process.env.DEMO_EMAIL} and s.deleted_at is null order by s.created_at limit 1` as { id: string, slug: string }[]
 const LIVE = BASE.replace('://', `://${SLUG}.`)
 
