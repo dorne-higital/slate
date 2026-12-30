@@ -10,6 +10,10 @@
     },
     "observability": { "enabled": true },
     // Uploaded images and files (Media library). Locally, .data/media stands in for it.
+    // Slate's database (EU jurisdiction). Migrations: yarn db:migrate:prod
+    "d1_databases": [
+        { "binding": "DB", "database_name": "slate", "database_id": "95bfe0e0-1cf0-4eee-8aff-9e76d9569db4", "migrations_dir": "db/d1-migrations" }
+    ],
     "r2_buckets": [
         { "binding": "MEDIA", "bucket_name": "slate-media", "preview_bucket_name": "slate-media-preview" }
     ],

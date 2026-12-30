@@ -87,15 +87,18 @@ export function writeSqlFile(label: string, statements: string[]) {
 
 /** Row counts per table, in the local file (SLATE_DB_FILE, default .data/slate.db) or a D1 database on Cloudflare */
 export async function countRows(names: string[], to: 'local' | 'remote', d1Name = D1_NAME): Promise<Record<string, number>> {
-    const sel = names.map(n => `select '${n}' t, count(*) n from ${quoteName(n)}`).join(' union all ')
+    // One row of counts (D1 refuses a long union all)
+    const sel = `select ${names.map(n => `(select count(*) from ${quoteName(n)}) as ${quoteName(n)}`).join(', ')}`
+    let row: Record<string, unknown>
     if (to === 'local') {
         const c = createClient({ url: `file:${process.env.SLATE_DB_FILE || '.data/slate.db'}` })
-        const rows = (await c.execute(sel)).rows
+        row = (await c.execute(sel)).rows[0] as Record<string, unknown>
         c.close()
-        return Object.fromEntries(rows.map(r => [String(r.t), Number(r.n)]))
+    } else {
+        const out = execFileSync('npx', ['wrangler', 'd1', 'execute', d1Name, '--remote', '--json', '--command', sel], { encoding: 'utf8' })
+        row = JSON.parse(out)[0].results[0]
     }
-    const out = execFileSync('npx', ['wrangler', 'd1', 'execute', d1Name, '--remote', '--json', '--command', sel], { encoding: 'utf8' })
-    return Object.fromEntries((JSON.parse(out)[0].results as { t: string, n: number }[]).map(r => [r.t, r.n]))
+    return Object.fromEntries(names.map(n => [n, Number(row[n])]))
 }
 
 /** Runs the SQL file in one go: locally inside a transaction, on Cloudflare with wrangler (asks nothing: --yes) */
