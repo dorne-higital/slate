@@ -1,6 +1,10 @@
 <script setup lang="ts">
 const props = defineProps<{ eyebrow?: string, heading?: string, align?: string, size?: string, style?: string, items?: { value?: string, label?: string }[] }>()
-const band = computed(() => choice('stats', 'style', props.style) === 'band')
+const style = computed(() => choice('stats', 'style', props.style))
+const band = computed(() => style.value === 'band')
+// Cards: each number in its own card (the theme's card style); tinted cards take the site's tints in turn
+const cards = computed(() => style.value === 'cards' || style.value === 'tinted')
+const tinted = computed(() => style.value === 'tinted')
 const centre = computed(() => choice('stats', 'align', props.align) === 'centre')
 const small = computed(() => choice('stats', 'size', props.size) === 'small')
 // Up to 4 a row on tablets and computers, 2 on phones (fewer when there are fewer numbers)
@@ -11,9 +15,9 @@ const cols = computed(() => ({ '--cols': Math.max(1, Math.min(props.items?.lengt
     <section class="blk">
         <div class="blk-inner">
             <BlockHeading :eyebrow="eyebrow" :heading="heading" :centre="centre" />
-            <dl class="stats" :class="{ centre, small, band }" :style="cols">
-                <div v-for="(s, i) in items" :key="i" class="stat">
-                    <dt class="blk-muted">{{ s.label }}</dt>
+            <dl class="stats" :class="{ centre, small, band, cards, tinted }" :style="cols">
+                <div v-for="(s, i) in items" :key="i" class="stat" :class="cards && (tinted ? `blk-card blk-tint-${(i % 4) + 1}` : 'blk-card')">
+                    <dt :class="{ 'blk-muted': !tinted }">{{ s.label }}</dt>
                     <dd class="num" :class="band && `t${(i % 4) + 1}`">{{ s.value }}</dd>
                 </div>
             </dl>
@@ -40,6 +44,13 @@ dt { font-size: 16px; font-weight: 600; }
 :global(.sec.bg-dark .band .num.t2) { color: var(--site-tint-2, var(--site-primary)); }
 :global(.sec.bg-dark .band .num.t3) { color: var(--site-tint-3, var(--site-primary)); }
 :global(.sec.bg-dark .band .num.t4) { color: var(--site-tint-4, var(--site-primary)); }
+.cards { gap: 20px; }
+.cards .stat { gap: 10px; padding: 28px 24px; }
+.cards .num { font-size: clamp(40px, 4.6cqi, 60px); }
+.cards.small .num { font-size: clamp(28px, 3cqi, 36px); }
+.tinted .stat { box-shadow: var(--site-card-ring, none); }
+.tinted .num { color: inherit; }
+.tinted dt { opacity: .8; }
 /* Tablets: 4 across, so a band's number sits above its words */
 @container site (max-width: 900px) {
     .band .stat { align-items: center; flex-direction: column-reverse; gap: 6px; text-align: center; }
@@ -51,6 +62,9 @@ dt { font-size: 16px; font-weight: 600; }
     dt { font-size: 15px; }
     .band { gap: 20px 10px; }
     .band .stat { align-items: center; flex-direction: column-reverse; gap: 4px; text-align: center; }
+    .cards { gap: 12px; }
+    .cards .stat { padding: 20px 16px; }
+    .cards .num { font-size: clamp(30px, 9cqi, 40px); }
     .band .num { font-size: 38px; }
     .band dt { font-size: 12px; }
 }
