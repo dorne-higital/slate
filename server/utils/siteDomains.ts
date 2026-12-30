@@ -72,7 +72,10 @@ export async function connectDomain(site: typeof schema.sites.$inferSelect, host
 
     for (const hostname of fresh) {
         const cf = await createCustomHostname(hostname)
-        await db.insert(schema.domains).values({ hostname, siteId: site.id, cloudflareId: cf.id, status: 'pending' }).onConflictDoNothing()
+        // Cloudflare gives the TXT ownership record straight away. Keep it, so the setup steps show it from the start:
+        // a bare domain on an ALIAS or flattened record (Hostinger, IONOS…) can only be verified with it
+        const verify = ownershipRecord(cf)
+        await db.insert(schema.domains).values({ hostname, siteId: site.id, cloudflareId: cf.id, status: 'pending', verifyName: verify?.name ?? null, verifyValue: verify?.value ?? null }).onConflictDoNothing()
     }
     if (fresh.length) await markDomainsBusy()
 
