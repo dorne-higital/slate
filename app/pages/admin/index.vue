@@ -18,9 +18,33 @@ const [{ data: ov }, { data: clients }] = await Promise.all([
     useAsyncData('admin-clients-totals', () => fetcher<{ totals: { paying: number, monthlyPence: number, trial: number } }>('/api/admin/clients').then(r => ({ totals: r.totals })))
 ])
 const counts = useAdminCounts()
+// Dan's own reminders whose date has come (System › Health has them all)
+interface Lists { due: Reminder[], upcoming: Reminder[] }
+const { data: reminders } = useAsyncData('admin-reminders', () => $fetch<Lists>('/api/admin/reminders'), { server: false, lazy: true })
+const adding = ref(false)
+const doneBusy = ref('')
+const doneError = ref('')
+async function done(id: string) {
+    doneBusy.value = id
+    doneError.value = ''
+    try {
+        reminders.value = await $fetch<Lists>(`/api/admin/reminders/${id}`, { method: 'DELETE' })
+    } catch {
+        doneError.value = 'Couldn’t mark that done. Try again in a minute.'
+    } finally {
+        doneBusy.value = ''
+    }
+}
+function added(lists: Lists) {
+    reminders.value = lists
+    adding.value = false
+}
 // The health line covers errors, backups and domains, so they're left out here
 const HEALTH_KINDS = ['errors', 'backup', 'domain-order', 'domain']
-const needs = computed(() => [
+// A reminder has its id, for the Done button
+interface Need { kind: string, text: string, detail: string, link?: string, id?: string }
+const needs = computed<Need[]>(() => [
+    ...(reminders.value?.due ?? []).map(r => ({ kind: 'reminder', id: r.id, text: r.text, detail: '', link: r.link || undefined })),
     ...(counts.value.applications ? [{ kind: 'application', text: `${counts.value.applications} new ${counts.value.applications === 1 ? 'application' : 'applications'}`, detail: 'Read them and set up the ones you’ll build', link: '/admin/applications' }] : []),
     ...(ov.value?.attention ?? []).filter(a => !HEALTH_KINDS.includes(a.kind)),
     ...(counts.value.reviews ? [{ kind: 'review', text: `${counts.value.reviews} ${counts.value.reviews === 1 ? 'review' : 'reviews'} to look at`, detail: 'Choose which go on slatecms.co.uk', link: '/admin/reviews' }] : [])
@@ -41,15 +65,23 @@ const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'nu
             <AdminHealthLine />
 
             <section class="panel box" aria-labelledby="needs-h">
-                <h2 id="needs-h">Needs you</h2>
+                <div class="needs-top">
+                    <h2 id="needs-h">Needs you</h2>
+                    <button v-if="!adding" type="button" class="btn btn-plain btn-sm" @click="adding = true">Add a reminder</button>
+                </div>
+                <AdminReminderForm v-if="adding" @saved="added" @cancel="adding = false" />
                 <ul v-if="needs.length" class="attn">
-                    <li v-for="(a, i) in needs" :key="i" :class="`k-${a.kind}`">
-                        <NuxtLink v-if="a.link" :to="a.link" class="attn-link"><b>{{ a.text }}</b></NuxtLink>
-                        <b v-else>{{ a.text }}</b>
-                        <span v-if="a.detail" class="muted">{{ a.detail }}</span>
+                    <li v-for="(a, i) in needs" :key="a.id ?? i" :class="`k-${a.kind}`">
+                        <div class="attn-text">
+                            <NuxtLink v-if="a.link" :to="a.link" :external="!a.link.startsWith('/')" :target="a.link.startsWith('/') ? undefined : '_blank'" class="attn-link"><b>{{ a.text }}</b></NuxtLink>
+                            <b v-else>{{ a.text }}</b>
+                            <span v-if="a.detail" class="muted">{{ a.detail }}</span>
+                        </div>
+                        <button v-if="a.id" type="button" class="btn btn-ghost btn-sm" :disabled="doneBusy === a.id" @click="done(a.id!)">Done</button>
                     </li>
                 </ul>
                 <p v-else class="muted">Nothing right now.</p>
+                <p v-if="doneError" class="error-box">{{ doneError }}</p>
             </section>
 
             <ul v-if="ov && clients" class="kpis" aria-label="Key numbers">
@@ -71,7 +103,9 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 h2 { font-size: 17px; margin: 0; }
 .box { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
 .attn { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
-.attn li { border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.needs-top { align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.attn li { align-items: center; border-top: 1px solid var(--line-soft); display: flex; gap: 12px; justify-content: space-between; padding: 10px 0; }
+.attn-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .attn li:first-child { border-top: 0; padding-top: 0; }
 .attn-link { color: var(--quarry); text-decoration: none; }
 .attn-link:hover { text-decoration: underline; }

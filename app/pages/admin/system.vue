@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Admin › System › Health: every health check written out, what Slate's outside services cost this month, and where
-// hello@ mail goes. Errors, Backups and Domains are the other tabs. Platform admins only
+// Admin › System › Health: every health check written out, Dan's reminders, what Slate's outside services cost this
+// month, and where hello@ mail goes. Errors, Backups and Domains are the other tabs. Platform admins only
 definePageMeta({ middleware: 'auth' })
 const { me } = useMe()
 if (me.value && !me.value.isPlatformAdmin) throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
@@ -16,6 +16,7 @@ useHead({ title: 'Health · Slate admin' })
                 <p class="muted">Whether Slate and the services it runs on are working, and what they cost this month.</p>
             </div>
             <AdminHealthLine full />
+            <AdminReminders />
             <section aria-labelledby="costs-h">
                 <h2 id="costs-h">Running costs</h2>
                 <AdminCosts />
