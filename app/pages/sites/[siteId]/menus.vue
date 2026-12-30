@@ -211,7 +211,7 @@ const themeVars = computed(() => siteThemeVars(site.value?.theme as SiteTheme))
                     <p class="muted">Pick a link on the left to change it.</p>
                 </template>
 
-                <div class="mini" :style="themeVars">
+                <div class="mini page-area" :style="themeVars">
                     <SiteHeader v-if="slot === 'header'" :name="site?.name ?? ''" :items="items" :theme="(site?.theme as SiteTheme)" :socials="(site?.socials as SiteSocials)" preview />
                     <SiteFooter v-else :name="site?.name ?? ''" :items="drafts.footer" :legal="drafts.legal" :theme="(site?.theme as SiteTheme)" :socials="(site?.socials as SiteSocials)" :business="((site as { business?: BusinessDetails } | null)?.business)" preview />
                 </div>
