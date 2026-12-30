@@ -18,6 +18,17 @@ const buttons = computed(() => tree.value.filter(i => i.button))
 // No links, buttons or social icons: just the logo, with no empty menu (or menu button) beside it
 const hasMenu = computed(() => tree.value.length > 0 || !!t.value.headerSocials)
 const open = ref(false)
+// Previews (editor, Theme, Layout, Menus) aren't inside the live site's page box, so the header's own
+// width rules can't see how wide it is. Measure it instead: narrow previews show the phone menu button
+const root = ref<HTMLElement | null>(null)
+const narrow = ref(false)
+let sizeWatch: ResizeObserver | null = null
+onMounted(() => {
+    if (!props.preview || !root.value) return
+    sizeWatch = new ResizeObserver(([e]) => { narrow.value = (e?.contentRect.width ?? 1000) <= 720 })
+    sizeWatch.observe(root.value)
+})
+const isCompact = computed(() => props.compact || (props.preview && narrow.value))
 // Phone menu › Next level: the parent whose sub-pages are showing (null: the main list)
 const sub = ref<string | null>(null)
 const subItem = computed(() => links.value.find(i => i.id === sub.value) ?? null)
@@ -82,6 +93,7 @@ watch(open, (v) => {
     }
 })
 onBeforeUnmount(() => {
+    sizeWatch?.disconnect()
     if (open.value) document.documentElement.style.overflow = ''
     window.removeEventListener('keydown', onKey)
     window.removeEventListener('resize', onResize)
@@ -89,7 +101,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <header class="sh" :class="[`style-${t.headerStyle}`, {
+    <header ref="root" class="sh" :class="[`style-${t.headerStyle}`, {
         'cur-marker': t.headerCurrent === 'marker', 'hb-dark': t.headerButton === 'dark', 'mm-tinted': t.mobileMenu === 'tinted', [`mm-${t.mobileMenuSize}`]: true, 'mm-next': nextLevel, 'in-sub': !!subItem, 'has-strip': strip, 'ink-line': t.cardStyle === 'outlined', pill: t.headerLinks === 'pill', sticky: t.headerSticky && !preview, glass: t.headerGlass, 'no-line': t.headerLine === false, overlay: overlay && !preview, clear, 'clear-light': clear && t.headerOverlayText === 'light', 'is-hidden': preview && t.headerMode === 'hidden', 'menu-open': open }]">
         <div v-if="strip" class="sh-strip">
             <div class="sh-strip-in">
@@ -102,11 +114,11 @@ onBeforeUnmount(() => {
                 <img v-if="logo" :src="logo" :alt="name" class="sh-logo">
                 <template v-else>{{ name }}</template>
             </component>
-            <span v-if="preview && compact && hasMenu" class="sh-toggle shown" aria-hidden="true"><span class="bars"><i /><i /><i /></span></span>
-            <button v-if="!compact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
+            <span v-if="preview && isCompact && hasMenu" class="sh-toggle shown" aria-hidden="true"><span class="bars"><i /><i /><i /></span></span>
+            <button v-if="!isCompact && hasMenu" ref="toggle" class="sh-toggle" type="button" :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
                 <span class="bars" aria-hidden="true"><i /><i /><i /></span>
             </button>
-            <nav v-if="!compact && hasMenu" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
+            <nav v-if="!isCompact && hasMenu" id="site-menu" aria-label="Main" class="sh-nav" :class="{ open }">
                 <div v-for="item in links" :key="item.id" class="sh-item" :class="{ drop: item.children.length }">
                     <span v-if="preview" class="sh-link" :class="{ btn: item.button }">{{ item.label }}</span>
                     <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link" :class="{ btn: item.button, 'is-current': isCurrent(item.url) }" :aria-current="isCurrent(item.url) ? 'page' : undefined" :exact-active-class="item.url.includes('#') ? 'sh-section' : undefined" @click="open = false">{{ item.label }}</NuxtLink>

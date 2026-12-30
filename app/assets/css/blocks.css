@@ -4,6 +4,8 @@
 .blocks-area { container: site / inline-size; }
 /* The header and footer lay out by the page's width (the whole site on a live site, the phone frame in Layout's preview) */
 .page-area { container: page / inline-size; }
+/* Previews are both: the header and footer go by the preview's width, like the blocks */
+.blocks-area.page-area { container: site page / inline-size; }
 
 /* Shared layout for client-site blocks. Colours come from the site's theme variables. */
 .blk {

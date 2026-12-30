@@ -313,7 +313,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
                         <button type="button" :class="{ on: device === 'phone' }" :aria-pressed="device === 'phone'" @click="device = 'phone'">Phone</button>
                     </div>
                 </div>
-                <div class="preview" :class="device" :style="siteThemeVars(theme)">
+                <div class="preview page-area" :class="device" :style="siteThemeVars(theme)">
                     <div class="preview-scroll">
                     <SiteHeader :name="site?.name ?? ''" :items="menus?.header ?? []" :theme="theme" :socials="(site?.socials as SiteSocials)" preview />
                     <BlockRenderer :blocks="sample" />
