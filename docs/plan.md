@@ -275,5 +275,5 @@ Spec: docs/superpowers/specs/2026-12-30-d1-move-design.md. Plan: docs/superpower
 2. [x] Every hand-written query rewritten for SQLite; long lists and multi-row inserts split under D1's 100-value limit; Better Auth on sqlite
 3. [x] API and unit tests on the local file
 4. [x] Scripts (`scripts/db.mjs`, `--prod` for live), backups and restore (both formats), `yarn db:pull`; Admin's database card and health dot from D1
-5. [ ] The move (Dan's yes): create D1 `slate` (EU), add the binding, migrate, copy live Neon in and compare counts, merge and push, copy again to catch up, check the live site
+5. [x] The move (30 Dec 2026): create D1 `slate` (EU), add the binding, migrate, copy live Neon in and compare counts, merge and push, copy again to catch up, check the live site
 6. [ ] Two weeks later: cancel Neon; take the Neon secrets out of the Worker and `.env`
