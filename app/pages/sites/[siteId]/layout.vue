@@ -91,7 +91,7 @@ const sample: Block[] = [{ id: 'l1', type: 'hero', props: { heading: 'Your page 
     <div class="page">
         <div class="head">
             <h1>Layout</h1>
-            <div v-if="canEdit" class="row">
+            <div v-if="canEdit" class="row phone-save" :class="{ dirty }">
                 <span v-if="status === 'saved' && !dirty" class="muted" role="status">Saved. Your live site uses it now.</span>
                 <span v-if="status === 'error'" class="err" role="alert">Couldn’t save. Check your connection and try again.</span>
                 <button class="btn btn-ghost" type="button" :disabled="!dirty" @click="layout = { ...saved }">Discard changes</button>

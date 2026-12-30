@@ -97,7 +97,7 @@ async function leave() {
                     </div>
                     <div class="scroll">
                         <table class="tbl">
-                            <thead><tr><SortTh :table="table" col="name" label="Person" /><SortTh :table="table" col="role" label="Role" /><th scope="col">What they can do</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                            <thead><tr><SortTh :table="table" col="name" label="Person" /><SortTh :table="table" col="role" label="Role" /><th scope="col" class="hide-sm">What they can do</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
                             <tbody>
                                 <template v-for="r in table.rows" :key="r.key">
                                     <tr v-if="r.kind === 'member'">
@@ -113,7 +113,7 @@ async function leave() {
                                             </select>
                                             <b v-else class="role">{{ ROLE_INFO[r.m.role].name }}</b>
                                         </td>
-                                        <td class="muted small">{{ ROLE_INFO[r.m.role].can }}</td>
+                                        <td class="muted small hide-sm">{{ ROLE_INFO[r.m.role].can }}</td>
                                         <td class="end">
                                             <button v-if="r.m.canManage && r.m.userId !== me?.id" class="btn btn-plain btn-sm danger" type="button" @click="removePerson(r.m.userId)">Remove</button>
                                         </td>
@@ -121,7 +121,7 @@ async function leave() {
                                     <tr v-else class="pending">
                                         <td><span class="person"><span class="avatar dashed" aria-hidden="true">?</span><span class="person-text"><b>{{ r.i.label || 'Invitation link' }}</b><span class="muted">Not used yet. Expires {{ new Date(r.i.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</span></span></span></td>
                                         <td><b class="role">{{ ROLE_INFO[r.i.role].name }}</b></td>
-                                        <td class="muted small">{{ ROLE_INFO[r.i.role].can }}</td>
+                                        <td class="muted small hide-sm">{{ ROLE_INFO[r.i.role].can }}</td>
                                         <td class="end"><button v-if="r.i.canManage" class="btn btn-plain btn-sm danger" type="button" @click="cancelInvite(r.i.id)">Cancel</button></td>
                                     </tr>
                                 </template>
@@ -180,7 +180,7 @@ h2 { font-size: 18px; margin: 0; }
 .ph { align-items: center; display: flex; justify-content: space-between; padding: 16px 20px; }
 .inset { margin: 0 20px 12px; }
 .scroll { overflow-x: auto; }
-.tbl { min-width: 560px; }
+@media (min-width: 641px) { .tbl { min-width: 560px; } }
 .person { align-items: center; display: flex; gap: 12px; }
 .avatar { align-items: center; background: var(--heather); border-radius: 50%; color: var(--white); display: flex; flex: none; font-size: 13px; font-weight: 700; height: 34px; justify-content: center; width: 34px; }
 .avatar.dashed { background: transparent; border: 2px dashed var(--input-border); color: var(--text-muted); }

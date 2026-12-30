@@ -81,6 +81,9 @@ const unpublished = ref(loaded.value!.hasUnpublishedChanges)
 // ?block=<id> (from Site health) opens with that block selected
 const selectedId = ref<string | null>(typeof route.query.block === 'string' && loaded.value?.blocks.some(b => b.id === route.query.block) ? route.query.block : null)
 const leftTab = ref<'pages' | 'add'>('add')
+// On phones the side panels are sheets that slide up over the page: which one is open
+const sheet = ref<'add' | 'pages' | 'block' | 'page' | null>(null)
+const isPhone = ref(false)
 const device = ref<'desktop' | 'tablet' | 'phone'>('desktop')
 
 useHead(() => ({
@@ -329,7 +332,39 @@ async function createPage() {
     }
 }
 
+// ── Phones ──
+function scrollBlockToTop(id: string) {
+    const el = document.querySelector(`[data-block-id="${id}"]`)
+    if (!el) return
+    const top = (document.querySelector('.ed .top') as HTMLElement | null)?.offsetHeight ?? 0
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - top - 8, behavior: 'smooth' })
+}
+function selectBlock(id: string) {
+    selectedId.value = id
+    if (isPhone.value) {
+        sheet.value = 'block'
+        nextTick(() => scrollBlockToTop(id))
+    }
+}
+function openSheet(which: 'add' | 'pages' | 'page' | 'block') {
+    if (which === 'add' || which === 'pages') leftTab.value = which
+    if (which === 'page') selectedId.value = null
+    sheet.value = sheet.value === which ? null : which
+}
+// A block chosen any other way (added, duplicated) opens its settings too; a removed one closes them
+watch(selectedId, (id, old) => {
+    if (!isPhone.value) return
+    if (id && id !== old) selectBlock(id)
+    else if (!id && sheet.value === 'block') sheet.value = null
+})
+let phoneQuery: MediaQueryList | null = null
+function onPhoneChange() {
+    isPhone.value = !!phoneQuery?.matches
+    if (!isPhone.value) sheet.value = null
+}
+
 function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && sheet.value) sheet.value = null
     const target = e.target as HTMLElement
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable
     if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey && !typing) {
@@ -340,11 +375,15 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(() => {
     window.addEventListener('keydown', onKey)
+    phoneQuery = window.matchMedia('(max-width: 800px)')
+    phoneQuery.addEventListener('change', onPhoneChange)
+    onPhoneChange()
     // Opened on a particular block (from Site health): bring it into view
     if (selectedId.value) nextTick(() => document.querySelector(`[data-block-id="${selectedId.value}"]`)?.scrollIntoView({ block: 'center' }))
 })
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKey)
+    phoneQuery?.removeEventListener('change', onPhoneChange)
     if (saveState.value === 'pending') save()
 })
 onBeforeRouteLeave(async () => {
@@ -365,7 +404,7 @@ async function deletePage() {
 </script>
 
 <template>
-    <div class="ed">
+    <div class="ed" :class="{ 'sheet-open': sheet }">
         <header class="top">
             <NuxtLink class="ib" :to="loaded?.kind === 'project' ? `/sites/${siteId}/projects` : loaded?.kind === 'event' ? `/sites/${siteId}/events` : `/sites/${siteId}/pages`" :aria-label="loaded?.kind === 'project' ? 'Back to projects' : loaded?.kind === 'event' ? 'Back to events' : 'Back to pages'">
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -386,14 +425,18 @@ async function deletePage() {
                 <CmsHelpLink screen="editor" class="ed-help" />
                 <button class="btn btn-ghost" type="button" @click="openHistory">History</button>
                 <a v-if="status === 'published' && loaded?.path !== '/_offline'" class="btn btn-ghost" :href="liveUrl" target="_blank" rel="noopener">View live</a>
-                <button class="btn btn-dark" type="button" :disabled="publishing || !unpublished" @click="publish">
+                <button class="btn btn-dark publish" type="button" :disabled="publishing || !unpublished" @click="publish">
                     {{ publishing ? 'Publishing…' : unpublished ? 'Publish' : 'Published' }}
                 </button>
             </div>
         </header>
 
         <div class="body">
-            <aside class="left">
+            <aside class="left" :class="{ open: sheet === 'add' || sheet === 'pages' }" :aria-label="isPhone ? (leftTab === 'add' ? 'Add a block' : 'Pages') : undefined">
+                <div class="sheet-head">
+                    <b>{{ leftTab === 'add' ? 'Add a block' : 'Pages' }}</b>
+                    <button class="btn btn-ghost btn-sm" type="button" @click="sheet = null">Done</button>
+                </div>
                 <div class="tabs" role="tablist" aria-label="Left panel">
                     <button type="button" role="tab" :aria-selected="leftTab === 'pages'" :class="{ on: leftTab === 'pages' }" @click="leftTab = 'pages'">Pages</button>
                     <button type="button" role="tab" :aria-selected="leftTab === 'add'" :class="{ on: leftTab === 'add' }" @click="leftTab = 'add'">Add a block</button>
@@ -429,7 +472,7 @@ async function deletePage() {
                 <div v-else class="panel-body">
                     <label class="visually-hidden" for="blk-search">Find a block</label>
                     <input id="blk-search" v-model="blockSearch" class="inp blk-search" type="search" placeholder="Find a block">
-                    <p class="muted hint">Click to add {{ selected ? 'under the selected block' : 'to the end' }}, or drag onto the page.</p>
+                    <p class="muted hint">{{ isPhone ? 'Tap' : 'Click' }} to add {{ selected ? 'under the selected block' : 'to the end' }}{{ isPhone ? '.' : ', or drag onto the page.' }}</p>
                     <details v-for="(g, gi) in blockGroups" :key="g.name" class="grp" :open="!!blockSearch.trim() || gi === 0 || undefined">
                         <summary><span>{{ g.name }}</span><span class="grp-n">{{ g.blocks.length }}</span></summary>
                         <div class="grp-items">
@@ -468,7 +511,7 @@ async function deletePage() {
                         @dragover="overBlock($event, i)"
                         @drop.prevent="dropBlock"
                     >
-                        <button class="blk-hit" type="button" :aria-label="`Select ${findBlockType(b.type)?.name ?? b.type} block`" @click="selectedId = b.id" />
+                        <button class="blk-hit" type="button" :aria-label="`Select ${findBlockType(b.type)?.name ?? b.type} block`" @click="selectBlock(b.id)" />
                         <div v-if="b.id === selectedId" class="blk-bar" role="toolbar" :aria-label="`${findBlockType(b.type)?.name} block tools`">
                             <span class="drag-handle" draggable="true" title="Drag to move" @dragstart="startMove($event, i)" @dragend="endDrag">
                                 <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.4" /><circle cx="9" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="9" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="9" cy="13" r="1.4" /></g></svg>
@@ -492,7 +535,7 @@ async function deletePage() {
 
                     <div v-if="!blocks.length" class="empty" :class="{ 'drop-here': dropAt === 0 }" @dragover="overEmpty" @drop.prevent="dropBlock">
                         <b>This page has no blocks yet</b>
-                        <span>Pick one from Add a block on the left.</span>
+                        <span>{{ isPhone ? 'Tap Add a block below to pick one.' : 'Pick one from Add a block on the left.' }}</span>
                     </div>
 
                     <div v-if="closingPage?.blocks?.length && loaded?.kind !== 'system' && !blocks.some(b => b.type === 'form')" class="shared">
@@ -507,7 +550,11 @@ async function deletePage() {
                 </div>
             </main>
 
-            <aside class="right" aria-label="Block settings">
+            <aside class="right" :class="{ open: sheet === 'block' || sheet === 'page' }" aria-label="Block settings">
+                <div class="sheet-head">
+                    <b>{{ selected ? `Edit ${(findBlockType(selected.type)?.name ?? 'block').toLowerCase()}` : 'Page settings' }}</b>
+                    <button class="btn btn-ghost btn-sm" type="button" @click="sheet = null">Done</button>
+                </div>
                 <BlockInspector v-if="selected" :key="selected.id" :block="selected" :pages="linkTargets" :forms="forms ?? []" :site-id="siteId" @change="onFieldChange" />
                 <div v-else class="page-settings">
                     <div class="insp-head">
@@ -550,6 +597,24 @@ async function deletePage() {
                 </div>
             </aside>
         </div>
+        <nav class="dock" aria-label="Editor panels">
+            <button type="button" :class="{ on: sheet === 'add' }" :aria-pressed="sheet === 'add'" @click="openSheet('add')">
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+                Add a block
+            </button>
+            <button v-if="selected" type="button" :class="{ on: sheet === 'block' }" :aria-pressed="sheet === 'block'" @click="sheet === 'block' ? sheet = null : selectBlock(selected.id)">
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h8M15 6h1M4 14h1M8 14h8M12 4v4M5 12v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                Edit block
+            </button>
+            <button type="button" :class="{ on: sheet === 'page' }" :aria-pressed="sheet === 'page'" @click="openSheet('page')">
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h6l3 3v11H6zM12 3v3h3M8.5 10h4M8.5 13h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
+                Page settings
+            </button>
+            <button type="button" :class="{ on: sheet === 'pages' }" :aria-pressed="sheet === 'pages'" @click="openSheet('pages')">
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                Pages
+            </button>
+        </nav>
         <div v-if="historyOpen" class="hist-back" @click.self="historyOpen = false" @keydown.esc="historyOpen = false">
             <div class="panel hist" role="dialog" aria-modal="true" aria-labelledby="hist-h">
                 <div class="hist-head">
@@ -635,7 +700,8 @@ async function deletePage() {
 .info { align-items: center; border: 1.5px solid var(--line); border-radius: 50%; color: var(--text-muted); cursor: help; display: inline-flex; flex: none; font-family: Georgia, serif; font-size: 12px; font-style: italic; font-weight: 700; height: 22px; justify-content: center; width: 22px; }
 .info:hover, .info:focus-visible { border-color: var(--quarry); color: var(--quarry); outline: none; }
 .info::after { background: var(--quarry); border-radius: var(--radius); bottom: calc(100% + 6px); color: var(--white); content: attr(data-tip); font-family: inherit; font-size: 13px; font-style: normal; font-weight: 500; left: 0; line-height: 1.4; opacity: 0; padding: 8px 10px; pointer-events: none; position: absolute; right: 0; transition: opacity .12s; z-index: 10; }
-.info:hover::after, .info:focus-visible::after { opacity: 1; }
+.info:hover::after, .info:focus-visible::after, .info:focus::after { opacity: 1; }
+.sheet-head, .dock { display: none; }
 
 .tree { display: flex; flex-direction: column; gap: 2px; }
 .tree a { border-radius: var(--radius); color: var(--quarry); font-size: 15px; padding: 8px 12px; text-decoration: none; }
@@ -688,11 +754,39 @@ async function deletePage() {
     .seg { display: none; }
 }
 
+/* Phones: the page fills the screen; the panels slide up from a bar along the bottom */
 @media (max-width: 800px) {
-    .ed { height: auto; }
-    .body { grid-template-columns: minmax(0, 1fr); }
-    .left, .right { border: 0; border-top: 1px solid var(--line); }
-    .canvas-wrap { padding: 12px; }
+    .ed { height: auto; min-height: 100vh; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    .ed.sheet-open { padding-bottom: calc(58vh + 72px); }
+    .top { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; position: sticky; top: 0; z-index: 40; }
+    .title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top-actions { gap: 6px; margin: 0 -10px; overflow-x: auto; padding: 0 10px 2px; scrollbar-width: none; width: calc(100% + 20px); }
+    .top-actions > * { flex: none; }
+    .top-actions .btn { height: 40px; padding: 0 14px; }
+    .top-actions .publish { margin-left: auto; }
+    .ed-help { height: 40px; justify-content: center; width: 40px; }
+    .ed-help :deep(.help-text) { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; width: 1px; }
+    .body { display: block; }
+    .left, .right { border: 0; border-radius: 16px 16px 0 0; bottom: calc(64px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 32px rgb(20 24 33 / 24%); left: 0; max-height: 58vh; overflow-y: auto; overscroll-behavior: contain; position: fixed; right: 0; transform: translateY(calc(100% + 80px)); transition: transform .22s ease, visibility .22s; visibility: hidden; z-index: 60; }
+    .left.open, .right.open { transform: none; visibility: visible; }
+    .right { padding: 0 16px 24px; }
+    .sheet-head { align-items: center; background: var(--white); border-bottom: 1px solid var(--line-soft); display: flex; gap: 12px; justify-content: space-between; margin: 0 -16px 16px; padding: 10px 16px; position: sticky; top: 0; z-index: 5; }
+    .left .sheet-head { margin: 0; }
+    .sheet-head b { font-size: 16px; }
+    .sheet-head .btn { height: 40px; padding: 0 16px; }
+    .left .tabs { display: none; }
+    .canvas-wrap { padding: 8px; }
+    .shared .tag { opacity: 1; }
+    .blk-bar { left: 6px; top: 6px; }
+    .blk-bar .ib { height: 40px; width: 40px; }
+    .drag-handle { cursor: default; }
+    .lib { min-height: 44px; }
+    .grp summary { min-height: 44px; }
+    .info { height: 32px; width: 32px; }
+    .tree a { padding: 12px; }
+    .dock { background: var(--white); border-top: 1px solid var(--line); bottom: 0; display: flex; gap: 2px; left: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 70; }
+    .dock button { align-items: center; background: none; border: 0; border-radius: var(--radius); color: var(--text-muted); cursor: pointer; display: flex; flex: 1; flex-direction: column; font-family: inherit; font-size: 12px; font-weight: 700; gap: 3px; justify-content: center; min-height: 52px; padding: 4px 2px; }
+    .dock button.on { background: var(--mist); color: var(--quarry); }
 }
 .drag-handle { align-items: center; cursor: grab; display: inline-flex; gap: 8px; user-select: none; }
 .drag-handle:active { cursor: grabbing; }

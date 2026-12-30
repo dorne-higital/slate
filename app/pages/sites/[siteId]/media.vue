@@ -13,6 +13,7 @@ const { upload, uploading, error } = useMediaUpload(siteId)
 const search = ref(typeof useRoute().query.q === 'string' ? String(useRoute().query.q) : '')
 const selectedId = ref<string | null>(null)
 const selected = computed(() => items.value.find(m => m.id === selectedId.value) ?? null)
+useRevealOnPhone(selectedId, '.side', 1000)
 // Filter: every file, the starred ones, or one portfolio category
 const view = ref<{ kind: 'all' | 'favourites' | 'category', category?: string }>({ kind: 'all' })
 const categories = computed(() => mediaCategoriesOf(items.value))

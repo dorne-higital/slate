@@ -98,7 +98,7 @@ async function removeCategory(id: string) {
         <div class="two">
             <section class="panel scroll" aria-label="Posts">
                 <table class="tbl">
-                    <thead><tr><SortTh :table="table" col="title" label="Post" /><SortTh :table="table" col="category" label="Category" /><SortTh :table="table" col="state" label="Status" /><SortTh :table="table" col="date" label="Date" /><SortTh :table="table" col="author" label="Author" /></tr></thead>
+                    <thead><tr><SortTh :table="table" col="title" label="Post" /><SortTh :table="table" col="category" label="Category" class="hide-sm" /><SortTh :table="table" col="state" label="Status" /><SortTh :table="table" col="date" label="Date" /><SortTh :table="table" col="author" label="Author" class="hide-sm" /></tr></thead>
                     <tbody>
                         <tr v-for="p in table.rows" :key="p.id">
                             <td>
@@ -108,10 +108,10 @@ async function removeCategory(id: string) {
                                     <NuxtLink class="rl" :to="`/sites/${siteId}/blog/${p.id}`">{{ p.title }}</NuxtLink>
                                 </span>
                             </td>
-                            <td><span v-if="p.categoryName" class="tag">{{ p.categoryName }}</span></td>
+                            <td class="hide-sm"><span v-if="p.categoryName" class="tag">{{ p.categoryName }}</span></td>
                             <td><span class="pill" :style="{ color: stateLook[p.state].fg }"><i :style="{ background: stateLook[p.state].dot }" />{{ stateLook[p.state].label }}</span></td>
                             <td class="muted">{{ when(p) }}</td>
-                            <td class="muted">{{ p.authorName?.split(' ')[0] }}</td>
+                            <td class="muted hide-sm">{{ p.authorName?.split(' ')[0] }}</td>
                         </tr>
                         <tr v-if="!table.total"><td colspan="5" class="muted">{{ posts?.length ? 'No posts match.' : 'No posts yet. Press New post to write your first one.' }}</td></tr>
                     </tbody>

@@ -49,7 +49,8 @@ const dirty = computed(() => !!selected.value && (
     || draft.seoDescription !== (selected.value.seoDescription ?? '')
     || draft.shareImage !== (selected.value.shareImage ?? '')
     || draft.noIndex !== selected.value.noIndex))
-const defaultsDirty = computed(() => JSON.stringify(cleanSiteSeo(defaults)) !== JSON.stringify(data.value?.seo ?? {}))
+// Both sides cleaned the same way: a saved value in an older shape (" | Name" suffix) isn't a change
+const defaultsDirty = computed(() => JSON.stringify(cleanSiteSeo(defaults)) !== JSON.stringify(cleanSiteSeo(data.value?.seo)))
 
 const status = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 async function save() {
@@ -82,7 +83,7 @@ const breadcrumb = computed(() => selected.value && data.value ? `${data.value.a
     <div class="page">
         <div class="head">
             <h1>SEO</h1>
-            <div class="row">
+            <div class="row phone-save" :class="{ dirty: dirty || defaultsDirty }">
                 <span v-if="status === 'saved' && !dirty && !defaultsDirty" class="muted" role="status">Saved. It’s live now.</span>
                 <span v-if="status === 'error'" class="err" role="alert">Couldn’t save. Please try again.</span>
                 <button v-if="canEdit" class="btn btn-dark" type="button" :disabled="(!dirty && !defaultsDirty) || status === 'saving'" @click="save">{{ status === 'saving' ? 'Saving…' : 'Save changes' }}</button>
@@ -109,11 +110,11 @@ const breadcrumb = computed(() => selected.value && data.value ? `${data.value.a
                         <label class="t-check"><input v-model="onlyMissing" type="checkbox"> Only pages missing something</label>
                     </div>
                     <table class="tbl">
-                        <thead><tr><SortTh :table="table" col="title" label="Page" /><SortTh :table="table" col="seoTitle" label="Title" /><SortTh :table="table" col="description" label="Description" /><SortTh :table="table" col="image" label="Share image" /></tr></thead>
+                        <thead><tr><SortTh :table="table" col="title" label="Page" /><SortTh :table="table" col="seoTitle" label="Title" class="hide-sm" /><SortTh :table="table" col="description" label="Description" /><SortTh :table="table" col="image" label="Share image" /></tr></thead>
                         <tbody>
                             <tr v-for="p in table.rows" :key="p.id" :class="{ sel: p.id === selectedId }">
                                 <td><button type="button" class="pick" :aria-pressed="p.id === selectedId" @click="selectedId = p.id">{{ p.title }}</button><span v-if="p.noIndex" class="muted"> · hidden</span></td>
-                                <td><StatusDot :ok="true" :label="p.seoTitle ? 'Custom' : 'Page title'" /></td>
+                                <td class="hide-sm"><StatusDot :ok="true" :label="p.seoTitle ? 'Custom' : 'Page title'" /></td>
                                 <td><StatusDot :ok="!missing(p).description" :label="p.seoDescription ? 'Added' : missing(p).description ? 'Missing' : 'Site default'" /></td>
                                 <td><StatusDot :ok="!missing(p).image" :label="p.shareImage ? 'Added' : missing(p).image ? 'Missing' : 'Site default'" /></td>
                             </tr>
@@ -208,7 +209,7 @@ h2 { font-size: 18px; margin: 0; }
 .two { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .left { display: flex; flex-direction: column; gap: 24px; }
 .scroll { overflow-x: auto; }
-.tbl { min-width: 520px; }
+@media (min-width: 641px) { .tbl { min-width: 520px; } }
 .tbl tr.sel td { background: #fff6e6; }
 .pick { background: none; border: 0; color: var(--quarry); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-align: left; }
 .pick:hover { text-decoration: underline; }

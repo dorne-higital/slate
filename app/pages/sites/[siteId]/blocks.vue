@@ -46,6 +46,7 @@ const blockFor = (type: string) => {
 }
 const selectedType = ref<string>(typeof route.query.block === 'string' && findBlockType(route.query.block) ? route.query.block : BLOCK_TYPES[0]!.type)
 const selected = computed(() => blockFor(selectedType.value))
+useRevealOnPhone(selectedType, '.stage', 800)
 const def = computed(() => findBlockType(selectedType.value)!)
 const device = ref<'desktop' | 'phone'>('desktop')
 const reset = () => {
