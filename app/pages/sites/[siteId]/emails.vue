@@ -26,6 +26,7 @@ type EmailPick = 'look' | 'formReply' | 'customerCancelled' | CustomerEmailKey
 const picked = ref<EmailPick>(typeof route.query.email === 'string' && ['look', 'formReply', ...CUSTOMER_EMAILS.map(e => e.key)].includes(route.query.email) ? route.query.email as EmailPick : 'eventReceived')
 const current = computed(() => (picked.value === 'look' || picked.value === 'formReply' || picked.value === 'customerCancelled' ? null : draft.emails.emails[picked.value]))
 const currentInfo = computed(() => CUSTOMER_EMAILS.find(e => e.key === picked.value))
+useRevealOnPhone(picked, '[aria-labelledby="ed-h"]', 800)
 // The email the preview shows: the one being edited, or the first one when editing the look
 const previewKey = computed<CustomerEmailKey>(() => (current.value ? picked.value as CustomerEmailKey : 'eventReceived'))
 
@@ -110,7 +111,7 @@ onBeforeRouteLeave(() => (!dirty.value || window.confirm('You have changes that 
                 <h1>Emails</h1>
                 <p class="muted">The emails Slate sends for your site: the one telling you about a new form reply, and the ones your customers get. Change their words, and how they look in your colours.</p>
             </div>
-            <div v-if="isAdmin" class="row">
+            <div v-if="isAdmin" class="row phone-save" :class="{ dirty }">
                 <span v-if="state === 'saved' && !dirty" class="muted" role="status">Saved.</span>
                 <span v-else-if="dirty" class="muted">Changes not saved</span>
                 <button class="btn btn-dark" type="button" :disabled="state === 'saving' || !dirty" @click="save">{{ state === 'saving' ? 'Saving…' : 'Save' }}</button>

@@ -285,13 +285,13 @@ async function onDrop() {
             <button class="btn btn-plain btn-sm" type="button" @click="table.sortKey = null">Back to page order</button>
         </div>
         <div v-else-if="!searching" class="list-tools">
-            <span v-if="canReorder" class="muted">Drag pages by the handle to change their order. Your automatic menu follows it.</span>
+            <span v-if="canReorder" class="muted drag-hint">Drag pages by the handle to change their order. Your automatic menu follows it.</span><span v-if="canReorder" class="muted touch-hint">To change the order of pages, use a computer. Your automatic menu follows it.</span>
             <button v-if="childrenOf.size > 1" class="btn btn-plain btn-sm" type="button" @click="toggleAll">{{ allOpen ? 'Collapse all' : 'Expand all' }}</button>
         </div>
 
         <section class="panel scroll" aria-label="All pages">
             <table class="tbl">
-                <thead><tr><SortTh :table="table" col="title" label="Page" /><SortTh :table="table" col="status" label="Status" /><SortTh :table="table" col="updated" label="Last edited" /><SortTh :table="table" col="by" label="By" /><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr><SortTh :table="table" col="title" label="Page" /><SortTh :table="table" col="status" label="Status" class="hide-sm" /><SortTh :table="table" col="updated" label="Last edited" class="hide-sm" /><SortTh :table="table" col="by" label="By" class="hide-sm" /><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                     <tr
                         v-for="r in rows"
@@ -327,15 +327,16 @@ async function onDrop() {
                                 <span class="pg-text">
                                     <span class="rl-row"><NuxtLink class="rl" :to="`/sites/${siteId}/pages/${r.page.id}`">{{ r.page.title }}</NuxtLink><NuxtLink v-if="r.page.kind === 'project'" class="kind" :to="`/sites/${siteId}/projects`" title="Cover, category and order are on the Projects screen">Project</NuxtLink></span>
                                     <span class="muted">{{ r.page.path }}<template v-if="r.kids && !expanded.has(r.page.id) && !searching"> · {{ r.kids }} {{ r.kids === 1 ? 'page' : 'pages' }} inside</template></span>
+                                    <span class="show-sm"><StatusPill :status="r.page.status" :changed="r.page.hasUnpublishedChanges" /></span>
                                 </span>
                             </span>
                         </td>
-                        <td><StatusPill :status="r.page.status" :changed="r.page.hasUnpublishedChanges" /></td>
-                        <td class="muted">{{ formatWhen(r.page.updatedAt) }}</td>
-                        <td class="muted">{{ r.page.updatedByName?.split(' ')[0] ?? '' }}</td>
+                        <td class="hide-sm"><StatusPill :status="r.page.status" :changed="r.page.hasUnpublishedChanges" /></td>
+                        <td class="muted hide-sm">{{ formatWhen(r.page.updatedAt) }}</td>
+                        <td class="muted hide-sm">{{ r.page.updatedByName?.split(' ')[0] ?? '' }}</td>
                         <td class="end">
                             <span v-if="canEdit" class="acts">
-                                <NuxtLink class="act" :to="`/sites/${siteId}/pages/${r.page.id}`" :aria-label="`Edit ${r.page.title}`" data-tip="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg></NuxtLink>
+                                <NuxtLink class="act act-edit" :to="`/sites/${siteId}/pages/${r.page.id}`" :aria-label="`Edit ${r.page.title}`" data-tip="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg></NuxtLink>
                                 <button v-if="r.page.path !== '/' && r.page.kind !== 'project'" class="act" type="button" :aria-label="`Add a page under ${r.page.title}`" data-tip="Add a page inside" @click="startAdd(r.page.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
                                 <button v-if="r.page.kind === 'page'" class="act" type="button" :aria-label="`Duplicate ${r.page.title}`" data-tip="Duplicate" @click="openDialog('duplicate', r.page)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg></button>
                                 <button v-if="r.page.path !== '/'" class="act danger" type="button" :aria-label="`Delete ${r.page.title}`" data-tip="Delete" @click="openDialog('delete', r.page)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
@@ -479,5 +480,14 @@ tr:hover .acts, .acts:focus-within { opacity: 1; }
 tr.dragging td { opacity: .45; }
 tr.drop-before td { box-shadow: inset 0 3px 0 var(--quarry); }
 tr.drop-after td { box-shadow: inset 0 -3px 0 var(--quarry); }
-@media (hover: none) { .acts { opacity: 1; } }
+.touch-hint { display: none; }
+/* Narrow screens: the page name opens the editor, so the pencil goes to make room */
+@media (max-width: 640px) { .acts { opacity: 1; } .act-edit { display: none; } }
+@media (hover: none) {
+    .acts { opacity: 1; }
+    .act { height: 40px; width: 40px; }
+    .handle { visibility: hidden; }
+    .drag-hint { display: none; }
+    .touch-hint { display: inline; }
+}
 </style>

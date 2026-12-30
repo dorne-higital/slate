@@ -120,7 +120,7 @@ const themeVars = computed(() => siteThemeVars(site.value?.theme as SiteTheme))
     <div class="page">
         <div class="head">
             <h1>Menus</h1>
-            <div class="row">
+            <div class="row phone-save" :class="{ dirty }">
                 <span v-if="status === 'saved' && !dirty" class="muted" role="status">Saved. It’s on your live site now.</span>
                 <span v-if="status === 'error'" class="err" role="alert">Couldn’t save. Links need text and somewhere to go.</span>
                 <button class="btn btn-dark" type="button" :disabled="!dirty || status === 'saving'" @click="save">{{ status === 'saving' ? 'Saving…' : 'Save menu' }}</button>

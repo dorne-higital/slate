@@ -117,6 +117,16 @@ a:hover:not(.btn, .site *, .blk *, .sh *, .sf *) { color: var(--heather); }
 .tbl td { border-bottom: 1px solid var(--line-soft); padding: 13px 20px; vertical-align: middle; }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl tbody tr:hover td { background: #fafbfc; }
+/* Phones: tables fit the screen. Columns marked hide-sm drop out; the rest get tighter */
+@media (max-width: 640px) {
+    .tbl { min-width: 0; }
+    .tbl th { padding: 10px 12px; }
+    .tbl td { padding: 12px; }
+    .tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+    .tbl .hide-sm { display: none; }
+}
+.tbl .show-sm { display: none; }
+@media (max-width: 640px) { .tbl .show-sm { display: inline-flex; } }
 
 /* Phones: a wide table scrolls sideways inside its panel instead of widening the whole page */
 .panel:has(> table), .panel:has(> .tbl), .scroll:has(> table), .panel:has(> .scroll > table) { max-width: 100%; min-width: 0; overflow-x: auto; position: relative; }
@@ -143,3 +153,18 @@ a:hover:not(.btn, .site *, .blk *, .sh *, .sf *) { color: var(--heather); }
 .mk-section.dark .mk-head h2 { color: var(--white); }
 .mk-section.dark .mk-head p { color: #c3c8d1; }
 @media (max-width: 960px) { .mk-section { padding: 56px 0; } }
+
+/* Phones: on long settings screens, Save follows you down the page once there's something to save */
+@media (max-width: 860px) {
+    .phone-save.dirty { align-items: center; background: var(--white); border-top: 1px solid var(--line); bottom: 0; box-shadow: 0 -6px 20px rgb(20 24 33 / 12%); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; left: 0; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 45; }
+    .phone-save.dirty > .muted, .phone-save.dirty > .err { flex: 1 1 100%; font-size: 13px; }
+    .cms-main:has(.phone-save.dirty) { padding-bottom: 110px; }
+}
+
+/* Phones, in the CMS: thumb-sized controls, and 16px text in fields so iPhones don't zoom in on every tap.
+   !important because screens set their own smaller sizes in scoped styles */
+@media (max-width: 860px) {
+    :is(.cms, .ed) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { font-size: 16px !important; }
+    .cms-main :is(.btn, [role=tab], button[aria-pressed]:not([role=switch])) { min-height: 42px; }
+    .cms-main :is(input[type=checkbox], input[type=radio]) { height: 20px; width: 20px; }
+}

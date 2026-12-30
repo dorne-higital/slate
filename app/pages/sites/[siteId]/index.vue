@@ -114,13 +114,13 @@ const liveUrl = computed(() => {
                 </div>
                 <div class="scroll">
                     <table class="tbl">
-                        <thead><tr><th scope="col">Page or post</th><th scope="col">Type</th><th scope="col">Edited</th><th scope="col">By</th></tr></thead>
+                        <thead><tr><th scope="col">Page or post</th><th scope="col" class="hide-sm">Type</th><th scope="col">Edited</th><th scope="col" class="hide-sm">By</th></tr></thead>
                         <tbody>
                             <tr v-for="r in stats?.recent ?? []" :key="r.kind + r.id">
                                 <td><span class="pg"><NuxtLink class="rl" :to="`/sites/${siteId}/${r.kind === 'page' ? 'pages' : 'blog'}/${r.id}`">{{ r.title }}</NuxtLink><span class="muted">{{ r.sub }}</span></span></td>
-                                <td><span class="kind">{{ r.kind === 'page' ? 'Page' : 'Blog post' }}</span></td>
+                                <td class="hide-sm"><span class="kind">{{ r.kind === 'page' ? 'Page' : 'Blog post' }}</span></td>
                                 <td class="muted">{{ formatWhen(r.updatedAt) }}</td>
-                                <td class="muted">{{ r.by?.split(' ')[0] ?? '' }}</td>
+                                <td class="muted hide-sm">{{ r.by?.split(' ')[0] ?? '' }}</td>
                             </tr>
                             <tr v-if="!stats?.recent.length"><td colspan="4" class="muted">Nothing edited yet.</td></tr>
                         </tbody>
@@ -188,6 +188,7 @@ h2 { font-size: 18px; font-weight: 700; margin: 0; }
 .ring { border: 2px solid var(--lichen); border-radius: 50%; flex: none; height: 20px; margin-top: 1px; width: 20px; }
 
 @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .tiles { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .visitors { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px; }
 .vis-head { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 .vis-head h2 { font-size: 18px; margin: 0 0 2px; }

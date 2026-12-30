@@ -9,7 +9,7 @@ const area = computed(() => helpAreaFor(props.screen ?? cmsScreen(route.path)))
 <template>
     <a v-if="area" :href="`/help#${area}`" target="_blank" rel="noopener" class="help-link">
         <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M7 7a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M9 12.5v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-        Help with this page<span class="visually-hidden"> (opens in a new tab)</span>
+        <span class="help-text">Help with this page</span><span class="visually-hidden"> (opens in a new tab)</span>
     </a>
 </template>
 

@@ -32,6 +32,7 @@ const { data: replies, refresh: refreshReplies, status: repliesStatus } = await 
 )
 const selectedId = ref<string | null>(null)
 const selected = computed(() => replies.value?.find(r => r.id === selectedId.value) ?? null)
+useRevealOnPhone(selectedId, '.detail', 960)
 watch(formId, () => {
     selectedId.value = null
     editing.value = false

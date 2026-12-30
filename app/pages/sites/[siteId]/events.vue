@@ -66,6 +66,7 @@ function select(id: string) {
     newSkip.value = ''
 }
 const selected = computed(() => events.value?.find(e => e.id === selectedId.value) ?? null)
+useRevealOnPhone(selectedId, '[aria-labelledby="pp-h"]', 1100)
 const categories = computed(() => [...new Set((events.value ?? []).map(e => e.event.category).filter(Boolean))])
 const draftMeta = computed(() => (form.value ? cleanEventMeta({ ...form.value.event, places: form.value.places }) : null))
 // The next dates as they'll be once saved, with places taken so far

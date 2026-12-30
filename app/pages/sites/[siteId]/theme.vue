@@ -140,7 +140,7 @@ function setFont(key: FontKey, f: GoogleFont) {
     <div class="page">
         <div class="head">
             <h1>Theme</h1>
-            <div class="row">
+            <div class="row phone-save" :class="{ dirty }">
                 <span v-if="status === 'saved' && !dirty" class="muted" role="status">Saved. Your live site uses the new theme now.</span>
                 <span v-if="status === 'error'" class="err" role="alert">Couldn’t save. Check your connection and try again.</span>
                 <button class="btn btn-ghost" type="button" :disabled="!dirty" @click="theme = { ...saved }">Discard changes</button>

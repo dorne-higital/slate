@@ -73,14 +73,14 @@ const bookingsLabel = (r: Row) => r.bookings === 0 ? 'None yet' : r.upcoming ? `
                 </div>
                 <div class="scroll">
                     <table class="tbl">
-                        <thead><tr><SortTh :table="table" col="name" label="Name" /><SortTh :table="table" col="next" label="Next booking" /><SortTh :table="table" col="bookings" label="Bookings" /><SortTh :table="table" col="joined" label="Joined" /><SortTh :table="table" col="seen" label="Last signed in" /></tr></thead>
+                        <thead><tr><SortTh :table="table" col="name" label="Name" /><SortTh :table="table" col="next" label="Next booking" /><SortTh :table="table" col="bookings" label="Bookings" /><SortTh :table="table" col="joined" label="Joined" class="hide-sm" /><SortTh :table="table" col="seen" label="Last signed in" class="hide-sm" /></tr></thead>
                         <tbody>
                             <tr v-for="r in table.rows" :key="r.id">
                                 <td><span class="stack"><NuxtLink :to="`/sites/${siteId}/customers/${r.id}`" class="name">{{ r.name || r.email }}</NuxtLink><span class="muted small">{{ r.email }}</span></span></td>
                                 <td>{{ nextLabel(r.next) }}</td>
                                 <td :class="{ muted: !r.bookings }">{{ bookingsLabel(r) }}</td>
-                                <td>{{ dayLabel(r.joined) }}</td>
-                                <td>{{ dayLabel(r.lastSeen) }}</td>
+                                <td class="hide-sm">{{ dayLabel(r.joined) }}</td>
+                                <td class="hide-sm">{{ dayLabel(r.lastSeen) }}</td>
                             </tr>
                             <tr v-if="!table.total"><td colspan="5" class="muted">{{ data.rows.length ? 'No customers match.' : 'No customers yet. When someone signs in on your site, they show here.' }}</td></tr>
                         </tbody>
@@ -112,7 +112,7 @@ const bookingsLabel = (r: Row) => r.bookings === 0 ? 'None yet' : r.upcoming ? `
 .chip .n { opacity: .65; margin-left: 2px; }
 .t-q { font-size: 14px; height: 36px; width: 240px; }
 .scroll { overflow-x: auto; }
-.tbl { min-width: 620px; }
+@media (min-width: 641px) { .tbl { min-width: 620px; } }
 .stack { display: flex; flex-direction: column; gap: 2px; }
 .name { font-weight: 700; }
 </style>
