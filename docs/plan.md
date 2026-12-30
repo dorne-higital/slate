@@ -7,7 +7,7 @@ Designs: https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG
 
 ## Done
 
-- [x] Foundation: Nuxt 4 on Cloudflare Workers, Neon + Drizzle, Better Auth
+- [x] Foundation: Nuxt 4 on Cloudflare Workers, Neon + Drizzle, Better Auth (database moved to Cloudflare D1, 31 Dec 2026)
 - [x] Sign-up with starting layouts, CMS overview, pages list
 - [x] Eight starting templates (trades, food and drink, shops, hair and beauty, health, professional services, studios, clubs and charities) in `shared/utils/siteTemplates.ts`: page words, services, steps, FAQs, prices, form questions, a sample food menu, and six Pexels photos each (`shared/utils/starterPhotos.ts`, free to use, no credit needed). Photos live in media storage at `starter/{template}/{name}.jpg` (`scripts/starter-photos.ts [--prod]`) and are copied into each new site's media, where the owner can delete them; the health check flags any still on pages
 - [x] Page editor: 7 block types, autosave drafts, undo, publish, new pages
@@ -262,7 +262,18 @@ Spec: docs/superpowers/specs/2026-12-29-customer-accounts-design.md. Plan: docs/
 Spec: docs/superpowers/specs/2026-12-30-admin-tidy-design.md.
 
 1. [x] Five menu items: Today, Clients (Sites, Applications), Inbox (Support, Reviews), Marketing, System (Health, Errors, Backups, Domains). Every old address still works
-2. [x] Health line on Today and System › Health: deploy (GitHub check runs), payments (Stripe events not delivered this week), database (Neon against the limit), email (Resend limits), errors, backups, domains. Runs when the admin is opened and is kept 30 minutes; no new timed jobs
+2. [x] Health line on Today and System › Health: deploy (GitHub check runs), payments (Stripe events not delivered this week), database (Neon against the limit; D1 size and cost since the move), email (Resend limits), errors, backups, domains. Runs when the admin is opened and is kept 30 minutes; no new timed jobs
 3. [x] Today: the health line, one "Needs you" list and four numbers. Clients › Sites is the one list of sites, with the status, date and size filters and Hand over, Delete, Restore and Delete for good
 4. [x] Gone from the dashboard: Plans, the repeated numbers and the sign-ups chart (Marketing has it). Registered interest moved to Marketing, shown only while it's in use
 
+
+## Database on Cloudflare D1 (30 Dec 2026)
+
+Spec: docs/superpowers/specs/2026-12-30-d1-move-design.md. Plan: docs/superpowers/plans/2026-12-30-d1-move.md. Branch `d1-move`.
+
+1. [x] Schema as SQLite (same table and column names), first D1 migration, D1 driver with read retries, local SQLite file with D1's limits
+2. [x] Every hand-written query rewritten for SQLite; long lists and multi-row inserts split under D1's 100-value limit; Better Auth on sqlite
+3. [x] API and unit tests on the local file
+4. [x] Scripts (`scripts/db.mjs`, `--prod` for live), backups and restore (both formats), `yarn db:pull`; Admin's database card and health dot from D1
+5. [ ] The move (Dan's yes): create D1 `slate` (EU), add the binding, migrate, copy live Neon in and compare counts, merge and push, copy again to catch up, check the live site
+6. [ ] Two weeks later: cancel Neon; take the Neon secrets out of the Worker and `.env`
