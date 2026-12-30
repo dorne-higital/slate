@@ -153,17 +153,18 @@ onBeforeUnmount(() => {
                     <MegaFeature v-if="featureOf(subItem)" :feature="featureOf(subItem)!" :preview="preview" class="sh-level2-feature" @go="open = false" />
                 </div>
                 <div v-if="buttons.length || t.headerSocials || account" class="sh-end">
-                    <div v-if="account" class="sh-item">
-                        <span v-if="preview" class="sh-link" :class="{ btn: account.signIn === 'button' }">Sign in</span>
-                        <NuxtLink v-else-if="initials" to="/account" class="sh-me" aria-label="Your account" @click="open = false">{{ initials }}</NuxtLink>
-                        <NuxtLink v-else to="/account" class="sh-link" :class="{ btn: account.signIn === 'button' }" @click="open = false">Sign in</NuxtLink>
-                    </div>
                     <div v-for="item in buttons" :key="item.id" class="sh-item">
                         <span v-if="preview" class="sh-link btn">{{ item.label }}</span>
                         <NuxtLink v-else-if="isInternal(item.url)" :to="item.url" class="sh-link btn" @click="open = false">{{ item.label }}</NuxtLink>
                         <a v-else :href="item.url" class="sh-link btn" :target="item.newTab ? '_blank' : undefined" :rel="item.newTab ? 'noopener' : undefined" @click="open = false">{{ item.label }}</a>
                     </div>
                     <SocialIcons v-if="t.headerSocials" :socials="socials" :preview="preview" :size="18" class="sh-soc" />
+                    <!-- Sign in (or their initials) goes last, at the far right -->
+                    <div v-if="account" class="sh-item">
+                        <span v-if="preview" class="sh-link" :class="{ btn: account.signIn === 'button' }">Sign in</span>
+                        <NuxtLink v-else-if="initials" to="/account" class="sh-me" aria-label="Your account" @click="open = false">{{ initials }}</NuxtLink>
+                        <NuxtLink v-else to="/account" class="sh-link" :class="{ btn: account.signIn === 'button' }" @click="open = false">Sign in</NuxtLink>
+                    </div>
                 </div>
             </nav>
         </div>
