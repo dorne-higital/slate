@@ -81,7 +81,7 @@ async function reload() {
                     <li v-for="p in usage.projects" :key="p.id"><span>{{ p.name }}</span><span>{{ money(p.cost) }} · {{ num(p.computeHours) }} h</span></li>
                 </ul>
             </details>
-            <p class="muted small">An estimate at Neon’s {{ usage.plan === 'scale' ? 'Scale' : 'Launch' }} prices, updated every half hour. Neon’s Billing page has the real figure.</p>
+            <details class="how"><summary>How this is worked out</summary><p class="muted small">An estimate at Neon’s {{ usage.plan === 'scale' ? 'Scale' : 'Launch' }} prices, updated every half hour. Neon’s Billing page has the real figure.</p></details>
         </template>
         <div v-if="data?.setUp" class="db-limit">
             <template v-if="!editing">
@@ -128,4 +128,6 @@ async function reload() {
 .small { font-size: 13px; }
 .err { color: var(--danger); flex-basis: 100%; }
 code { background: var(--mist); border-radius: 4px; font-size: 13px; padding: 1px 5px; }
+.how summary { color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; }
+.how p { margin-top: 6px; }
 </style>
