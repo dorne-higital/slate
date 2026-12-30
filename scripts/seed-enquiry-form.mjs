@@ -1,12 +1,10 @@
-// Creates the "Project enquiry" form on the guides site (NUXT_MARKETING_SITE_ID), asked on slatecms.co.uk's home page
-// while Slate is closed. Does nothing if the form is already there. Edit the questions afterwards in the CMS.
-//   node --env-file=.env scripts/seed-enquiry-form.mjs                       (dev database)
-//   node --env-file=.env scripts/seed-enquiry-form.mjs PROD_DATABASE_URL_UNPOOLED   (live)
-import { neon } from '@neondatabase/serverless'
+// Creates the "Project enquiry" form on the guides site (NUXT_MARKETING_SITE_ID), asked as a chat on slatecms.co.uk's
+// enquiry front page. Does nothing if the form is already there. Edit the questions afterwards in the CMS.
+//   node --env-file=.env scripts/seed-enquiry-form.mjs          (local database)
+//   node --env-file=.env scripts/seed-enquiry-form.mjs --prod   (live D1)
+import { newId, sql } from './db.mjs'
 import { randomUUID } from 'node:crypto'
 
-const urlVar = process.argv[2] || 'DATABASE_URL'
-const sql = neon(process.env[urlVar])
 const siteId = process.env.NUXT_MARKETING_SITE_ID
 if (!siteId) throw new Error('NUXT_MARKETING_SITE_ID is not set')
 
@@ -30,8 +28,8 @@ const existing = await sql`select id from forms where site_id = ${siteId} and lo
 if (existing.length) {
     console.log('Already there:', existing[0].id)
 } else {
-    const [f] = await sql`insert into forms (site_id, name, fields, submit_label, success_message)
-        values (${siteId}, 'Project enquiry', ${JSON.stringify(fields)}::jsonb, 'Send enquiry', 'Thanks, we’ve got it. We’ll be in touch within a working day with some thoughts and a rough price.')
+    const [f] = await sql`insert into forms (id, site_id, name, fields, submit_label, success_message)
+        values (${newId()}, ${siteId}, 'Project enquiry', ${JSON.stringify(fields)}::jsonb, 'Send enquiry', 'Thanks, we’ve got it. We’ll be in touch within a working day with some thoughts and a rough price.')
         returning id`
     console.log('Created on', site.name, f.id)
 }

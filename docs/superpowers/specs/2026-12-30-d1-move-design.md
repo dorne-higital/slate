@@ -106,5 +106,5 @@ check says whether D1 answered and how full it is. The Neon usage code and key g
 
 - libSQL locally (not better-sqlite3), because it's async like D1 and has `batch`.
 - Timestamps as milliseconds, not text: smaller, sort correctly, and Drizzle turns them back into `Date`s.
-- D1 in Western Europe (`weur`), close to the UK.
+- D1 created with `--jurisdiction eu`: Cloudflare keeps the data in the EU (a promise, where a location hint is only a preference), close to the UK. The privacy page says so.
 - Read replication stays off; it isn't needed at this size.

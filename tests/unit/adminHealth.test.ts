@@ -24,13 +24,13 @@ describe('the admin health line', () => {
         expect(paymentsCheck({ configured: false, failed: null })).toMatchObject({ level: 'unknown', text: 'Stripe isn’t set up on this server.' })
     })
 
-    it('compares Neon spend with the limit', () => {
-        const usage = (cost: number, projected: number) => ({ total: { cost }, projected })
-        expect(databaseCheck(usage(1.2, 2.5), 5)).toMatchObject({ key: 'database', level: 'ok', text: '$1.20 so far, on track for $2.50.', link: '/admin/system' })
-        expect(databaseCheck(usage(4.96, 5.22), 5)).toMatchObject({ level: 'warn', text: 'On track for $5.22, past your $5.00 limit.' })
-        expect(databaseCheck(usage(5.4, 6), 5)).toMatchObject({ level: 'bad', text: '$5.40 so far, past your $5.00 limit.' })
-        expect(databaseCheck(usage(9, 12), 0)).toMatchObject({ level: 'ok', text: '$9.00 so far this month.' })
-        expect(databaseCheck(null, 5)).toMatchObject({ level: 'unknown', text: 'Add a Neon API key to watch the database’s cost.' })
+    it('watches the database: answering, size and what it costs', () => {
+        const d1 = (sizeGb: number, projectedExtra = 0) => ({ rowsRead: 1e6, rowsWritten: 2e4, sizeGb, extra: 0, projectedExtra })
+        expect(databaseCheck(true, d1(0.013))).toMatchObject({ key: 'database', level: 'ok', text: '13 MB of 10 GB, nothing extra to pay.', link: '/admin/system' })
+        expect(databaseCheck(true, d1(1.5, 0.42))).toMatchObject({ level: 'warn', text: 'On track to go past what your plan includes, about $0.42 extra.' })
+        expect(databaseCheck(true, d1(8.4))).toMatchObject({ level: 'warn', text: '8.4 GB of 10 GB. A database can’t grow past 10 GB.' })
+        expect(databaseCheck(false, d1(0.013))).toMatchObject({ level: 'bad', text: 'The database isn’t answering. Check Cloudflare’s status page.' })
+        expect(databaseCheck(true, null)).toMatchObject({ level: 'ok', text: 'Answering. Add the Cloudflare analytics token to see its size.' })
     })
 
     it('watches Resend’s free limits', () => {

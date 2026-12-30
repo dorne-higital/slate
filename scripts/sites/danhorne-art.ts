@@ -8,17 +8,13 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from '../db.mjs'
 import { cleanBlocks, safeUrl } from '../../shared/utils/blockTypes'
 import { GOOGLE_FONTS_RAW } from '../../shared/utils/googleFonts'
 import { APP_STORES, SOCIAL_NETWORKS } from '../../shared/types'
 
 Object.assign(globalThis, { safeUrl, GOOGLE_FONTS_RAW, SOCIAL_NETWORKS, APP_STORES })
 
-const prod = process.argv.includes('--prod')
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
-if (!url) throw new Error(prod ? 'PROD_DATABASE_URL_UNPOOLED is not set' : 'NUXT_DATABASE_URL is not set')
-const sql = neon(url)
 const FOLDER = 'scripts/sites/danhorne-art'
 
 type Block = { id: string, type: string, props: Record<string, unknown> }
@@ -93,7 +89,7 @@ for (const p of pages) {
     const draft = cleanBlocks(withArt(p.path, p.blocks as Block[]))
     await sql.transaction([
         sql`update pages set blocks = ${JSON.stringify(draft)}::jsonb, published_blocks = ${JSON.stringify(live)}::jsonb, published_at = now(), updated_at = now() where id = ${p.id}`,
-        sql`insert into page_versions (page_id, site_id, title, blocks, published_by) values (${p.id}, ${siteId}, ${p.title}, ${JSON.stringify(live)}::jsonb, ${owner?.user_id ?? null})`
+        sql`insert into page_versions (id, page_id, site_id, title, blocks, published_by) values (${newId()}, ${p.id}, ${siteId}, ${p.title}, ${JSON.stringify(live)}::jsonb, ${owner?.user_id ?? null})`
     ])
     console.log(`Updated ${p.path}`)
 }

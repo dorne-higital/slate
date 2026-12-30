@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm'
 type Demo = ShowcaseCard & { siteId: string }
 
 // The front page and every page of a demo site ask for this list, so each server instance keeps it for a while
-// rather than asking the database every time (Neon is billed by the hour it's awake)
+// rather than asking the database every time
 const KEEP_MS = 10 * 60 * 1000
 let kept: { at: number, demos: Demo[] } | null = null
 

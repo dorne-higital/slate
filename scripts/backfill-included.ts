@@ -11,16 +11,12 @@
  * Page packs are the payer's sites' extra_page_packs; extra sites come from their Stripe subscription (read only).
  * It also lists subscriptions that still bill page packs or extra sites, so Dan can fold them into one price.
  */
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from './db.mjs'
 import { includedFromTier } from '../shared/utils/included.ts'
 
-const prod = process.argv.includes('--prod')
 const apply = process.argv.includes('--apply')
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
-if (!url) throw new Error(prod ? 'PROD_DATABASE_URL_UNPOOLED is not set' : 'NUXT_DATABASE_URL is not set')
 // Live subscriptions can only be read with the live key: PROD_STRIPE_SECRET_KEY, never the test one in .env
 const KEY = (prod ? process.env.PROD_STRIPE_SECRET_KEY : process.env.STRIPE_SECRET_KEY ?? process.env.NUXT_STRIPE_SECRET_KEY) ?? ''
-const sql = neon(url)
 
 async function subscription(id: string): Promise<Record<string, any> | null> {
     if (!KEY) return null

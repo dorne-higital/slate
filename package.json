@@ -17,6 +17,8 @@
         "db:migrate": "node scripts/d1-migrate.mjs",
         "db:migrate:prod": "wrangler d1 migrations apply slate --remote",
         "db:copy-neon": "node --env-file=.env --no-warnings node_modules/tsx/dist/cli.mjs scripts/neon-to-d1.ts",
+        "db:pull": "node scripts/d1-pull.mjs",
+        "db:restore": "node --no-warnings node_modules/tsx/dist/cli.mjs scripts/restore-backup.ts",
         "backfill:included": "node --env-file=.env --experimental-strip-types --no-warnings scripts/backfill-included.ts",
         "stripe:setup": "node --env-file=.env --experimental-strip-types --no-warnings scripts/stripe-setup.ts",
         "test": "vitest run",

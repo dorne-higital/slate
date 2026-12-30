@@ -58,6 +58,34 @@ export interface CloudflareUsageSummary {
 
 const over = (used: number, included: number) => Math.max(0, used - included)
 
+/** D1 on Workers Paid (Cloudflare's pricing page, October 2026). One database can't grow past 10 GB */
+export const D1_PRICES = {
+    rowsRead: { included: 25_000_000_000, perMillion: 0.001 },
+    rowsWritten: { included: 50_000_000, perMillion: 1.00 },
+    storageGb: { included: 5, perGb: 0.75 },
+    maxGb: 10
+}
+export interface D1UsageInput { rowsRead: number, rowsWritten: number, sizeBytes: number }
+export interface D1UsageSummary { rowsRead: number, rowsWritten: number, sizeGb: number, extra: number, projectedExtra: number }
+
+/** The database this month: rows read and written so far, its size now, and the cost past what the plan includes */
+export function summariseD1Usage(input: D1UsageInput, now = new Date()): D1UsageSummary {
+    const P = D1_PRICES
+    const day = now.getUTCDate() - 1 + (now.getUTCHours() * 60 + now.getUTCMinutes()) / 1440
+    const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate()
+    const pace = day > 0.5 ? daysInMonth / day : 1
+    const sizeGb = input.sizeBytes / 1e9
+    const rows = (read: number, written: number) => over(read, P.rowsRead.included) / 1e6 * P.rowsRead.perMillion + over(written, P.rowsWritten.included) / 1e6 * P.rowsWritten.perMillion
+    const stored = over(sizeGb, P.storageGb.included) * P.storageGb.perGb
+    return {
+        rowsRead: input.rowsRead,
+        rowsWritten: input.rowsWritten,
+        sizeGb,
+        extra: stored + rows(input.rowsRead, input.rowsWritten),
+        projectedExtra: stored + rows(input.rowsRead * pace, input.rowsWritten * pace)
+    }
+}
+
 export function summariseCloudflareUsage(input: CloudflareUsageInput, now = new Date()): CloudflareUsageSummary {
     const P = CLOUDFLARE_PRICES
     const day = now.getUTCDate() - 1 + (now.getUTCHours() * 60 + now.getUTCMinutes()) / 1440

@@ -5,7 +5,7 @@
 //   node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/sites/larchmere-events.ts [--prod]
 //
 // Safe to run again: it stops if the Classes page is already there. Leaves a page alone if it has unpublished changes.
-import { neon } from '@neondatabase/serverless'
+import { newId, prod, sql } from '../db.mjs'
 import { cleanBlocks, newBlock, safeUrl } from '../../shared/utils/blockTypes'
 import { cleanEventMeta } from '../../shared/utils/events'
 import { cleanFormInput } from '../../shared/utils/forms'
@@ -14,10 +14,6 @@ import { APP_STORES, SOCIAL_NETWORKS } from '../../shared/types'
 // Shared code expects Nuxt's auto-imports
 Object.assign(globalThis, { safeUrl, SOCIAL_NETWORKS, APP_STORES })
 
-const prod = process.argv.includes('--prod')
-const url = prod ? process.env.PROD_DATABASE_URL_UNPOOLED : process.env.NUXT_DATABASE_URL
-if (!url) throw new Error(prod ? 'PROD_DATABASE_URL_UNPOOLED is not set' : 'NUXT_DATABASE_URL is not set')
-const sql = neon(url)
 
 const [site] = await sql`select id, name from sites where slug = 'larchmere-physio' and deleted_at is null` as { id: string, name: string }[]
 if (!site) throw new Error('No larchmere-physio site in this database')
@@ -46,7 +42,7 @@ if (!form) {
         submitLabel: 'Send',
         successMessage: 'Thanks, we’ve got your details. We’ll be in touch to confirm your place.'
     }) as Record<string, unknown>
-    ;[form] = await sql`insert into forms (site_id, name, fields, submit_label, success_message) values (${site.id}, ${clean.name}, ${JSON.stringify(clean.fields)}::jsonb, ${clean.submitLabel}, ${clean.successMessage}) returning id` as { id: string }[]
+    ;[form] = await sql`insert into forms (id, site_id, name, fields, submit_label, success_message) values (${newId()}, ${site.id}, ${clean.name}, ${JSON.stringify(clean.fields)}::jsonb, ${clean.submitLabel}, ${clean.successMessage}) returning id` as { id: string }[]
 }
 
 // ── The events ──
@@ -84,8 +80,8 @@ for (const e of EVENTS) {
     ])
     const meta = cleanEventMeta(e.meta)
     position++
-    queries.push(sql`insert into pages (site_id, title, path, kind, event, position, status, blocks, published_blocks, published_at, seo_description)
-        values (${site.id}, ${e.title}, ${`/events/${e.slug}`}, 'event', ${JSON.stringify(meta)}::jsonb, ${position}, 'published', ${JSON.stringify(blocks)}::jsonb, ${JSON.stringify(blocks)}::jsonb, now(), ${meta.summary})`)
+    queries.push(sql`insert into pages (id, site_id, title, path, kind, event, position, status, blocks, published_blocks, published_at, seo_description)
+        values (${newId()}, ${site.id}, ${e.title}, ${`/events/${e.slug}`}, 'event', ${JSON.stringify(meta)}::jsonb, ${position}, 'published', ${JSON.stringify(blocks)}::jsonb, ${JSON.stringify(blocks)}::jsonb, now(), ${meta.summary})`)
 }
 
 // ── The Classes page ──
@@ -96,8 +92,8 @@ const classes = cleanBlocks([
     block('cta', {})
 ])
 position++
-queries.push(sql`insert into pages (site_id, title, path, kind, position, status, blocks, published_blocks, published_at, seo_description)
-    values (${site.id}, 'Classes', '/events', 'page', ${position}, 'published', ${JSON.stringify(classes)}::jsonb, ${JSON.stringify(classes)}::jsonb, now(), 'Pilates classes, back care workshops and running injury drop-ins at Larchmere’s Northwich and Sandbach clinics.')`)
+queries.push(sql`insert into pages (id, site_id, title, path, kind, position, status, blocks, published_blocks, published_at, seo_description)
+    values (${newId()}, ${site.id}, 'Classes', '/events', 'page', ${position}, 'published', ${JSON.stringify(classes)}::jsonb, ${JSON.stringify(classes)}::jsonb, now(), 'Pilates classes, back care workshops and running injury drop-ins at Larchmere’s Northwich and Sandbach clinics.')`)
 
 // ── "What's on" on the home and Pilates pages, before their last section ──
 async function addSection(path: string, before: string, b: ReturnType<typeof block>) {

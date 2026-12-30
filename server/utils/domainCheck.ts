@@ -1,6 +1,6 @@
 /**
- * The 10-minute domain check used to query the database every time, which kept Neon's compute awake around the clock
- * (it sleeps after 5 idle minutes) and used up the free plan's compute hours. Now a small note in storage says until
+ * The 10-minute domain check used to query the database every time, around the clock (written when the database was
+ * Neon, billed by the hours it was awake; still fewer reads on D1). Now a small note in storage says until
  * when a domain could still be waiting: a domain being added sets it 14 days ahead (the check's own window), and a check
  * that finds nothing waiting sets it to 0. While it's in the past, the check doesn't touch the database.
  */

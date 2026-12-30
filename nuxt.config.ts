@@ -59,8 +59,6 @@ export default defineNuxtConfig({
         namecomUsername: '',
         namecomToken: '',
         resendApiKey: '',
-        // Neon API key (Worker secret) for the database cost card in Admin. Empty = the card says how to set it up
-        neonApiKey: '',
         // Admin's health line reads the latest Cloudflare build from GitHub's check runs. A token is only needed if GitHub
         // starts refusing anonymous calls (NUXT_GITHUB_TOKEN, read-only)
         githubRepo: 'dorne-higital/slate',
