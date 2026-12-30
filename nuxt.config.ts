@@ -94,6 +94,8 @@ export default defineNuxtConfig({
 
     // Daily clean-up (server/tasks): runs from the Worker's cron trigger in wrangler.jsonc
     nitro: {
+        // The local SQLite driver in dev; the Worker build gets a stand-in, so libSQL never ships (server/db/local.ts)
+        alias: { '#slate-local-db': fileURLToPath(new URL('./server/db/local.ts', import.meta.url)) },
         experimental: { tasks: true },
         scheduledTasks: { '0 3 * * *': ['purge:deleted-sites'], '0 9 * * *': ['billing:trial-reminders'], '0 2 * * 1,4': ['backup:database'], '*/10 * * * *': ['domains:check-pending'], '7 */6 * * *': ['stats:flush-views'] },
         // Media library files, backups and small notes kept between runs (state: whether any domain is still waiting,
@@ -111,6 +113,7 @@ export default defineNuxtConfig({
     $production: {
         nitro: {
             preset: 'cloudflare_module',
+            alias: { '#slate-local-db': fileURLToPath(new URL('./server/db/none.ts', import.meta.url)) },
             // Nitro's entry, plus: a build file missing mid-deploy isn't cached by browsers (see the file)
             entry: fileURLToPath(new URL('./server/entry/cloudflare.ts', import.meta.url)),
             cloudflare: { nodeCompat: true },
