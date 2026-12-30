@@ -20,17 +20,17 @@ export const eventMetaOf = (r: Pick<PageRow, 'event'>): EventMeta => cleanEventM
 export async function placesTaken(siteId: string, pageIds: string[]): Promise<Map<string, Map<string, number>>> {
     const out = new Map<string, Map<string, number>>()
     if (!pageIds.length) return out
-    const rows = await useDb()
-        .select({ page: schema.formReplies.eventPageId, key: schema.formReplies.eventKey, n: sql<number>`coalesce(sum(${schema.formReplies.eventPlaces}), 0)::int` })
+    const rows = await chunked(pageIds, part => useDb()
+        .select({ page: schema.formReplies.eventPageId, key: schema.formReplies.eventKey, n: sql<number>`coalesce(sum(${schema.formReplies.eventPlaces}), 0)` })
         .from(schema.formReplies)
         .where(and(
             eq(schema.formReplies.siteId, siteId),
-            inArray(schema.formReplies.eventPageId, pageIds),
+            inArray(schema.formReplies.eventPageId, part),
             isNotNull(schema.formReplies.eventKey),
             gte(schema.formReplies.eventKey, ukNow().slice(0, 10)),
             eq(schema.formReplies.eventReleased, false)
         ))
-        .groupBy(schema.formReplies.eventPageId, schema.formReplies.eventKey)
+        .groupBy(schema.formReplies.eventPageId, schema.formReplies.eventKey))
     for (const r of rows) {
         if (!r.page || !r.key) continue
         if (!out.has(r.page)) out.set(r.page, new Map())

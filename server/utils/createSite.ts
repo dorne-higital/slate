@@ -51,11 +51,13 @@ export async function createSite({ name: siteName, slug, layout: layoutKey, user
         await db.update(schema.sites).set({ theme: cleanTheme(theme) }).where(eq(schema.sites.id, siteId))
     }
 
+    const rows = pages.map((p, i) => ({
+        siteId, title: p.title, path: p.path, position: i, status: 'published' as const, blocks: p.blocks, publishedBlocks: p.blocks, publishedAt: new Date(), updatedBy: userId
+    }))
+    // In one go, a few pages per insert (D1's limit on values per query)
     await db.batch([
         db.insert(schema.siteMembers).values({ siteId, userId, role: 'owner' }),
-        db.insert(schema.pages).values(pages.map((p, i) => ({
-            siteId, title: p.title, path: p.path, position: i, status: 'published' as const, blocks: p.blocks, publishedBlocks: p.blocks, publishedAt: new Date(), updatedBy: userId
-        })))
+        ...inChunks(rows, rowsPerInsert(schema.pages)).map(part => db.insert(schema.pages).values(part))
     ])
     return siteId
 }

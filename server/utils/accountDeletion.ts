@@ -14,10 +14,8 @@ export async function planAccountDeletion(userId: string) {
         .innerJoin(schema.sites, eq(schema.sites.id, schema.siteMembers.siteId))
         .where(and(eq(schema.siteMembers.userId, userId), isNull(schema.sites.deletedAt)))
     const siteIds = memberships.map(m => m.siteId)
-    const others = siteIds.length
-        ? await db.select({ siteId: schema.siteMembers.siteId, userId: schema.siteMembers.userId, role: schema.siteMembers.role })
-            .from(schema.siteMembers).where(and(inArray(schema.siteMembers.siteId, siteIds), ne(schema.siteMembers.userId, userId)))
-        : []
+    const others = await chunked(siteIds, part => db.select({ siteId: schema.siteMembers.siteId, userId: schema.siteMembers.userId, role: schema.siteMembers.role })
+        .from(schema.siteMembers).where(and(inArray(schema.siteMembers.siteId, part), ne(schema.siteMembers.userId, userId))))
 
     const plan = { delete: [] as { id: string, name: string }[], handOver: [] as { id: string, name: string, to: string }[], leave: [] as { id: string, name: string }[], blockers: [] as { id: string, name: string }[] }
     for (const m of memberships) {
@@ -50,7 +48,7 @@ export async function deleteAccount(userId: string) {
     const db = useDb()
     await cancelSubscriptions(userId)
     if (plan.delete.length) {
-        await db.update(schema.sites).set({ deletedAt: new Date(), offline: true, updatedAt: new Date() }).where(inArray(schema.sites.id, plan.delete.map(s => s.id)))
+        for (const part of inChunks(plan.delete.map(s => s.id))) await db.update(schema.sites).set({ deletedAt: new Date(), offline: true, updatedAt: new Date() }).where(inArray(schema.sites.id, part))
     }
     for (const h of plan.handOver) {
         await startTrial(h.to)

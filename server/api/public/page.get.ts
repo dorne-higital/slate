@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm'
 
 /** The published version of one page on the site this request's Host belongs to. */
 export default defineEventHandler(async (event) => {
@@ -108,7 +108,7 @@ export default defineEventHandler(async (event) => {
 /** Pictures that are starred or in a category, newest first: everything a Portfolio block can choose from */
 async function portfolioLibrary(siteId: string): Promise<PortfolioImage[]> {
     const rows = await useDb().select().from(schema.media)
-        .where(and(eq(schema.media.siteId, siteId), ilike(schema.media.contentType, 'image/%'), or(eq(schema.media.favourite, true), sql`cardinality(${schema.media.categories}) > 0`)))
+        .where(and(eq(schema.media.siteId, siteId), like(schema.media.contentType, 'image/%'), or(eq(schema.media.favourite, true), sql`json_array_length(${schema.media.categories}) > 0`)))
         .orderBy(desc(schema.media.createdAt))
         .limit(500)
     return rows.map((m) => {

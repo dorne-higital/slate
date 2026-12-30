@@ -20,7 +20,8 @@ async function readIndex(): Promise<BackupInfo[]> {
 }
 
 /**
- * Copies every table (raw column names, as JSON) into one gzipped file in private storage, and keeps the newest 8.
+ * Copies every table (raw column names and D1's own values: times in milliseconds, true/false as 1/0, JSON as text) into
+ * one gzipped file in private storage, and keeps the newest 8. Format slate-backup-2; slate-backup-1 files are from Neon.
  * Restore with scripts/restore-backup.ts. Media files aren't copied: they're already in R2 and never changed in place.
  */
 export async function runBackup(): Promise<BackupInfo> {
@@ -30,11 +31,10 @@ export async function runBackup(): Promise<BackupInfo> {
         const name = getTableName(t)
         // Child pages after their parents, so a restore never meets a missing parent
         const order = name === 'pages' ? sql` order by parent_id nulls first, created_at` : sql``
-        const res = await db.execute(sql`select * from ${sql.identifier(name)}${order}`)
-        tables.push({ name, rows: res.rows as Record<string, unknown>[] })
+        tables.push({ name, rows: await db.all<Record<string, unknown>>(sql`select * from ${sql.identifier(name)}${order}`) })
     }
     const createdAt = new Date()
-    const body = gzipSync(strToU8(JSON.stringify({ format: 'slate-backup-1', createdAt: createdAt.toISOString(), tables })), { level: 6 })
+    const body = gzipSync(strToU8(JSON.stringify({ format: 'slate-backup-2', createdAt: createdAt.toISOString(), tables })), { level: 6 })
     const key = `slate-${createdAt.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json.gz`
     const storage = useBackupStorage()
     await storage.setItemRaw(key, body)

@@ -47,19 +47,19 @@ export async function flushViews() {
         const hosts = [...new Set(site.map(v => stripPort(v.host)))]
         const slugs = hosts.map(h => subdomainSlug(h, sitesDomain)).filter((s): s is string => !!s)
         const custom = hosts.filter(h => !subdomainSlug(h, sitesDomain))
-        const bySlug = slugs.length ? await db.select({ id: schema.sites.id, slug: schema.sites.slug, integrations: schema.sites.integrations, deletedAt: schema.sites.deletedAt }).from(schema.sites).where(inArray(schema.sites.slug, slugs)) : []
-        const byDomain = custom.length ? await db.select({ host: schema.domains.hostname, id: schema.sites.id, integrations: schema.sites.integrations, deletedAt: schema.sites.deletedAt }).from(schema.domains).innerJoin(schema.sites, eq(schema.sites.id, schema.domains.siteId)).where(inArray(schema.domains.hostname, custom)) : []
+        const bySlug = (await Promise.all(inChunks(slugs).map(part => db.select({ id: schema.sites.id, slug: schema.sites.slug, integrations: schema.sites.integrations, deletedAt: schema.sites.deletedAt }).from(schema.sites).where(inArray(schema.sites.slug, part))))).flat()
+        const byDomain = (await Promise.all(inChunks(custom).map(part => db.select({ host: schema.domains.hostname, id: schema.sites.id, integrations: schema.sites.integrations, deletedAt: schema.sites.deletedAt }).from(schema.domains).innerJoin(schema.sites, eq(schema.sites.id, schema.domains.siteId)).where(inArray(schema.domains.hostname, part))))).flat()
         const ok = (s: { integrations: unknown, deletedAt: Date | null }) => !s.deletedAt && (s.integrations as SiteIntegrations | null)?.stats !== 'off'
         const siteOf = new Map<string, string>()
         for (const s of bySlug) if (ok(s)) siteOf.set(stripPort(`${s.slug}.${sitesDomain}`), s.id)
         for (const d of byDomain) if (ok(d)) siteOf.set(d.host, d.id)
         const rows = capPerHour(site.map(v => ({ ...v, siteId: siteOf.get(stripPort(v.host)) })).filter(v => v.siteId), v => v.siteId!, SITE_HOURLY)
             .map(v => ({ siteId: v.siteId!, path: v.path, visit: v.visit, createdAt: new Date(v.at) }))
-        for (let i = 0; i < rows.length; i += 500) await db.insert(schema.siteViews).values(rows.slice(i, i + 500))
+        for (const part of inChunks(rows, rowsPerInsert(schema.siteViews))) await db.insert(schema.siteViews).values(part)
         siteRows = rows.length
     }
     const mktRows = capPerHour(mkt, () => 'all', MARKETING_HOURLY).map(({ at, ...v }) => ({ ...v, createdAt: new Date(at) }))
-    for (let i = 0; i < mktRows.length; i += 500) await db.insert(schema.marketingViews).values(mktRows.slice(i, i + 500))
+    for (const part of inChunks(mktRows, rowsPerInsert(schema.marketingViews))) await db.insert(schema.marketingViews).values(part)
     await Promise.all(keys.map(k => store.removeItem(k).catch(() => {})))
     return { site: siteRows, marketing: mktRows.length }
 }

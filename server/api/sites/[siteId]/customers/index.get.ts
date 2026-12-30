@@ -10,8 +10,8 @@ export default defineEventHandler(async (event) => {
         db.select().from(schema.customers).where(eq(schema.customers.siteId, site.id)).orderBy(asc(schema.customers.name), asc(schema.customers.email)),
         db.select({
             email: schema.formReplies.email,
-            total: sql<number>`count(*) filter (where ${schema.formReplies.eventCancelledAt} is null and not ${schema.formReplies.eventReleased})::int`,
-            upcoming: sql<number>`count(*) filter (where ${schema.formReplies.eventCancelledAt} is null and not ${schema.formReplies.eventReleased} and ${schema.formReplies.eventKey} > ${now})::int`,
+            total: sql<number>`count(*) filter (where ${schema.formReplies.eventCancelledAt} is null and not ${schema.formReplies.eventReleased})`,
+            upcoming: sql<number>`count(*) filter (where ${schema.formReplies.eventCancelledAt} is null and not ${schema.formReplies.eventReleased} and ${schema.formReplies.eventKey} > ${now})`,
             next: sql<string | null>`min(${schema.formReplies.eventKey}) filter (where ${schema.formReplies.eventCancelledAt} is null and not ${schema.formReplies.eventReleased} and ${schema.formReplies.eventKey} > ${now})`
         }).from(schema.formReplies)
             .where(and(eq(schema.formReplies.siteId, site.id), isNotNull(schema.formReplies.email), isNotNull(schema.formReplies.eventKey)))

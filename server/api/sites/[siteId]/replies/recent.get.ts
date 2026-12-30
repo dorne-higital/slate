@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
             .where(eq(schema.formReplies.siteId, site.id))
             .orderBy(desc(schema.formReplies.createdAt))
             .limit(3),
-        db.select({ unread: sql<number>`count(*)::int` })
+        db.select({ unread: sql<number>`count(*)` })
             .from(schema.formReplies)
             .where(and(eq(schema.formReplies.siteId, site.id), isNull(schema.formReplies.readAt)))
     ])

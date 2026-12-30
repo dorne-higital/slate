@@ -40,7 +40,7 @@ export async function logServerError(error: unknown, event?: H3Event) {
         const recent = await db.select({ id: schema.errorLogs.id }).from(schema.errorLogs)
             .where(and(eq(schema.errorLogs.fingerprint, fingerprint), gt(schema.errorLogs.createdAt, hourAgo), ne(schema.errorLogs.id, row!.id))).limit(1)
         if (recent.length) return
-        const [{ groups } = { groups: 0 }] = await db.select({ groups: sql<number>`count(distinct fingerprint)::int` }).from(schema.errorLogs)
+        const [{ groups } = { groups: 0 }] = await db.select({ groups: sql<number>`count(distinct fingerprint)` }).from(schema.errorLogs)
             .where(gt(schema.errorLogs.createdAt, new Date(Date.now() - 24 * 3600 * 1000)))
         if (groups > ALERTS_PER_DAY) return
         await alertPlatformAdmins(`Error: ${message.slice(0, 80)}`, `Slate hit an error.\n\n${message}\n\n${event?.method ?? ''} ${path ?? '(no request)'}\nStatus ${status}\n\nSee every error in Admin → Errors: ${appUrl('/admin/errors')}`)
@@ -59,9 +59,9 @@ export async function logBrowserError(event: H3Event, e: { message: string, stac
         const db = useDb()
         await db.insert(schema.errorLogs).values({ fingerprint: e.fingerprint, message: e.message, stack: e.stack, status: 0, path: e.path, method: 'BROWSER', host: (getRequestHost(event, { xForwardedHost: false }) ?? '').slice(0, 200) })
         const hourAgo = new Date(Date.now() - 3600 * 1000)
-        const seen = await db.select({ n: sql<number>`count(*)::int` }).from(schema.errorLogs).where(and(eq(schema.errorLogs.fingerprint, e.fingerprint), gt(schema.errorLogs.createdAt, hourAgo)))
+        const seen = await db.select({ n: sql<number>`count(*)` }).from(schema.errorLogs).where(and(eq(schema.errorLogs.fingerprint, e.fingerprint), gt(schema.errorLogs.createdAt, hourAgo)))
         if ((seen[0]?.n ?? 0) > 1) return
-        const [{ groups } = { groups: 0 }] = await db.select({ groups: sql<number>`count(distinct fingerprint)::int` }).from(schema.errorLogs)
+        const [{ groups } = { groups: 0 }] = await db.select({ groups: sql<number>`count(distinct fingerprint)` }).from(schema.errorLogs)
             .where(gt(schema.errorLogs.createdAt, new Date(Date.now() - 24 * 3600 * 1000)))
         if (groups > ALERTS_PER_DAY) return
         await alertPlatformAdmins(`Browser error: ${e.message.slice(9, 80)}`, `A visitor's browser hit an error.\n\n${e.message}\n\nPage: ${e.path ?? '?'}\n\nSee Admin → Errors: ${appUrl('/admin/errors')}`)

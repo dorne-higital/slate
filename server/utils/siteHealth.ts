@@ -101,9 +101,9 @@ export async function siteHealth(site: Site) {
         db.select({ slug: schema.posts.slug }).from(schema.posts).where(and(eq(schema.posts.siteId, site.id), eq(schema.posts.status, 'published'))),
         loadMenus(site.id),
         db.select({ key: schema.media.key, filename: schema.media.filename, size: schema.media.size, contentType: schema.media.contentType }).from(schema.media).where(eq(schema.media.siteId, site.id)),
-        db.select({ n: sql<number>`count(*)::int` }).from(schema.formReplies)
+        db.select({ n: sql<number>`count(*)` }).from(schema.formReplies)
             .where(and(eq(schema.formReplies.siteId, site.id), isNull(schema.formReplies.doneAt), lt(schema.formReplies.createdAt, new Date(Date.now() - 7 * 86400000)))),
-        db.select({ n: sql<number>`count(*)::int` }).from(schema.forms).where(eq(schema.forms.siteId, site.id)),
+        db.select({ n: sql<number>`count(*)` }).from(schema.forms).where(eq(schema.forms.siteId, site.id)),
         db.select({ fromPath: schema.redirects.fromPath }).from(schema.redirects).where(eq(schema.redirects.siteId, site.id))
     ])
     const seo = site.seo ?? {}

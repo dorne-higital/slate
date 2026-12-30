@@ -26,17 +26,15 @@ async function failedStripeEvents(): Promise<number | null> {
 
 export async function adminHealth(fresh = false): Promise<ServiceCheck[]> {
     if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.data
-    const db = useDb()
-    const count = (q: ReturnType<typeof sql>) => db.execute<{ n: number }>(q).then(r => Number(r.rows[0]?.n ?? 0))
     const [runs, stripeFailed, neon, budget, resend, errorKinds, failedOrders, badDomains, backups] = await Promise.all([
         latestRuns(),
         failedStripeEvents(),
         neonUsage(fresh).catch(() => null),
         dbBudget().catch(() => 0),
         resendUsage(fresh).catch(() => null),
-        count(sql`select count(distinct fingerprint)::int n from error_logs where created_at > now() - interval '24 hours'`),
-        count(sql`select count(*)::int n from domain_orders where status = 'failed'`),
-        count(sql`select count(*)::int n from domains where status = 'error'`),
+        rawNumber(sql`select count(distinct fingerprint) n from error_logs where created_at > ${hoursAgo(24)}`),
+        rawNumber(sql`select count(*) n from domain_orders where status = 'failed'`),
+        rawNumber(sql`select count(*) n from domains where status = 'error'`),
         listBackups().catch(() => [] as BackupInfo[])
     ])
     const data = [

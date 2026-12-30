@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     if (to) {
         requireVerifiedEmail(user)
         // Stops Slate being used to send bulk email: 20 emailed invites a day per person
-        const [sent] = await useDb().select({ n: sql<number>`count(*)::int` }).from(schema.invites)
+        const [sent] = await useDb().select({ n: sql<number>`count(*)` }).from(schema.invites)
             .where(and(eq(schema.invites.createdBy, user.id), like(schema.invites.label, '%@%'), gt(schema.invites.createdAt, new Date(Date.now() - 24 * 3600 * 1000))))
         if ((sent?.n ?? 0) >= 20) throw createError({ statusCode: 429, statusMessage: 'You’ve emailed 20 invites today. Make an invite link to share yourself, or try again tomorrow.' })
     }

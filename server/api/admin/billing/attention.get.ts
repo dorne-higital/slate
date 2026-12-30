@@ -15,6 +15,6 @@ export default defineEventHandler(async (event) => {
         .orderBy(ba.trialEndsAt)
     return {
         trials: trials.map(t => ({ ...t, trialEndsAt: t.trialEndsAt!.toISOString() })),
-        cancellations: await cancellationsFor(sql`${schema.billingCancellations.createdAt} > now() - interval '60 days'`)
+        cancellations: await cancellationsFor(sql`${schema.billingCancellations.createdAt} > ${daysAgo(60)}`)
     }
 })
