@@ -256,3 +256,13 @@ Spec: docs/superpowers/specs/2026-12-29-customer-accounts-design.md. Plan: docs/
 5. [ ] Rollout: `db:migrate:prod` (0046, with the `form_replies.email` backfill), push, then switch on per client in Admin › Clients
 7. [x] 30 Dec: the emailed link signs them straight in (it works as often as it's opened for its 30 minutes, as email apps open links first); bookings for an event or date the site took away show "Cancelled by {site}"; customers can remove cancelled and past bookings from their account (`form_replies.customer_hidden_at`, migration 0047); a clearer cancel button. Rollout: `db:migrate:prod` (0047), then push
 6. [ ] Next: taking payment for places (plan with Dan)
+
+## Admin tidy (30 Dec 2026)
+
+Spec: docs/superpowers/specs/2026-12-30-admin-tidy-design.md.
+
+1. [x] Five menu items: Today, Clients (Sites, Applications), Inbox (Support, Reviews), Marketing, System (Health, Errors, Backups, Domains). Every old address still works
+2. [x] Health line on Today and System › Health: deploy (GitHub check runs), payments (Stripe events not delivered this week), database (Neon against the limit), email (Resend limits), errors, backups, domains. Runs when the admin is opened and is kept 30 minutes; no new timed jobs
+3. [x] Today: the health line, one "Needs you" list and four numbers. Clients › Sites is the one list of sites, with the status, date and size filters and Hand over, Delete, Restore and Delete for good
+4. [x] Gone from the dashboard: Plans, the repeated numbers and the sign-ups chart (Marketing has it). Registered interest moved to Marketing, shown only while it's in use
+

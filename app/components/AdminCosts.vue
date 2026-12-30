@@ -54,7 +54,7 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
                 </ul>
                 <p v-if="data?.cloudflare.card?.analytics === 'no-token'" class="muted small">To see visits and file storage too, make a Cloudflare API token with <b>Account Analytics: Read</b> (My Profile › API Tokens › Create token › Custom). Then, in the Terminal app in the Slate folder, run <code>npx wrangler secret put NUXT_CLOUDFLARE_ANALYTICS_TOKEN</code> and paste it when it asks.</p>
                 <p v-else-if="data?.cloudflare.card?.analytics === 'denied'" class="muted small">Cloudflare refused the analytics token. Check it has Account Analytics: Read for Slate’s account, or make a new one and set it again.</p>
-                <p class="muted small">Each bar is what your plan includes. Each client domain past {{ P.hostnames.included }} is {{ money(P.hostnames.each) }} a month. An estimate at Cloudflare’s list prices, updated every half hour; Cloudflare’s Billing page has the real figure.</p>
+                <details class="how"><summary>How this is worked out</summary><p class="muted small">Each bar is what your plan includes. Each client domain past {{ P.hostnames.included }} is {{ money(P.hostnames.each) }} a month. An estimate at Cloudflare’s list prices, updated every half hour; Cloudflare’s Billing page has the real figure.</p></details>
             </template>
         </section>
 
@@ -81,7 +81,7 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
                         <span class="m-bar"><span :style="{ width: pct(re.monthly.used, re.monthly.limit) }" /></span>
                     </li>
                 </ul>
-                <p class="muted small">{{ re.daily.limit ? `Free plan: nothing to pay, but sending stops at the limit. The daily count resets at midnight UTC; the monthly one on ${when(re.monthly.resetsAt)}.` : `Your Resend plan has no daily cap. The monthly count resets on ${when(re.monthly.resetsAt)}.` }}</p>
+                <details class="how"><summary>How this is worked out</summary><p class="muted small">{{ re.daily.limit ? `Free plan: nothing to pay, but sending stops at the limit. The daily count resets at midnight UTC; the monthly one on ${when(re.monthly.resetsAt)}.` : `Your Resend plan has no daily cap. The monthly count resets on ${when(re.monthly.resetsAt)}.` }}</p></details>
             </template>
         </section>
     </div>
@@ -97,6 +97,8 @@ const reLevel = computed(() => (re.value ? quotaLevel(re.value.daily) || quotaLe
 .cost h2 { font-size: 18px; margin: 0; }
 .cost p { margin: 0; }
 .spend { font-size: 17px; }
+.how summary { color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; }
+.how p { margin-top: 6px; }
 .spend b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .warn { color: var(--danger); font-weight: 600; }
 .heading .warn { color: var(--warn-text); }

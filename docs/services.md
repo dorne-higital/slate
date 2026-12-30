@@ -14,7 +14,7 @@ A clickable version: https://claude.ai/artifact/JQUHE4kb38FaWHKNVzr7aD (private 
 | Turnstile (Cloudflare) | Bot check on sign-up, login, forms | https://dash.cloudflare.com → Turnstile | `NUXT_PUBLIC_TURNSTILE_SITE_KEY`, `NUXT_TURNSTILE_SECRET` |
 | Google Search Console | Search performance, sitemap | https://search.google.com/search-console | – |
 | Bing Webmaster Tools | Same for Bing | https://www.bing.com/webmasters | – |
-| GitHub | Code (`main` is live) | https://github.com/dorne-higital/slate | – |
+| GitHub | Code (`main` is live). Admin's health line reads the latest Cloudflare build from GitHub's check runs, without a token | https://github.com/dorne-higital/slate | Only if GitHub starts refusing: `NUXT_GITHUB_TOKEN` (read-only, Worker secret) |
 | Designs | Site and CMS redesign canvas | https://claude.ai/artifact/6iSQ4irmSJSQ9vXm2ap5fG | – |
 
 Scheduled jobs (Worker cron, `nuxt.config.ts`): 3am daily purge deleted sites; 9am daily trial reminders; 2am Mon and Thu database backup; every 10 minutes check pending domains (skips the database when none are waiting); 7 minutes past every sixth hour (00:07, 06:07, 12:07, 18:07 UTC) save waiting page views (they queue in R2 `_state/viewq/` so visits don't wake the database).

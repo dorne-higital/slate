@@ -1,0 +1,53 @@
+import { sql } from 'drizzle-orm'
+
+// Gathers the facts behind admin's health line (shared/utils/adminHealth.ts says what each dot shows). Every part fails
+// on its own, as grey rather than red. Kept 30 minutes per server, like the running costs; no timed jobs
+const KEEP_MS = 30 * 60 * 1000
+let kept: { at: number, data: ServiceCheck[] } | null = null
+
+/** The latest change on main's check runs, or null if GitHub didn't answer */
+async function latestRuns(): Promise<CheckRun[] | null> {
+    const { githubRepo, githubToken } = useRuntimeConfig()
+    if (!githubRepo) return null
+    const res = await fetch(`https://api.github.com/repos/${githubRepo}/commits/main/check-runs?per_page=30`, {
+        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'slate-admin', ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}) }
+    }).catch(() => null)
+    if (!res?.ok) return null
+    return ((await res.json()) as { check_runs?: CheckRun[] }).check_runs ?? []
+}
+
+/** Stripe events from the last 7 days still waiting on, or given up on by, a webhook */
+async function failedStripeEvents(): Promise<number | null> {
+    if (!stripeConfigured()) return null
+    const since = Math.floor(Date.now() / 1000) - 7 * 86400
+    const r = await stripe<{ data: unknown[] }>('GET', 'events', { delivery_success: false, limit: 100, created: { gte: since } }).catch(() => null)
+    return r ? r.data.length : null
+}
+
+export async function adminHealth(fresh = false): Promise<ServiceCheck[]> {
+    if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.data
+    const db = useDb()
+    const count = (q: ReturnType<typeof sql>) => db.execute<{ n: number }>(q).then(r => Number(r.rows[0]?.n ?? 0))
+    const [runs, stripeFailed, neon, budget, resend, errorKinds, failedOrders, badDomains, backups] = await Promise.all([
+        latestRuns(),
+        failedStripeEvents(),
+        neonUsage(fresh).catch(() => null),
+        dbBudget().catch(() => 0),
+        resendUsage(fresh).catch(() => null),
+        count(sql`select count(distinct fingerprint)::int n from error_logs where created_at > now() - interval '24 hours'`),
+        count(sql`select count(*)::int n from domain_orders where status = 'failed'`),
+        count(sql`select count(*)::int n from domains where status = 'error'`),
+        listBackups().catch(() => [] as BackupInfo[])
+    ])
+    const data = [
+        deployCheck(runs),
+        paymentsCheck({ configured: stripeConfigured(), failed: stripeFailed, live: stripeIsLive() }),
+        databaseCheck(neon, budget),
+        emailCheck(resend),
+        errorsCheck(errorKinds),
+        backupsCheck(backups[0]?.createdAt ?? null),
+        domainsCheck(failedOrders, badDomains)
+    ]
+    kept = { at: Date.now(), data }
+    return data
+}

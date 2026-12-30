@@ -1,10 +1,5 @@
 <script setup lang="ts">
 const { signOut } = useMe()
-// Tickets waiting on Slate, for the badge
-const { data: waiting } = useAsyncData('admin-support-waiting', () => $fetch<unknown[]>('/api/admin/support', { query: { status: 'open' } }).then(r => r.length).catch(() => 0), { server: false, lazy: true })
-// Kinds of server error in the last day
-// New applications waiting, for the badge
-const { data: applying } = useAsyncData('admin-applications-new', () => $fetch<{ status: string }[]>('/api/admin/applications').then(r => r.filter(a => a.status === 'new').length).catch(() => 0), { server: false, lazy: true })
 // Your own visits to slatecms.co.uk shouldn't count in Marketing stats: this browser is now left out
 onMounted(() => {
     try {
@@ -13,26 +8,22 @@ onMounted(() => {
         // Storage blocked
     }
 })
-// New reviews of Slate, for the badge
-const { data: reviewing } = useAsyncData('admin-reviews-new', () => $fetch<{ status: string, changed: boolean }[]>('/api/admin/reviews').then(r => r.filter(x => x.status === 'new' || x.changed).length).catch(() => 0), { server: false, lazy: true })
-const { data: errors } = useAsyncData('admin-error-count', () => $fetch<{ n: number }>('/api/admin/errors/count').then(r => r.n).catch(() => 0), { server: false, lazy: true })
+const counts = useAdminCounts()
 
-// One list for both menus: the bar on a computer, the full-height menu on a phone
-const links = computed(() => [
-    { to: '/admin', label: 'Dashboard', exact: true },
-    { to: '/admin/applications', label: 'Applications', badge: applying.value },
-    { to: '/admin/reviews', label: 'Reviews', badge: reviewing.value },
-    { to: '/admin/marketing', label: 'Marketing' },
-    { to: '/admin/clients', label: 'Clients' },
-    { to: '/admin/errors', label: 'Errors', badge: errors.value },
-    { to: '/admin/domains', label: 'Domains' },
-    { to: '/admin/backups', label: 'Backups' },
-    { to: '/admin/support', label: 'Support', badge: waiting.value }
-])
+// Five sections for both menus (the bar on a computer, the full-height menu on a phone), each with the sum of its tabs' badges.
+// The current section's tabs sit under the bar (app/utils/adminSections.ts)
+const badgeOf = (s: AdminSection) => s.tabs.reduce((n, t) => n + (t.badge ? counts.value[t.badge] : 0), 0)
+const links = computed(() => ADMIN_SECTIONS.map(s => ({ ...s, badge: badgeOf(s) })))
+const route = useRoute()
+const section = computed(() => adminSectionFor(route.path))
+// The tab for this page: the longest tab address the page sits under (so /admin/clients/{id} is still Sites)
+const tabOn = computed(() => {
+    const tabs = section.value?.tabs ?? []
+    return tabs.filter(t => route.path === t.to || route.path.startsWith(`${t.to}/`)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? ''
+})
 
 // Phone menu: opens over the whole page below the bar, and stops the page behind it scrolling
 const open = ref(false)
-const route = useRoute()
 watch(() => route.fullPath, () => { open.value = false })
 watch(open, o => {
     if (import.meta.client) document.documentElement.style.overflow = o ? 'hidden' : ''
@@ -51,7 +42,7 @@ onBeforeUnmount(() => {
     <SlateBar :class="{ 'menu-open': open }">
         <span class="tag">Admin</span>
         <nav aria-label="Admin" class="nav">
-            <NuxtLink v-for="l in links" :key="l.to" :to="l.to" class="nav-link" :active-class="l.exact ? '' : 'on'" :exact-active-class="l.exact ? 'on' : ''">{{ l.label }}<span v-if="l.badge" class="badge">{{ l.badge }}</span></NuxtLink>
+            <NuxtLink v-for="l in links" :key="l.key" :to="l.to" class="nav-link" :class="{ on: section?.key === l.key }" active-class="" exact-active-class="" :aria-current="section?.key === l.key ? 'page' : undefined">{{ l.label }}<span v-if="l.badge" class="badge">{{ l.badge }}</span></NuxtLink>
         </nav>
         <button type="button" class="btn btn-ghost btn-sm out" @click="signOut">Log out</button>
         <button type="button" class="burger-btn" :aria-expanded="open" aria-controls="admin-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open">
@@ -60,7 +51,7 @@ onBeforeUnmount(() => {
         </button>
         <div v-show="open" id="admin-menu" class="sheet">
             <nav aria-label="Admin" class="sheet-links">
-                <NuxtLink v-for="l in links" :key="l.to" :to="l.to" class="sheet-link" :active-class="l.exact ? '' : 'on'" :exact-active-class="l.exact ? 'on' : ''">
+                <NuxtLink v-for="l in links" :key="l.key" :to="l.to" class="sheet-link" :class="{ on: section?.key === l.key }" active-class="" exact-active-class="">
                     <span>{{ l.label }}</span>
                     <span v-if="l.badge" class="badge">{{ l.badge }}</span>
                 </NuxtLink>
@@ -71,6 +62,11 @@ onBeforeUnmount(() => {
             </div>
         </div>
     </SlateBar>
+    <nav v-if="section?.tabs.length" class="tabs" :aria-label="section.label">
+        <div class="tabs-in">
+            <NuxtLink v-for="t in section.tabs" :key="t.to" :to="t.to" class="tab" :class="{ on: tabOn === t.to }" active-class="" exact-active-class="" :aria-current="tabOn === t.to ? 'page' : undefined">{{ t.label }}<span v-if="t.badge && counts[t.badge]" class="badge">{{ counts[t.badge] }}</span></NuxtLink>
+        </div>
+    </nav>
 </template>
 
 <style scoped>
@@ -81,6 +77,13 @@ onBeforeUnmount(() => {
 .nav-link.on { background: var(--mist); }
 .badge { background: var(--danger); border-radius: 999px; color: var(--white); font-size: 11px; font-weight: 800; min-width: 18px; padding: 1px 6px; text-align: center; }
 .out { flex: none; margin-left: auto; }
+/* The section's tabs, under the bar. On a phone they scroll sideways instead of wrapping */
+.tabs { border-bottom: 1px solid var(--line); }
+.tabs-in { display: flex; gap: 4px; margin: 0 auto; max-width: 1200px; overflow-x: auto; padding: 0 40px; scrollbar-width: none; }
+.tab { align-items: center; border-bottom: 2px solid transparent; color: var(--text-body); display: inline-flex; flex: none; font-size: 15px; font-weight: 600; gap: 6px; margin-bottom: -1px; padding: 12px 10px; text-decoration: none; }
+.tab:hover { color: var(--quarry); }
+.tab.on { border-bottom-color: var(--quarry); color: var(--quarry); }
+@media (max-width: 600px) { .tabs-in { padding: 0 8px; } }
 .burger-btn, .sheet { display: none; }
 
 @media (max-width: 760px) {

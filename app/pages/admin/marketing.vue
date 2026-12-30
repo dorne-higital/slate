@@ -206,6 +206,7 @@ const signupViews = computed(() => v.value?.pages.find(p => p.label === '/get-st
                     </div>
                 </section>
             </template>
+            <AdminInterest />
         </main>
     </div>
 </template>
