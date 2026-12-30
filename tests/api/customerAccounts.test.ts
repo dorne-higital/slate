@@ -74,7 +74,7 @@ describe('customer accounts on a client site', () => {
         expect(m).toBe(3)
     })
 
-    it('sign in once per link, see their bookings, and only on their own site', async () => {
+    it('sign in with a link, see their bookings, and only on their own site', async () => {
         const s = await siteWithAccounts('cust-in')
         expect((await s.book('Sam.Taylor@Example.com', `${d(3)}T10:00`, 2)).status).toBe(200)
         expect((await s.book('someone.else@example.com', `${d(3)}T10:00`)).status).toBe(200)
@@ -87,8 +87,8 @@ describe('customer accounts on a client site', () => {
         expect(me.json.bookings).toHaveLength(1)
         expect(me.json.bookings[0]).toMatchObject({ event: 'Wheel class', places: 2, state: 'held', upcoming: true, canCancel: true })
 
-        // The same link again, or an expired one, doesn't work
-        expect((await s.visitor().req('POST', '/api/public/account/sign-in', { token }, s.origin)).status).toBe(400)
+        // The link works again while it's fresh (email apps open links to check them first), but not once it's expired
+        expect((await s.visitor().req('POST', '/api/public/account/sign-in', { token }, s.origin)).status).toBe(200)
         await sql`insert into customer_sign_ins (site_id, email, token_hash, expires_at) values (${s.owner.siteId}, 'sam.taylor@example.com', ${hash('old-one')}, now() - interval '1 minute')`
         expect((await s.visitor().req('POST', '/api/public/account/sign-in', { token: 'old-one' }, s.origin)).status).toBe(400)
 
@@ -197,5 +197,65 @@ describe('customer accounts on a client site', () => {
         const saved = await s.owner.client.put(`/api/sites/${s.owner.siteId}/customers-settings`, { on: false, signIn: 'button', cancelHours: 48 })
         expect(saved.json).toEqual({ on: false, signIn: 'button', cancel: true, cancelHours: 48, prefill: true })
         expect((await s.owner.client.get(`/api/sites/${s.owner.siteId}/customers`)).json.on).toBe(false)
+    })
+
+    it('sign in straight from the emailed link, with no page to press a button on', async () => {
+        const s = await siteWithAccounts('cust-direct')
+        const token = `test-${Math.random().toString(36).slice(2)}`
+        await sql`insert into customer_sign_ins (site_id, email, token_hash, expires_at) values (${s.owner.siteId}, 'sam@example.com', ${hash(token)}, now() + interval '30 minutes')`
+        // The link in the email (the same address as before, so links already sent keep working)
+        const c = s.visitor()
+        const open = await c.get(`/account/sign-in?t=${token}`)
+        expect(open.status).toBe(302)
+        expect(open.location).toBe(`/api/public/account/link?t=${token}`)
+        const link = await c.get(open.location!)
+        expect(link.status).toBe(302)
+        expect(link.location).toBe('/account')
+        expect(c.cookies.get('slate_customer')).toBeTruthy()
+        expect((await c.get('/api/public/account/me')).status).toBe(200)
+        // Opened again (or first by an email app checking it): still signs them in while it's fresh
+        const again = s.visitor()
+        expect((await again.get(`/api/public/account/link?t=${token}`)).location).toBe('/account')
+        expect((await again.get('/api/public/account/me')).status).toBe(200)
+        // Expired or made up: back to the account page, which says so, and no sign-in
+        const late = s.visitor()
+        await sql`update customer_sign_ins set expires_at = now() - interval '1 minute' where token_hash = ${hash(token)}`
+        const gone = await late.get(`/api/public/account/link?t=${token}`)
+        expect(gone.location).toBe('/account?link=expired')
+        expect(late.cookies.get('slate_customer')).toBeFalsy()
+        expect((await late.get('/api/public/account/link?t=nonsense')).location).toBe('/account?link=expired')
+    })
+
+    it('show bookings for an event or date the site took away as cancelled, and let customers clear old ones', async () => {
+        const s = await siteWithAccounts('cust-gone')
+        await s.book('sam@example.com', `${d(3)}T10:00`)
+        await s.book('sam@example.com', `${d(40)}T10:00`)
+        const { c } = await s.signIn('sam@example.com')
+        const list = async () => (await c.get('/api/public/account/me')).json.bookings as { id: string, key: string, eventCancelled: boolean, canCancel: boolean, canRemove: boolean }[]
+        const [soon, later] = await list()
+        expect(soon).toMatchObject({ eventCancelled: false, canCancel: true, canRemove: false })
+
+        // The site takes the later date off the event
+        const ev = await s.owner.client.get(`/api/sites/${s.owner.siteId}/pages/${s.eventId}`)
+        await s.owner.client.req('PATCH', `/api/sites/${s.owner.siteId}/events/${s.eventId}`, { event: { ...ev.json.event, dates: [{ date: d(3), start: '10:00', end: '12:00' }] } })
+        await s.owner.client.post(`/api/sites/${s.owner.siteId}/pages/${s.eventId}/publish`)
+        expect((await list()).find(b => b.id === later!.id)).toMatchObject({ eventCancelled: true, canCancel: false, canRemove: true })
+
+        // A booking that's still on can't be cleared away, only cancelled
+        const remove = (id: string, client = c) => client.req('POST', `/api/public/account/bookings/${id}/remove`, {}, s.origin)
+        expect((await remove(soon!.id)).status).toBe(409)
+        expect((await remove(later!.id)).status).toBe(200)
+        expect((await list()).map(b => b.id)).toEqual([soon!.id])
+        // Someone else's booking: not found
+        const other = await s.signIn('priya@example.com')
+        expect((await remove(soon!.id, other.c)).status).toBe(404)
+
+        // The site deletes the whole event: the booking left says so, and can be cleared
+        expect((await s.owner.client.del(`/api/sites/${s.owner.siteId}/pages/${s.eventId}`)).status).toBe(200)
+        expect((await list())[0]).toMatchObject({ id: soon!.id, eventCancelled: true, canCancel: false, canRemove: true })
+        expect((await remove(soon!.id)).status).toBe(200)
+        expect(await list()).toEqual([])
+        // The site still has both replies
+        expect((await sql`select 1 from form_replies where site_id = ${s.owner.siteId} and email = 'sam@example.com'`).length).toBe(2)
     })
 })

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// The page the emailed sign-in link opens. Signing in takes a press of the button, not just opening the page, because
-// email apps open links to check them and would use up the one-time link (see the customer accounts design)
+// The emailed sign-in link opens this address. It goes straight on to the route that signs them in and takes them to
+// their account (links already sent point here, so it stays). Without its code, it says what to do
 definePageMeta({ layout: false })
 const route = useRoute()
+const token = String(route.query.t ?? '')
+if (token) await navigateTo(`/api/public/account/link?t=${encodeURIComponent(token)}`, { external: true, redirectCode: 302 })
 const fetcher = useRequestFetch()
 if (import.meta.server) useRequestEvent()!.node.res.setHeader('cache-control', 'private, no-store')
 const { data } = await useAsyncData('account-signin-shell', () => fetcher('/api/public/page', { query: { path: '/account/sign-in' } }))
@@ -13,21 +15,6 @@ useSiteSeo(() => data.value
     ? { title: `Sign in | ${data.value.site.name}`, shortTitle: 'Sign in', description: '', image: '', url: `https://${data.value.site.address}/account/sign-in`, siteName: data.value.site.name, noIndex: true }
     : null)
 provide('siteForms', computed(() => data.value?.forms ?? {}))
-
-const token = computed(() => String(route.query.t ?? ''))
-const busy = ref(false)
-const problem = ref('')
-async function signIn() {
-    busy.value = true
-    problem.value = ''
-    try {
-        await $fetch('/api/public/account/sign-in', { method: 'POST', body: { token: token.value } })
-        window.location.href = '/account'
-    } catch (e) {
-        problem.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'That didn’t work. Check your connection and try again.'
-        busy.value = false
-    }
-}
 </script>
 
 <template>
@@ -37,14 +24,8 @@ async function signIn() {
             <div class="acct-card">
                 <p class="acct-eyebrow">Your account</p>
                 <h1>Sign in to {{ data.site.name }}</h1>
-                <template v-if="token && !problem">
-                    <p class="acct-muted">Press the button to finish signing in.</p>
-                    <button class="blk-btn" type="button" :disabled="busy" @click="signIn">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
-                </template>
-                <template v-else>
-                    <p class="acct-error" role="alert">{{ problem || 'This link is missing its code. Open it again from your email, or ask for a new one.' }}</p>
-                    <NuxtLink to="/account" class="blk-btn">Ask for a new link</NuxtLink>
-                </template>
+                <p class="acct-error" role="alert">This link is missing its code. Open it again from your email, or ask for a new one.</p>
+                <NuxtLink to="/account" class="blk-btn">Ask for a new link</NuxtLink>
             </div>
         </section>
     </SiteShell>

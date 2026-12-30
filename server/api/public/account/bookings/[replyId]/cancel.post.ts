@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
     const booking = (await customerBookings(site.id, customer.email)).find(b => b.id === id)
     if (!booking) throw createError({ statusCode: 404, statusMessage: 'That booking isn’t in your account.' })
     if (booking.state === 'cancelled' || booking.state === 'released') return { ok: true, state: booking.state }
+    if (booking.eventCancelled) throw createError({ statusCode: 409, statusMessage: `${site.name} has already cancelled this, so there’s nothing to cancel.` })
     if (!booking.upcoming || !cancelAllowed(booking.key, cleanCustomerSettings(site.customers), ukNow())) {
         throw createError({ statusCode: 409, statusMessage: `This can’t be cancelled online any more. Get in touch with ${site.name} instead.` })
     }

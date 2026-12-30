@@ -33,7 +33,7 @@ export class Client {
     cookies = new Map<string, string>()
     constructor(public hostHeader?: string, public base = BASE) {}
     /** Node's http module rather than fetch, because fetch won't send a custom Host header (needed to visit a client site). */
-    req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number, json: any, text: string }> {
+    req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number, json: any, text: string, location?: string }> {
         const url = new URL(path, this.base)
         const data = body === undefined ? undefined : Buffer.isBuffer(body) ? body : JSON.stringify(body)
         return new Promise((resolve, reject) => {
@@ -59,7 +59,7 @@ export class Client {
                     const text = Buffer.concat(chunks).toString('utf8')
                     let json: any = null
                     try { json = JSON.parse(text) } catch { /* not JSON */ }
-                    resolve({ status: res.statusCode ?? 0, json, text })
+                    resolve({ status: res.statusCode ?? 0, json, text, location: res.headers.location })
                 })
             })
             r.on('error', reject)
